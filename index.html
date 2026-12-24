@@ -159,7 +159,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. The line goes straight down from where it hits the water. Reeling only ever shortens it, so the lure comes up and in towards the boat. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. Reeling only ever shortens the line, so the lure comes up and in towards the boat. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -508,6 +508,20 @@ function make3d() {
     const x = 20 + rs() * 1200, z = (rs() - .5) * 240, h = 5 + rs() * 14, g = new T.Group();
     g.position.set(x, -bedM(x) + back(z) - .5, z); put(BOX, kelpM, .5, h, .5, 0, h / 2, 0, g); scene.add(g); kelp.push(g);
   }
+  { // Sand: pale, so the sea's own bed colour still tints it. Grit and ripple lines, repeated across the bed.
+    const [c, x] = sheet(256, 256); x.fillStyle = '#e2e2e2'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { const v = 150 + rs() * 105 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rs() * 256, rs() * 256, 1 + rs() * 2, 1 + rs() * 2); }
+    x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 2; for (let y = 8; y < 256; y += 16) { x.beginPath(); for (let u = 0; u <= 256; u += 8) x.lineTo(u, y + Math.sin(u / 256 * 6.283 * 3 + y) * 3); x.stroke(); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(70, 18); t.anisotropy = 4; bedMat.map = t;
+    // Pebbles, weed tufts, coral near the shore and pale tube worms further out.
+    const d = new T.Object3D(), many = (geo, m, n, f) => { const im = new T.InstancedMesh(geo, m, n); for (let i = 0; i < n; i++) { f(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.frustumCulled = false; scene.add(im); };
+    const on = (x, z, up) => d.position.set(x, -bedM(x) + back(z) + up, z), tilt = k => d.rotation.set((rs() - .5) * k, rs() * 6, (rs() - .5) * k);
+    let cx = 0, cz = 0;
+    many(ROCK, rockM, 1400, () => { const s = .15 + rs() * .7; on(rs() * 1250, (rs() - .5) * 250, s * .3); d.scale.set(s, s * .6, s); tilt(0); });
+    many(BOX, kelpM, 1600, () => { const h = .8 + rs() * 2.2; on(20 + rs() * 1200, (rs() - .5) * 240, h / 2 - .3); d.scale.set(.12, h, .12); tilt(.5); });
+    many(CONE, mat(0x6e3d47), 700, i => { if (i % 5 === 0) { cx = rs() * 520; cz = (rs() - .5) * 220; } const h = 1 + rs() * 2.6; on(cx + (rs() - .5) * 2.4, cz + (rs() - .5) * 2.4, h / 2 - .4); d.scale.set(.3 + rs() * .3, h, .3 + rs() * .3); tilt(.7); });
+    many(BOX, mat(0x8d8672), 500, i => { if (i % 4 === 0) { cx = 420 + rs() * 830; cz = (rs() - .5) * 220; } const h = 1.2 + rs() * 3; on(cx + (rs() - .5) * 2, cz + (rs() - .5) * 2, h / 2 - .4); d.scale.set(.18, h, .18); tilt(.3); });
+  }
   put(BOX, mat(0x3b2f26), 38, .5, 4, -5, 2.3, 0);
   for (const x of [-20, -11, -2, 7, 13]) for (const z of [1.6, -1.6]) put(BOX, mat(0x2a211b), .7, 9, .7, x, -2, z);
 
@@ -555,16 +569,23 @@ function make3d() {
   const DIM = [[.33, .55], [.38, .8], [.44, .95], [.34, .7]];
   const mk = f => {
     const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, h = r * f.s * S, k = f.kind, rx = w * .4, ry = h * DIM[k][0], rz = ry * DIM[k][1], bx = -w * .08;
-    const [cvs, x2] = sheet(64, 32);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
-      const X = (x / 32 - 1) * n, Y = (y / 16 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue);
-      x2.fillStyle = tone([t[0], t[1] * .7, t[2] * .85], clamp((y - 16) / 40, 0, .35)); x2.fillRect(x, y, 1, 1);
+    const [small, x1] = sheet(128, 64), [cvs, x2] = sheet(512, 256);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+      const X = (x / 64 - 1) * n, Y = (y / 32 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue);
+      x1.fillStyle = tone([t[0], t[1] * .7, t[2] * .85]); x1.fillRect(x, y, 1, 1);
     }
-    const tex = new T.CanvasTexture(cvs);
+    x2.drawImage(small, 0, 0, 512, 256);
+    // Drawn over the pattern: rows of scales, a dark back fading to a pale belly, and a gill line each side of the head (the head is at the left and right edges of the sheet).
+    x2.strokeStyle = 'rgba(0,0,0,.2)'; x2.lineWidth = 1.5;
+    for (let j = 0, y = 6; y < 256; y += 11, j++) for (let x = j % 2 * 9; x < 530; x += 18) { x2.beginPath(); x2.arc(x, y, 9, .1 * Math.PI, .9 * Math.PI); x2.stroke(); }
+    const gr = x2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(.42, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.4)'); x2.fillStyle = gr; x2.fillRect(0, 0, 512, 256);
+    x2.strokeStyle = 'rgba(0,0,0,.5)'; x2.lineWidth = 3; x2.beginPath(); x2.arc(36, 128, 40, -1, 1); x2.stroke(); x2.beginPath(); x2.arc(476, 128, 40, Math.PI - 1, Math.PI + 1); x2.stroke();
+    const tex = new T.CanvasTexture(cvs); tex.anisotropy = 4;
     const skin = new T.MeshPhongMaterial({ map: tex, shininess: 12 });
     const base = f.fin.at(f.ox, f.oy, f.hue), fin = mat(new T.Color().setHSL((((base[0] + f.finHue) % 360 + 360) % 360) / 360, .3, .24));
     put(BODY, skin, rx * 1.12, ry, rz, bx, 0, 0, g);
-    put(CONE, fin, h * (k === 3 ? .3 : .44), w * .24, rz * .25, w * .38, 0, 0, g).rotation.z = Math.PI / 2;
+    for (const s of k === 3 ? [0] : [1, -1]) put(CONE, fin, h * (s ? .26 : .3), w * .26, rz * .22, w * .39, s * h * .13, 0, g).rotation.z = Math.PI / 2 + s * .5; // a forked tail
+    for (const s of [1, -1]) put(CONE, fin, h * .1, w * .15, rz * .12, bx - rx * .1, -ry * .3, s * rz * .85, g).rotation.set(s * .5, 0, Math.PI / 2 + .5); // side fins
     if (k !== 2) put(CONE, fin, w * .22, h * .3, rz * .15, -w * .05, ry + h * .08, 0, g);
     const er = Math.min(h * .13, w * .065), ex = bx - rx * .55, ey = ry * .2, ez = rz * .78;
     for (const s of [1, -1]) { put(BALL, EYEM, er, er, er * .6, ex, ey, ez * s, g); put(BALL, PUPM, er * .45, er * .45, er * .3, ex - er * .1, ey, (ez + er * .45) * s, g); }
@@ -622,8 +643,8 @@ function make3d() {
     let px = hxm, py = hy, pz = hz;
     if (thr > 0) { const u = 1 - thr / .6; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * 7; }
     { const k = 1 - splash / .7; rip.visible = splash > 0; rip.position.set(hxm, .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; drops.forEach((d, n) => { d.visible = splash > 0; d.position.set(hxm + Math.cos(n) * k * 3, .3 + 9 * k - 11 * k * k, hz + Math.sin(n) * k * 3); }); }
-    const lp = line.geometry.attributes.position, ey = py < 0 ? 0 : py, mx = (tip.x + px) / 2, my = (tip.y + ey) / 2 - 1.2; // ey: where the line meets the water (no weights yet, so it hangs straight down from there)
-    for (let i = 0; i <= 12; i++) { const u = Math.min(1, i / 7), a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, i > 7 ? ey + (py - ey) * (i - 7) / 5 : a * tip.y + b * my + c2 * ey, tip.z + (pz - tip.z) * u); }
+    const lp = line.geometry.attributes.position, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - 1.2; // one run from the rod tip to the lure, sagging a little
+    for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
     lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
     { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
