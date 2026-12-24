@@ -159,7 +159,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. Reeling only ever shortens the line, so the lure comes up and in towards the boat. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -210,7 +210,7 @@ let lost = [], away = null;
 let fightOn = false, fight = null, held = false;
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
-let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
    thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
 const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0);
 let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
@@ -406,9 +406,9 @@ function step(dt) {
       if (win && tap || f.nose > 6) f.strike = true;
       else if (close && tap && !f.strike) { f.wary = (f.wary || 0) + 1; f.nose = 0; if (f.wary > 2) f.rush = 9; else msg('Too early. It backed off.'); }
       if (close && !f.strike) cue = win ? 2 : 1;
-      if (!f.strike && f.rush > 1) { cue = 0; f.x -= Math.sign(dx || 1) * 6 * M; f.nose = f.rush = 0; shy = 2.5; msg(f.wary > 2 ? 'Too many early taps. It has gone.' : 'Too fast. It bolted.'); f.wary = 0; }
+      if (!f.strike && f.rush > 1) { cue = 0; f.flee = .9; f.nose = f.rush = 0; shy = 2.5; msg(f.wary > 2 ? 'Too many early taps. It has gone.' : 'Too fast. It bolted.'); f.wary = 0; }
       else {
-        const stand = f.strike ? 0 : 2.6 + Math.sin((f.nose || 0) * 2.2) * 1.2, k = Math.min(1, (f.strike ? 14 : held ? 7 : 4) * dt / (best || 1)) * (best > stand ? 1 : -.6);
+        const stand = f.strike ? 0 : 2.6 + Math.sin((f.nose || 0) * 2.2) * 1.2, k = Math.min(1, (f.strike ? 10 : clamp((best - stand) * 2.5, -3, held ? 7 : 4)) * dt / (best || 1));
         f.x += dx * k * M; f.y += dy * k * M; f.dz = (f.dz || 0) + dz * k; if (Math.abs(dx) > .5) f.vx = Math.abs(f.vx) * Math.sign(dx);
       }
     }
@@ -423,7 +423,7 @@ function step(dt) {
       // The ring sits just outside where a still lure is noticed, so fish gather while you wait and one strikes when you reel.
       const ring = NOTICE[0] + gear().lure * 2 + 2 + (f.seed % 4);
       if (d < ring + 4) {
-        const dir = f.seed % 2 ? 1 : -1, pull = clamp((ring - flat) * .5, -1.5, 1.5) * dt, sw = 2.6 * dt * dir;
+        const dir = f.seed % 2 ? 1 : -1, pull = (f.flee > 0 ? (f.flee -= dt, 9) : clamp((ring - flat) * .5, -1.5, 1.5)) * dt, sw = 2.6 * dt * dir;
         const mx = dx / flat * pull - dz / flat * sw, mz = dz / flat * pull + dx / flat * sw;
         f.x += mx * M; f.dz = (f.dz || 0) + mz; f.y = Math.max(2 * M, f.y - dy * .5 * dt * M); if (Math.abs(mx) > .001) f.vx = Math.abs(f.vx) * Math.sign(mx);
         f.circ = true; continue;
@@ -456,10 +456,14 @@ function step(dt) {
   if (depth > 1.5 || lureMode && thr <= 0 && splash <= 0) sunk = true;
   // The throw: the lure is in the air for a moment, then lands with a splash and starts to sink.
   if (thr > 0) { thr -= dt; if (thr <= 0) splash = .7; } splash = Math.max(0, splash - dt);
-  const want = thr > 0 ? 0 : lureMode ? (held ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : 10 + maxD() * .08) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
-  vy += (want - vy) * Math.min(1, dt * 6); depth = Math.max(0, depth + vy * dt);
-  // Reeling only ever shortens the line: the lure comes up and in towards the boat together, and does not drift.
-  if (lureMode && held && vy < 0 && depth > 0) { const k = Math.min(1, -vy * dt / Math.max(depth, 2)); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; }
+  // Touching the reel stops the lure sinking for the rest of the cast: line only comes in after that. A press shorter than .15 s is a tap and does not move the lure, so striking does not jerk it.
+  heldT = held ? heldT + dt : 0; if (held && thr <= 0) reeled = true;
+  const reel = held && heldT > .15;
+  const want = thr > 0 ? 0 : lureMode ? (reel ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : reeled ? 0 : 10 + maxD() * .08) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
+  vy += (want - vy) * Math.min(1, dt * (lureMode ? (reeled && !reel ? 8 : 3.5) : 6)); // stops quickly, starts gently 
+  // Reeling only ever shortens the line: the lure travels straight along it to the boat at reel speed, up and in together.
+  if (lureMode && vy < 0 && depth > 0) { const L = Math.max(1, Math.hypot((aim - boatX) / M, aimZ - boatZ, depth)), k = Math.min(1, -vy * dt / L); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; depth -= depth * k; if (depth < .3) depth = 0; }
+  else depth = Math.max(0, depth + vy * dt);
   if (depth >= reach()) { depth = reach(); if (!lureMode) state = 'up'; }
   if (hooked.length < cap()) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
@@ -634,7 +638,7 @@ function make3d() {
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 21), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 66));
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (fol && !top) cam.lookAt(hxm, hy, hz); else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
-    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.skin.emissive.setHex(cast && near ? 0x4a4a3c : 0); u.skin.color.setScalar(cast && !near ? .3 : 1); u.fin.color.copy(u.fc).multiplyScalar(cast && !near ? .3 : 1); } }
+    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; u.skin.emissive.setRGB(.29 * u.lit, .29 * u.lit, .235 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
     hooked.forEach((f, i) => show(f, hxm + Math.sin(t * 18 + i * 2) * .4, hy - 2.5 - i * 1.8, hz, 0, 1, -Math.PI / 2));
     const n = reveal.length, gap = Math.min(16, 70 / (n || 1));
     reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) / (f.rows[0].length * f.s * S)));
@@ -755,9 +759,9 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 const action = () => {
-  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; look = 90; sunk = false; lost = []; away = null;
+  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; look = 90; sunk = false; lost = []; away = null;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
-    msg(lureMode ? 'Let go and the lure sinks. Hold to reel up. When a fish noses the lure, tap to make it strike.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
+    msg(lureMode ? 'The lure sinks until you touch the reel. Tap to stop it there, hold to reel in. When the lure glows red, tap to strike.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
   else if (state === 'down' && !lureMode) state = 'up';
   else if (manual && state === 'up') state = 'down';
   hud();
