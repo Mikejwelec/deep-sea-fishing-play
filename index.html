@@ -133,7 +133,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <button class="prime" id="fg-m-day">Daily fish-off</button>
 <div class="row" id="fg-seas" role="group" aria-label="Sea"><button data-sea="north">North sea</button><button data-sea="arctic">Arctic</button><button data-sea="tropic">Tropics</button></div>
 <div class="row"><button id="fg-m-free">Free fishing</button><button id="fg-m-col">Collection</button></div>
-<p><kbd>Click</kbd> a spot to cast &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Tap</kbd> when the lure glows red &nbsp; <kbd>Arrows</kbd> sail</p>
+<p><kbd>Click</kbd> a spot to cast &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Tap</kbd> when the ring closes &nbsp; <kbd>Arrows</kbd> sail</p>
 </div></div>
 </div>
 <div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Big fish fight</button></div>
@@ -159,7 +159,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: a ring at the lure closes as it comes in. When the closing ring is inside the white one it turns red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -167,7 +167,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 const $ = id => document.getElementById(id), cv = $('fg-c'), W = 680, H = 380, WW = 6000, M = 5;
 let R = null;
 const fit = () => R?.fit();
-const LINE = [25, 50, 90, 140, 200, 270, 350];
+const LINE = [25, 50, 90, 140, 200, 300, 480];
 const UP = {
   line: { cost: [40, 100, 250, 600, 1500, 4000], name: 'Line', label: l => LINE[l] + ' m' },
   lure: { cost: [60, 180, 500, 1400, 4000], name: 'Lure', label: l => 'level ' + (l + 1) },
@@ -179,8 +179,9 @@ const ZONES = [
   { to: 180, name: 'Twilight', col: '#122a38', w: [30, 35, 25, 9, 1] },
   { to: 280, name: 'Midnight', col: '#0a141f', w: [12, 28, 35, 20, 5] },
   { to: 362, name: 'The trench', col: '#04060b', w: [4, 16, 35, 30, 15] },
+  { to: 500, name: 'The abyss', col: '#020306', w: [2, 8, 30, 36, 24] },
 ];
-const zoneAt = d => ZONES.find(z => d < z.to) || ZONES[4];
+const zoneAt = d => ZONES.find(z => d < z.to) || ZONES[ZONES.length - 1];
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
@@ -193,7 +194,8 @@ const SHAPES = [
 ];
 const hsl = (h, s, l) => `hsl(${h % 360},${s}%,${l}%)`, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // The seabed slopes from 18 m at the shore to the trench far out; minXAt is how far out a depth first exists.
-const bedAt = x => 18 + 344 * x / WW + Math.sin(x * .012) * 3;
+// At the far end the bed drops away into the abyss, about 500 m down.
+const bedAt = x => 18 + 344 * x / WW + Math.sin(x * .012) * 3 + 170 * Math.exp(-(((x - WW + 150) / 420) ** 2));
 const minXAt = d => clamp((d - 10) / 344 * WW, 0, WW - 300);
 let save = { coins: 0, line: 0, lure: 0, boat: 0, best: 0, bestName: '', log: { n: 0, earned: 0, rar: [0, 0, 0, 0, 0], fin: {}, top: [] } };
 // shortcut: the chat can block saved data, so progress may reset on reload; move it to a real page to keep it
@@ -210,7 +212,7 @@ let lost = [], away = null;
 let fightOn = false, fight = null, held = false;
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
-let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
    thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
 const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0);
 let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
@@ -231,7 +233,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const until = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const mins = Math.round((m - n) / 60000); return Math.floor(mins / 60) + 'h ' + mins % 60 + 'm'; };
 const maxD = () => LINE[gear().line], reach = () => Math.min(maxD(), bedAt(hx) - 1), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][gear().boat]; // one fish a cast now; the boat sizes are the old rule
 // The boat upgrade: each level sails a quarter faster and casts a fifth further. rx is in game units, rz in metres.
-const sp = () => 1 + gear().boat * .25, rx = () => 320 * (1 + gear().boat * .2), rz = () => 30 * (1 + gear().boat * .2);
+const sp = () => .5 + gear().boat * .3, rx = () => 320 * (1 + gear().boat * .2), rz = () => 30 * (1 + gear().boat * .2);
 // Where a cast would land: the spot under the mouse, pulled in to the edge of the boat's range. far says it was pulled in.
 let mouse = null;
 const inRange = p => { const x = clamp(p.x, Math.max(60, boatX - rx()), Math.min(WW - 40, boatX + rx())), z = clamp(p.z, boatZ - rz(), boatZ + rz()); return { x, z, far: Math.abs(x - p.x) > 1 || Math.abs(z - p.z) > .2 }; };
@@ -393,7 +395,7 @@ function step(dt) {
   let chaser = null;
   shy = Math.max(0, shy - dt);
   // A tap is a fresh press of the reel. Timed right it hooks a nosing fish; early, it puts the fish off.
-  const tap = held && !was, cue0 = cue; was = held; cue = 0;
+  const tap = pressed || held && !was, cue0 = cue; was = held; pressed = false; cue = 0;
   if (lureMode && !shy && (state === 'down' || state === 'up') && hooked.length < cap()) {
     // A moving lure is noticed from further away. Only the nearest fish comes, so where and how deep you fish decides what you get.
     let best = (held ? NOTICE[1] : NOTICE[0]) + gear().lure * 2;
@@ -401,11 +403,11 @@ function step(dt) {
     if (chaser) {
       const f = chaser, w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (hx - f.x - w / 2) / M, dy = depth - (f.y + h / 2) / M, dz = hz - fz(f), close = best < 5;
       // At the lure the fish noses it: in, back off, in again. A tap while it is right in hooks it; an early tap makes it back off warier, and the third early tap loses it. Left alone it strikes after six seconds. Steady reeling in its face makes it bolt.
-      if (close) { f.nose = (f.nose || 0) + dt; f.rush = Math.max(0, (f.rush || 0) + (held ? dt : -dt)); if (!f.told) { f.told = 1; msg('Something is nosing the lure. Wait for it to come right in: tap when the lure glows red.'); } }
+      if (close) { f.nose = (f.nose || 0) + dt; f.rush = Math.max(0, (f.rush || 0) + (held ? dt : -dt)); if (!f.told) { f.told = 1; msg('Something is nosing the lure. Tap when the closing ring is inside the white one.'); } }
       const win = close && !f.strike && Math.sin(f.nose * 2.2) < -.4 - .15 * (f.wary || 0);
       if (win && tap || f.nose > 6) f.strike = true;
       else if (close && tap && !f.strike) { f.wary = (f.wary || 0) + 1; f.nose = 0; if (f.wary > 2) f.rush = 9; else msg('Too early. It backed off.'); }
-      if (close && !f.strike) cue = win ? 2 : 1;
+      if (close && !f.strike) { cue = win ? 2 : 1; cueS = Math.sin(f.nose * 2.2); cueT = -.4 - .15 * (f.wary || 0); }
       if (!f.strike && f.rush > 1) { cue = 0; f.flee = .9; f.nose = f.rush = 0; shy = 2.5; msg(f.wary > 2 ? 'Too many early taps. It has gone.' : 'Too fast. It bolted.'); f.wary = 0; }
       else {
         const stand = f.strike ? 0 : 2.6 + Math.sin((f.nose || 0) * 2.2) * 1.2, k = Math.min(1, (f.strike ? 10 : clamp((best - stand) * 2.5, -3, held ? 7 : 4)) * dt / (best || 1));
@@ -457,9 +459,9 @@ function step(dt) {
   // The throw: the lure is in the air for a moment, then lands with a splash and starts to sink.
   if (thr > 0) { thr -= dt; if (thr <= 0) splash = .7; } splash = Math.max(0, splash - dt);
   // Touching the reel stops the lure sinking for the rest of the cast: line only comes in after that. A press shorter than .15 s is a tap and does not move the lure, so striking does not jerk it.
-  heldT = held ? heldT + dt : 0; if (held && thr <= 0) reeled = true;
+  heldT = held ? heldT + dt : 0; if ((held || tap) && thr <= 0) reeled = true;
   const reel = held && heldT > .15;
-  const want = thr > 0 ? 0 : lureMode ? (reel ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : reeled ? 0 : 10 + maxD() * .08) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
+  const want = thr > 0 ? 0 : lureMode ? (reel ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : reeled ? 0 : 3 + maxD() * .015) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
   vy += (want - vy) * Math.min(1, dt * (lureMode ? (reeled && !reel ? 8 : 3.5) : 6)); // stops quickly, starts gently 
   // Reeling only ever shortens the line: the lure travels straight along it to the boat at reel speed, up and in together.
   if (lureMode && vy < 0 && depth > 0) { const L = Math.max(1, Math.hypot((aim - boatX) / M, aimZ - boatZ, depth)), k = Math.min(1, -vy * dt / L); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; depth -= depth * k; if (depth < .3) depth = 0; }
@@ -484,7 +486,7 @@ function make3d() {
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, W / H, 1, 1400);
   const SKY = new T.Color(0x5d636c), bg = new T.Color(0x5d636c);
-  const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102]].map(([d, col]) => [d, new T.Color(col)]);
+  const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102], [500, 0x000000]].map(([d, col]) => [d, new T.Color(col)]);
   scene.background = bg; scene.fog = new T.Fog(0x5d636c, 80, 520);
   const amb = new T.AmbientLight(0xffffff, .55), sun = new T.DirectionalLight(0xdfe6f0, .7), lamp = new T.PointLight(0xffd9a0, 0, 90, 1.3);
   sun.position.set(-40, 80, 60); scene.add(amb, sun, lamp);
@@ -512,11 +514,13 @@ function make3d() {
     const x = 20 + rs() * 1200, z = (rs() - .5) * 240, h = 5 + rs() * 14, g = new T.Group();
     g.position.set(x, -bedM(x) + back(z) - .5, z); put(BOX, kelpM, .5, h, .5, 0, h / 2, 0, g); scene.add(g); kelp.push(g);
   }
+  { const [c, x] = sheet(128, 128); x.fillStyle = '#d6d6d6'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 900; i++) { const v = 120 + rs() * 135 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rs() * 128, rs() * 128, 1 + rs() * 4, 1 + rs() * 3); } x.strokeStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(rs() * 128, rs() * 128); x.lineTo(rs() * 128, rs() * 128); x.stroke(); } rockM.map = new T.CanvasTexture(c); } // stone: grit and cracks
   { // Sand: pale, so the sea's own bed colour still tints it. Grit and ripple lines, repeated across the bed.
-    const [c, x] = sheet(256, 256); x.fillStyle = '#e2e2e2'; x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2600; i++) { const v = 150 + rs() * 105 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rs() * 256, rs() * 256, 1 + rs() * 2, 1 + rs() * 2); }
-    x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 2; for (let y = 8; y < 256; y += 16) { x.beginPath(); for (let u = 0; u <= 256; u += 8) x.lineTo(u, y + Math.sin(u / 256 * 6.283 * 3 + y) * 3); x.stroke(); }
-    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(70, 18); t.anisotropy = 4; bedMat.map = t;
+    const [c, x] = sheet(512, 512); x.fillStyle = '#e2e2e2'; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 40; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 60), px = rs() * 512, py = rs() * 512; g.addColorStop(0, rs() < .5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(128,128,128,0)'); x.fillStyle = g; for (const ox of [0, -512, 512]) for (const oy of [0, -512, 512]) { x.setTransform(1, 0, 0, 1, px + ox, py + oy); x.fillRect(-60, -60, 120, 120); } } x.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 9000; i++) { const v = 140 + rs() * 115 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rs() * 512, rs() * 512, 1 + rs() * 2, 1 + rs() * 2); }
+    x.strokeStyle = 'rgba(0,0,0,.13)'; x.lineWidth = 2; for (let y = 8; y < 512; y += 16) { x.beginPath(); for (let u = 0; u <= 512; u += 8) x.lineTo(u, y + Math.sin(u / 512 * 6.283 * 5 + y) * 3); x.stroke(); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(36, 9); t.anisotropy = 4; bedMat.map = t;
     // Pebbles, weed tufts, coral near the shore and pale tube worms further out.
     const d = new T.Object3D(), many = (geo, m, n, f) => { const im = new T.InstancedMesh(geo, m, n); for (let i = 0; i < n; i++) { f(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.frustumCulled = false; scene.add(im); };
     const on = (x, z, up) => d.position.set(x, -bedM(x) + back(z) + up, z), tilt = k => d.rotation.set((rs() - .5) * k, rs() * 6, (rs() - .5) * k);
@@ -565,6 +569,21 @@ function make3d() {
   const ring = new T.Mesh(new T.RingGeometry(1.5, 2, 24).rotateX(-Math.PI / 2), glow(0xe8e4d2, { transparent: true, opacity: .85, depthTest: false, fog: false })); ring.renderOrder = 5; scene.add(ring);
   const rip = new T.Mesh(new T.RingGeometry(.7, 1, 20).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, depthTest: false, fog: false })), drops = [...Array(6)].map(() => new T.Mesh(new T.BoxGeometry(.35, .35, .35), glow(0xffffff)));
   rip.renderOrder = 5; rip.visible = false; scene.add(rip); for (const d of drops) { d.visible = false; scene.add(d); }
+  // The strike signal at the lure: a white ring to aim for and a ring that closes as the fish comes in. Tap while the closing ring is inside the white one.
+  const ringG = new T.RingGeometry(.93, 1, 40), goal = new T.Mesh(ringG, glow(0xffffff, { transparent: true, opacity: .55, depthTest: false, fog: false })), closing = new T.Mesh(ringG, glow(0xffffff, { transparent: true, depthTest: false, fog: false }));
+  for (const m of [goal, closing]) { m.renderOrder = 6; m.visible = false; scene.add(m); }
+  // Creatures that are not for catching. They are painted by hand on a sheet wrapped round the body, head at the sheet's left and right edges.
+  const beast = (len, fat, paint, fins) => { const g = new T.Group(), [c, x] = sheet(256, 128); paint(x); const m = new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), shininess: 20 }); put(BODY, m, len / 2, fat, fat * .85, 0, 0, 0, g); fins(g, mat(0x0b0d10)); scene.add(g); return g; };
+  const orcaSkin = x => { x.fillStyle = '#0b0d10'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e9ecee'; x.fillRect(0, 92, 256, 36); for (const cx of [34, 222]) { x.beginPath(); x.ellipse(cx, 52, 13, 6, 0, 0, 6.3); x.fill(); } for (const cx of [100, 156]) { x.beginPath(); x.ellipse(cx, 84, 26, 12, 0, 0, 6.3); x.fill(); } x.fillStyle = '#6d747b'; for (const cx of [80, 176]) { x.beginPath(); x.ellipse(cx, 34, 16, 7, 0, 0, 6.3); x.fill(); } };
+  const sharkSkin = x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#2c343b'); g.addColorStop(.55, '#55616a'); g.addColorStop(.62, '#d5dadd'); g.addColorStop(1, '#e8ebed'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#161a1e'; x.lineWidth = 2; for (const cx of [30, 226]) for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(cx + (cx < 128 ? i * 6 : -i * 6), 50); x.lineTo(cx + (cx < 128 ? i * 6 : -i * 6), 78); x.stroke(); } };
+  const whaleFins = (dors, tailW) => (g, m) => { const L = g.children[0].scale.x, F = g.children[0].scale.y; put(CONE, m, F * .5, dors, F * .12, L * .05, F * .8 + dors / 2, 0, g).rotation.z = -.25; for (const s of [1, -1]) { put(CONE, m, F * .45, L * .28, F * .12, -L * .35, -F * .55, s * F * .9, g).rotation.set(s * 1.1, 0, Math.PI / 2 + .4); put(CONE, m, tailW, L * .22, F * .1, L * .98, 0, s * tailW * .6, g).rotation.set(Math.PI / 2, 0, Math.PI / 2 + s * .5); } for (const s of [1, -1]) { put(BALL, EYEM, F * .07, F * .07, F * .05, -L * .72, F * .12, s * F * .5, g); } };
+  const roam = [];
+  for (let i = 0; i < 3; i++) roam.push({ g: beast(8 - i * 1.2, 1.15 - i * .15, orcaSkin, whaleFins(2.6 - i * .5, 1.5)), x0: 520, ax: 330, y: -7 - i * 3, z: -38 + i * 9, w: .05, ph: i * .35, wob: 2.5 });
+  for (let i = 0; i < 2; i++) roam.push({ g: beast(6, .85, sharkSkin, whaleFins(1.5, 1.1)), x0: 600 + i * 300, ax: 240, y: -70 - i * 90, z: 16 - i * 40, w: .04, ph: 2 + i * 2.4, wob: 6 });
+  // The thing in the abyss: a long dark body in segments with two red eyes. It circles the deep end.
+  const levi = [...Array(14)].map((_, i) => put(BALL, mat(0x07090c), 4.2 - i * .24, 3.6 - i * .2, 3.6 - i * .2, 0, 0, 0)), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
+  // Eyes far back in the dark that open and shut.
+  const eyes = [...Array(14)].map(() => { const g = new T.Group(), s = .25 + rs() * .5; for (const k of [1, -1]) put(BALL, glow(rs() < .3 ? 0xff5030 : 0xd8e8a0, { fog: false }), s, s * .6, s, k * s * 2.2, 0, 0, g); const x = 420 + rs() * 780; g.position.set(x, -Math.min(bedM(x) - 4, 150 + rs() * 320), -34 - rs() * 40); g.userData.ph = rs() * 60; scene.add(g); return g; });
   const SN = 260, sn0 = new Float32Array(SN * 3), snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)), new T.PointsMaterial({ color: 0xb8c8c4, size: .5, transparent: true, opacity: .55 }));
   for (let i = 0; i < SN; i++) { sn0[i * 3] = rs() * 160; sn0[i * 3 + 1] = rs() * 90; sn0[i * 3 + 2] = -40 + rs() * 60; }
   snow.frustumCulled = false; scene.add(snow);
@@ -602,7 +621,7 @@ function make3d() {
   const show = (f, x, y, z, yaw, sc, roll) => {
     const g = f.g || (made.push(f), f.g = mk(f));
     if (!g.parent) scene.add(g);
-    g.userData.on = tick; g.position.set(x, y, z ?? fz(f)); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc);
+    g.userData.on = tick; g.visible = true; g.position.set(x, y, z ?? fz(f)); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc);
   };
   // The catch close-up: the fish turn in the air and their labels sit under them.
   const rev = $('fg-rev'), v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), look = { y: 3 };
@@ -634,11 +653,11 @@ function make3d() {
     const top = cast && view === 'top';
     seaMat.opacity += ((top ? .25 : .88) - seaMat.opacity) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; camP.set(hxm + Math.sin(a) * 24, hy + 4, hz + Math.cos(a) * 24); }
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; camP.set(hxm + Math.sin(a) * 24, hy + 4, hz + Math.cos(a) * 24); camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 21), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 66));
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (fol && !top) cam.lookAt(hxm, hy, hz); else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
-    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; u.skin.emissive.setRGB(.29 * u.lit, .29 * u.lit, .235 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
+    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); if (cast && f.g.position.distanceTo(cam.position) < w * S * .6 + 4) f.g.visible = false; { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; u.skin.emissive.setRGB(.29 * u.lit, .29 * u.lit, .235 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
     hooked.forEach((f, i) => show(f, hxm + Math.sin(t * 18 + i * 2) * .4, hy - 2.5 - i * 1.8, hz, 0, 1, -Math.PI / 2));
     const n = reveal.length, gap = Math.min(16, 70 / (n || 1));
     reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) / (f.rows[0].length * f.s * S)));
@@ -650,6 +669,10 @@ function make3d() {
     const lp = line.geometry.attributes.position, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - 1.2; // one run from the rod tip to the lure, sagging a little
     for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
     lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
+    { const on = cast && cue > 0, r = 1.2 + (cueS + 1) * 2.2; goal.visible = closing.visible = on; if (on) { for (const m of [goal, closing]) { m.position.set(px, py, pz); m.quaternion.copy(cam.quaternion); } goal.scale.setScalar(1.2 + (cueT + 1) * 2.2); closing.scale.setScalar(r); closing.material.color.setHex(cue === 2 ? 0xff3b2b : 0xffffff); } }
+    for (const c of roam) { const a = t * c.w + c.ph, g = c.g; g.position.set(c.x0 + Math.sin(a) * c.ax, c.y + Math.sin(t * .3 + c.ph) * c.wob, c.z + Math.sin(a * 2) * 14); const want = Math.cos(a) > 0 ? Math.PI : 0, d = want - g.rotation.y; g.rotation.y += d * Math.min(1, dt * 1.5); g.rotation.z = Math.sin(t * 1.1 + c.ph) * .06; }
+    levi.forEach((s, i) => { const a = t * .09 - i * .07; s.position.set(1130 + Math.cos(a) * 70, -420 + Math.sin(a * 2.3) * 30 + Math.sin(t * .8 - i * .5) * 2, -10 + Math.sin(a) * 34); }); leviEyes.forEach((e2, i) => { const h = levi[0].position, a = t * .09; e2.position.set(h.x - Math.sin(a) * 3.6 + (i ? 1 : -1) * Math.cos(a) * 1.6, h.y + 1, h.z + Math.cos(a) * 3.2 + (i ? 1 : -1) * Math.sin(a) * 1.6); });
+    for (const g of eyes) g.visible = Math.sin(t * .35 + g.userData.ph) > .2;
     { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
@@ -759,9 +782,9 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 const action = () => {
-  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; look = 90; sunk = false; lost = []; away = null;
+  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
-    msg(lureMode ? 'The lure sinks until you touch the reel. Tap to stop it there, hold to reel in. When the lure glows red, tap to strike.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
+    msg(lureMode ? 'The lure sinks until you touch the reel. Tap to stop it there, hold to reel in. Tap to strike when the ring closes.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
   else if (state === 'down' && !lureMode) state = 'up';
   else if (manual && state === 'up') state = 'down';
   hud();
@@ -785,12 +808,12 @@ const point = e => {
 };
 cv.addEventListener('pointermove', point);
 // A click only casts: clicking while steering used to reel the line straight back in.
-cv.addEventListener('pointerdown', e => { point(e); held = true; if (state === 'idle') action(); else if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
+cv.addEventListener('pointerdown', e => { point(e); if (!held) pressed = true; held = true; if (state === 'idle') action(); else if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { held = false; });
 cv.addEventListener('pointerleave', () => { mouse = null; });
 cv.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k === ' ') { e.preventDefault(); held = true; if (!e.repeat) action(); }
+  if (k === ' ') { e.preventDefault(); if (!held) pressed = true; held = true; if (!e.repeat) action(); }
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k)) { e.preventDefault(); keys[k] = true; kick(); }
 });
 cv.addEventListener('keyup', e => { if (e.key === ' ') held = false; keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
