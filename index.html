@@ -159,7 +159,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. The line goes straight down from where it hits the water. Reeling only ever shortens it, so the lure comes up and in towards the boat. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -447,8 +447,8 @@ function step(dt) {
   look += ((state === 'up' ? 250 : 90) - look) * Math.min(1, dt * 3);
   // Once cast, the lure stays where it landed: the keys do not move it. It only drifts with a slow current that swings round over time.
   const cur = .6 + Math.sin(clock * .07) * 1.2;
-  aim = clamp(aim + (lureMode ? Math.cos(cur) * .5 * M : kd * 300) * dt, boatX - rx(), boatX + rx());
-  aimZ = clamp(aimZ + (lureMode ? Math.sin(cur) * .5 : kz * 40) * dt, boatZ - rz(), boatZ + rz()); hz += (aimZ - hz) * (1 - Math.exp(-dt * 9));
+  aim = clamp(aim + (lureMode ? (held ? 0 : Math.cos(cur) * .5 * M) : kd * 300) * dt, boatX - rx(), boatX + rx());
+  aimZ = clamp(aimZ + (lureMode ? (held ? 0 : Math.sin(cur) * .5) : kz * 40) * dt, boatZ - rz(), boatZ + rz()); hz += (aimZ - hz) * (1 - Math.exp(-dt * 9));
   // Eased, not fixed-speed: the hook glides to the mouse and the line speeds up and slows down gently. tr trails the hook so the line can bend.
   hx += (aim - hx) * (1 - Math.exp(-dt * 9)); tr += (hx - tr) * (1 - Math.exp(-dt * 3));
   // Slow enough on the way up to steer into fish; longer lines move faster so deep trips stay short.
@@ -458,6 +458,8 @@ function step(dt) {
   if (thr > 0) { thr -= dt; if (thr <= 0) splash = .7; } splash = Math.max(0, splash - dt);
   const want = thr > 0 ? 0 : lureMode ? (held ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : 10 + maxD() * .08) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
   vy += (want - vy) * Math.min(1, dt * 6); depth = Math.max(0, depth + vy * dt);
+  // Reeling only ever shortens the line: the lure comes up and in towards the boat together, and does not drift.
+  if (lureMode && held && vy < 0 && depth > 0) { const k = Math.min(1, -vy * dt / Math.max(depth, 2)); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; }
   if (depth >= reach()) { depth = reach(); if (!lureMode) state = 'up'; }
   if (hooked.length < cap()) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
@@ -484,7 +486,8 @@ function make3d() {
   sun.position.set(-40, 80, 60); scene.add(amb, sun, lamp);
   const mat = (col, o) => new T.MeshPhongMaterial({ color: col, flatShading: true, shininess: 0, ...o });
   const glow = (col, o) => new T.MeshBasicMaterial({ color: col, ...o });
-  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0);
+  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0), BODY = new T.SphereGeometry(1, 14, 9);
+  { const p = BODY.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) > 0 ? 1 - p.getX(i) * .6 : 1 - p.getX(i) * p.getX(i) * .25; p.setY(i, p.getY(i) * t); p.setZ(i, p.getZ(i) * t); } BODY.computeVertexNormals(); } // head at -x, narrowing to the tail at +x
   const EYEM = glow(0xd9d6c2), PUPM = glow(0x000000), BONEM = glow(0xe8e4d2), BULBM = glow(0xe9f7c9);
   const put = (geo, m, sx, sy, sz, x, y, z, parent = scene) => { const o = new T.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
 
@@ -555,12 +558,12 @@ function make3d() {
     const [cvs, x2] = sheet(64, 32);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
       const X = (x / 32 - 1) * n, Y = (y / 16 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue);
-      x2.fillStyle = tone([t[0], t[1] * .6, t[2] * .8], y > 21 ? .3 : 0); x2.fillRect(x, y, 1, 1);
+      x2.fillStyle = tone([t[0], t[1] * .7, t[2] * .85], clamp((y - 16) / 40, 0, .35)); x2.fillRect(x, y, 1, 1);
     }
-    const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter;
-    const skin = new T.MeshPhongMaterial({ map: tex, flatShading: true, shininess: 6 });
+    const tex = new T.CanvasTexture(cvs);
+    const skin = new T.MeshPhongMaterial({ map: tex, shininess: 12 });
     const base = f.fin.at(f.ox, f.oy, f.hue), fin = mat(new T.Color().setHSL((((base[0] + f.finHue) % 360 + 360) % 360) / 360, .3, .24));
-    put(BALL, skin, rx, ry, rz, bx, 0, 0, g);
+    put(BODY, skin, rx * 1.12, ry, rz, bx, 0, 0, g);
     put(CONE, fin, h * (k === 3 ? .3 : .44), w * .24, rz * .25, w * .38, 0, 0, g).rotation.z = Math.PI / 2;
     if (k !== 2) put(CONE, fin, w * .22, h * .3, rz * .15, -w * .05, ry + h * .08, 0, g);
     const er = Math.min(h * .13, w * .065), ex = bx - rx * .55, ey = ry * .2, ez = rz * .78;
@@ -619,8 +622,8 @@ function make3d() {
     let px = hxm, py = hy, pz = hz;
     if (thr > 0) { const u = 1 - thr / .6; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * 7; }
     { const k = 1 - splash / .7; rip.visible = splash > 0; rip.position.set(hxm, .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; drops.forEach((d, n) => { d.visible = splash > 0; d.position.set(hxm + Math.cos(n) * k * 3, .3 + 9 * k - 11 * k * k, hz + Math.sin(n) * k * 3); }); }
-    const lp = line.geometry.attributes.position, mx = (tip.x + px) / 2 + (tr - hx) * S * 1.2, my = (tip.y + py) / 2 - 1.2;
-    for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
+    const lp = line.geometry.attributes.position, ey = py < 0 ? 0 : py, mx = (tip.x + px) / 2, my = (tip.y + ey) / 2 - 1.2; // ey: where the line meets the water (no weights yet, so it hangs straight down from there)
+    for (let i = 0; i <= 12; i++) { const u = Math.min(1, i / 7), a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, i > 7 ? ey + (py - ey) * (i - 7) / 5 : a * tip.y + b * my + c2 * ey, tip.z + (pz - tip.z) * u); }
     lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
     { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
