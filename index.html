@@ -88,6 +88,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 .ten{position:relative;height:14px;background:#3a1512}
 .ten i{position:absolute;left:35%;width:40%;top:0;bottom:0;background:#2f6a44}
 .ten u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#f3efe4}
+.calm .prog,.calm span{display:none}
 .prog{height:4px;background:#1b2028}
 .prog u{display:block;height:100%;width:0;background:#d2b46a}
 .grid.sp{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -126,7 +127,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div class="stage">
 <canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
 <div id="fg-rev" hidden></div>
-<div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
+<div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i id="fg-fg"></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
 <div id="fg-menu" class="menu"><div>
 <h2>Cast off</h2>
 <dl><div><dt>Biggest today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
@@ -136,7 +137,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <p><kbd>Click</kbd> a spot to cast &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Tap</kbd> when the ring closes &nbsp; <kbd>Arrows</kbd> sail</p>
 </div></div>
 </div>
-<div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Big fish fight</button></div>
+<div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Fish fight</button></div>
 <ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
 <li style="--c:#b8c4d6">Common<small>£12 a kg</small></li>
 <li style="--c:#6fd08c">Uncommon<small>£15 a kg</small></li>
@@ -159,7 +160,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: a ring at the lure closes as it comes in. When the closing ring is inside the white one it turns red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: a ring at the lure closes as it comes in. When the closing ring is inside the white one it turns red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast. Every fish fights once it is hooked, and the heavier it is the longer and harder it fights: a small one tires in a couple of seconds. Watch the tension bar. Holding the reel tightens the line and letting go slackens it, and the fish pulls hard when it surges, so let go then. Time with the needle in the green tires the fish. Too tight and the line snaps, too slack for too long and it slips the hook. Once it is beaten, hold to reel it up. The Fish fight button turns the fights off. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -206,13 +207,21 @@ const store = () => { try { localStorage.setItem('fg-save', JSON.stringify(save)
 // The sea has width now: z is metres across it, towards the viewer is plus. Each fish keeps to its own lane.
 // Trial: view is 'side' or 'top' (looking straight down the line); manual means a click swaps between sinking and reeling up.
 let view = 'side', manual = false;
-// Trial: Rare and bigger fish fight. fight holds the fish, the line tension t (0 slack to 1 snapped) and how far it is beaten, p.
+// Every fish fights, sized to its weight. fight holds the fish, the line tension t (0 slack to 1 snapped), how far it is beaten, p, and its strength from fightOf.
+// size: 0 for the smallest fish, 1 for the heaviest. It goes by ratio, so 1 kg is about .26, 9 kg .62 and 28 kg .8.
+const size = kg => clamp(Math.log(kg / .2) / Math.log(95 / .2), 0, 1);
+// need: seconds in the green to beat it. lo to hi: the green. up and down: how fast reeling tightens the line and letting go slackens it.
+// pull: the fish's own steady pull. kick: the extra pull of a surge. rest: the shortest gap between surges. slip: seconds of slack line before it is off.
+const fightOf = kg => { const z = size(kg); return { z, need: .9 + 9 * z * z, lo: .25 + .1 * z, hi: .85 - .1 * z, up: .25 + .3 * z, down: .4 + .2 * z, pull: .02 + .2 * z, kick: .1 + .45 * z, rest: 2 - z, slip: 6 - 2 * z }; };
+// ten: where the needle is drawn. It follows the fight, and between fights shows the light pull of the lure or of a beaten fish.
+let ten = 0;
 const NOTICE = [9, 20];
 let lost = [], away = null;
 let fightOn = false, fight = null, held = false;
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
-let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts. cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+   reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held
    thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
 const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0);
 let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
@@ -339,8 +348,13 @@ function hud() {
   $('fg-day').hidden = !daily; $('fg-run').textContent = daily ? 'Quit fish-off' : 'Daily fish-off';
   if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · ' + daily.sp + ' ' + daily.kg.toFixed(1) + ' kg';
   $('fg-go').textContent = state === 'idle' ? 'Cast' : cue === 2 ? 'Strike!' : cue === 1 ? 'Wait…' : state === 'down' ? 'Reel in' : state === 'fight' ? 'Fighting' : 'Reeling';
-  $('fg-fight').hidden = !fight;
-  if (fight) { $('fg-ft').style.left = Math.round(Math.min(1, fight.t) * 100) + '%'; $('fg-ft').style.background = fight.surge > 0 ? '#ff5a4d' : '#f3efe4'; $('fg-fp').style.width = Math.round(fight.p * 100) + '%'; $('fg-fn').textContent = (fight.surge > 0 ? 'Surging · ' : '') + fight.f.name + ' · ' + fight.f.kg.toFixed(1) + ' kg'; }
+  // The tension bar stays up for the whole cast. With no fish on it is just the bar and a label.
+  const on = hooked[0], surge = fight?.surge > 0, k = fight || fightOf(on ? on.kg : .2);
+  $('fg-fight').hidden = !fightOn || state === 'idle'; $('fg-fight').className = fight ? '' : 'calm';
+  $('fg-ft').style.left = Math.round(Math.min(1, ten) * 100) + '%'; $('fg-ft').style.background = surge ? '#ff5a4d' : '#f3efe4';
+  $('fg-fg').style.left = k.lo * 100 + '%'; $('fg-fg').style.width = (k.hi - k.lo) * 100 + '%';
+  $('fg-fp').style.width = fight ? Math.round(fight.p * 100) + '%' : '0';
+  $('fg-fn').textContent = on ? (fight ? surge ? 'Surging · ' : '' : 'Beaten, reel it up · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg' : 'Line tension';
 }
 function shop() {
   for (const k in UP) {
@@ -372,8 +386,8 @@ function land() {
     $('fg-log').innerHTML = (hooked.length ? $('fg-log').innerHTML : '') + `<div style="color:#e0675c">Got away: ${b.name} · ${b.kg.toFixed(1)} kg · £${b.value}</div>`;
     if (!L.lost || b.value > L.lost.value) L.lost = { name: b.name, kg: b.kg, value: b.value };
   }
-  // Only the caught fish are replaced, out of view, so the sea never reshuffles in view.
-  if (!daily) for (const f of hooked) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
+  // Only the fish taken or lost are replaced, out of view, so the sea never reshuffles in view.
+  if (!daily) for (const f of [...hooked, ...lost]) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
   if (daily) {
     daily.score += total; for (const f of hooked) if (f.sp === daily.sp) daily.kg = Math.max(daily.kg, f.kg);
     if (!--daily.casts) {
@@ -436,16 +450,17 @@ function step(dt) {
   if (state === 'fight') {
     const g = fight, surge = g.surge > 0;
     g.surge -= dt; g.next -= dt;
-    if (g.next <= 0) { g.surge = .7 + Math.random() * .6; g.next = g.surge + 1 + Math.random() * 2; }
+    if (g.next <= 0) { g.surge = .4 + g.z * .4 + Math.random() * .5; g.next = g.surge + g.rest + Math.random() * 2; }
     // Reeling tightens the line, letting go slackens it, and the fish adds its own pull, hardest in a surge.
-    g.t = Math.max(0, g.t + ((held ? .55 : -.6) + .08 + g.f.rar * .04 + (surge ? .55 : 0)) * dt);
-    hx += Math.sin(clock * 16) * (surge ? 2.2 : .6) * dt * 60;
-    if (g.t > .35 && g.t < .75) g.p += dt / (2 + g.f.rar * 1.5); else if (g.t <= .35) g.p = Math.max(0, g.p - dt * .12);
+    g.t = Math.max(0, g.t + ((held ? g.up : -g.down) + g.pull + (surge ? g.kick : 0)) * dt); ten = g.t;
+    hx += Math.sin(clock * 16) * (surge ? 2.2 : .6) * (.4 + g.z * .8) * dt * 60;
+    if (g.t > g.lo && g.t < g.hi) g.p += dt / g.need; else if (g.t <= g.lo) g.p = Math.max(0, g.p - dt * .12);
     g.slack = g.t < .15 ? g.slack + dt : 0;
-    if (g.t >= 1 || g.slack > 4) { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); msg(g.t >= 1 ? 'The line snapped. The ' + g.f.name + ' got away.' : 'Too slack. The ' + g.f.name + ' slipped the hook.'); fight = null; state = lureMode ? 'down' : 'up'; }
+    if (g.t >= 1 || g.slack > g.slip) { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); msg(g.t >= 1 ? 'The line snapped. The ' + g.f.name + ' got away.' : 'Too slack. The ' + g.f.name + ' slipped the hook.'); fight = null; state = lureMode ? 'down' : 'up'; }
     else if (g.p >= 1) { msg(g.f.name + ' beaten. Reeling up.'); fight = null; state = lureMode ? 'down' : 'up'; }
     return;
   }
+  ten += ((held && thr <= 0 ? hooked.length ? .5 : .22 : hooked.length ? .3 : .08) - ten) * Math.min(1, dt * 5);
   look += ((state === 'up' ? 250 : 90) - look) * Math.min(1, dt * 3);
   // Once cast, the lure stays where it landed: the keys do not move it. It only drifts with a slow current that swings round over time.
   const cur = .6 + Math.sin(clock * .07) * 1.2;
@@ -471,7 +486,7 @@ function step(dt) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
     if (i >= 0) {
       const f = fish.splice(i, 1)[0]; hooked.push(f); pop = .3; shy = 2.5; sunk = true;
-      if (fightOn && f.rar >= 2) { fight = { f, t: .5, p: 0, surge: 0, next: 1.2, slack: 0 }; state = 'fight'; vy = 0; msg('A fighter. Hold to reel, let go when it surges. Keep the needle in the green.'); }
+      if (fightOn) { const k = fightOf(f.kg); fight = { ...k, f, t: .5, p: 0, surge: 0, next: k.rest, slack: 0 }; state = 'fight'; vy = 0; msg((k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' Hold to reel, let go when it surges. Keep the needle in the green.'); }
       else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
     }
   }
@@ -774,7 +789,7 @@ const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribu
 for (const b of $('fg-trial').children || []) b.addEventListener('click', () => {
   if (state !== 'idle') return msg('Reel in first.');
   if (b.dataset.view) view = save.view = b.dataset.view; else if (b.dataset.opt === 'fight') fightOn = save.fight = !fightOn; else if (b.dataset.opt === 'lure') lureMode = save.wait = !lureMode; else manual = save.manual = !manual;
-  store(); trial(); msg(b.dataset.view ? (view === 'top' ? 'From above: you look straight down the line. Move the mouse over a fish.' : 'Side view.') : b.dataset.opt === 'lure' ? (lureMode ? 'Cast and wait: click a spot on the sea. Let go and the lure sinks, hold and it comes up slowly. Fish come to it.' : 'Back to steering the hook into the fish.') : b.dataset.opt === 'fight' ? (fightOn ? 'Rare and bigger fish now fight. Hold to reel, let go when they surge.' : 'Fish come up without a fight.') : manual ? 'You reel: click to swap between sinking and reeling up.' : 'The line sinks and comes up by itself.');
+  store(); trial(); msg(b.dataset.view ? (view === 'top' ? 'From above: you look straight down the line. Move the mouse over a fish.' : 'Side view.') : b.dataset.opt === 'lure' ? (lureMode ? 'Cast and wait: click a spot on the sea. Let go and the lure sinks, hold and it comes up slowly. Fish come to it.' : 'Back to steering the hook into the fish.') : b.dataset.opt === 'fight' ? (fightOn ? 'Every fish now fights, the heavier the harder. Hold to reel, let go when it surges.' : 'Fish come up without a fight.') : manual ? 'You reel: click to swap between sinking and reeling up.' : 'The line sinks and comes up by itself.');
 });
 const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
 function loop(t) {
@@ -782,7 +797,7 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 const action = () => {
-  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null;
+  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null; ten = 0;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
     msg(lureMode ? 'The lure sinks until you touch the reel. Tap to stop it there, hold to reel in. Tap to strike when the ring closes.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
   else if (state === 'down' && !lureMode) state = 'up';
