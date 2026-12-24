@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep sea fishing 3D</title>
+<meta name="claude:search" content="A dark, eerie deep-sea fishing game in blocky low-poly 3D, played in the browser. From a start card you pick the daily run or free fishing, sail a small boat offshore at dusk, cast a line, dodge fish on the way down and hook as many as you can on the way up. The water turns black with depth and only the hook lamp and the eyes of the fish show. Every fish has a skin cut from a larger pattern with its own pattern number, and there is a collection page and upgrades.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{--bone:#d8d4c8;--line:#2b3038;--red:#b3261e;background:#050608;color:var(--bone);--head:Oswald,"Arial Narrow","Segoe UI",sans-serif;font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:flex;justify-content:center;padding:14px}
+main{width:min(100%,1280px,calc((100vh - 250px)*680/380));min-width:320px}
+.frame{background:#0c0f14;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.bar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap;align-items:center}
+h1{font-family:var(--head);font-size:19px;font-weight:500;margin:0 8px 0 0;letter-spacing:.14em;text-transform:uppercase}
+.chip{border:1px solid var(--line);border-radius:2px;padding:2px 10px;white-space:nowrap;background:#07090d}
+.coin{color:#d2b46a;border-color:#4a4128}
+.best{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7d828c}
+#fg-c{display:block;width:100%;aspect-ratio:680/380;touch-action:none;cursor:crosshair;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+button{font:inherit;color:var(--bone);cursor:pointer;border:1px solid var(--line);border-radius:2px;background:#11151b}
+button:hover{background:#181d25;border-color:#4a505b}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
+#fg-c:focus-visible{outline-offset:-2px}
+.dock{display:flex;gap:10px;padding:12px 14px;align-items:stretch;flex-wrap:wrap}
+.sail{min-width:50px;font-size:15px}
+#fg-go{font-family:var(--head);font-weight:500;min-width:130px;min-height:50px;background:var(--red);border-color:#d8463c;color:#f3efe4;font-size:17px;letter-spacing:.12em;text-transform:uppercase}
+#fg-go:hover{background:#c52f26}
+.shop{display:flex;gap:10px;flex:1 1 440px;justify-content:flex-end}
+.card{flex:0 1 180px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:8px 12px;text-align:left;font-size:12px}
+.card .top{font-family:var(--head);font-weight:500;display:flex;gap:10px;justify-content:space-between;width:100%;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+.card .pips{display:flex;gap:3px}
+.card .next{color:#7d828c}
+#fg-log{margin:0 14px 14px;padding:8px 12px;min-height:40px;line-height:1.6;background:#07090d;border-left:3px solid var(--red)}
+.scale{display:flex;gap:6px;padding:10px 14px 0;margin:0;list-style:none}
+.scale li{flex:1;min-width:0;border-top:4px solid var(--c);padding-top:4px;color:var(--c);font-family:var(--head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scale small{display:block;color:#8b909a;font:12px "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none}
+#fg-tab,#fg-run,#fg-m{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+#fg-col{padding:0 14px 16px;border-top:1px solid var(--line)}
+#fg-col h2{font-family:var(--head);font-weight:500;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 8px}
+#fg-col .scale{padding:0}
+.sum{margin:0 0 10px;color:#8b909a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fish{border:1px solid var(--line);background:#07090d;padding:10px;display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}
+.fish canvas{width:100%;height:76px;padding:8px;object-fit:contain;margin-bottom:6px;background:#1a2530}
+.fish em{font-style:normal;color:#8b909a;order:-1;margin-bottom:4px}
+.fish b{font-family:var(--head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.fish .gold{color:#d2b46a}
+.fish small{color:#8b909a}
+.fish.none{opacity:.6;min-height:150px;justify-content:center}
+.days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 10px}
+.days li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#07090d;padding:6px 10px}
+.days b{font-weight:400;color:#d2b46a}
+.days .top{border-color:#4a4128}
+[hidden]{display:none!important}
+.bar h1{flex:1;white-space:nowrap}
+h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top}
+.stats{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.stage{position:relative}
+#fg-rev{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(2,3,7,.6) 60%,rgba(2,3,7,.15))}
+#fg-rev p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;color:#8b909a;font-size:12px}
+.lab{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;font-size:12px;width:max-content;max-width:19%;text-shadow:0 1px 3px #000}
+.lab b{font-family:var(--head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:15px}
+.lab .gold{color:#d2b46a}
+.lab small{color:#9aa0aa}
+.lab i{display:flex;gap:3px;margin:4px 0}
+.lab u{width:14px;height:5px}
+.menu{position:absolute;inset:0;display:flex;align-items:center;padding:4%;background:linear-gradient(90deg,rgba(3,5,9,.7),rgba(3,5,9,0) 75%)}
+.menu>div{width:min(360px,100%);background:#0c0f14;border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:12px}
+.menu h2{font-family:var(--head);font-weight:500;font-size:40px;line-height:1;letter-spacing:.04em;text-transform:uppercase;margin:0}
+.menu dl{display:flex;gap:22px;margin:0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.menu dt{font-family:var(--head);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b909a}
+.menu dd{margin:0;font-family:var(--head);font-weight:500;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.menu button{font-family:var(--head);font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:44px}
+.menu .prime{min-height:58px;font-size:19px;background:var(--red);border-color:#d8463c;color:#f3efe4}
+.menu .prime:hover{background:#c52f26}
+.menu .row{display:flex;gap:10px}
+.menu .row button{flex:1}
+.menu [aria-pressed=true]{border-color:var(--red);color:#fff;background:#1c1214}
+#fg-seas button{min-height:34px;font-size:12px}
+.trial{display:flex;gap:8px;padding:10px 14px 0;flex-wrap:wrap}
+.trial::before{content:'Trial';font-family:var(--head);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b909a;align-self:center}
+.trial button{font-family:var(--head);letter-spacing:.08em;text-transform:uppercase;font-size:12px;min-height:34px;padding:0 12px}
+.trial [aria-pressed=true]{border-color:var(--red);color:#fff;background:#1c1214}
+#fg-fight{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(420px,80%);background:rgba(8,10,14,.88);border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:7px;text-align:center;font-size:12px;color:#9aa0aa;pointer-events:none}
+#fg-fight b{font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:14px;color:var(--bone)}
+.ten{position:relative;height:14px;background:#3a1512}
+.ten i{position:absolute;left:35%;width:40%;top:0;bottom:0;background:#2f6a44}
+.ten u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#f3efe4}
+.prog{height:4px;background:#1b2028}
+.prog u{display:block;height:100%;width:0;background:#d2b46a}
+.grid.sp{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+#fg-rev.big::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,var(--rc),transparent 62%);opacity:.16;animation:glowin 1.6s ease-out}
+.lab.hero{max-width:44%;z-index:1}
+.lab.hero b{font-size:28px;letter-spacing:.2em;animation:slam .5s cubic-bezier(.2,1.4,.4,1) .55s both}
+.lab.hero>:not(b){animation:fadein .4s ease-out 1.15s both}
+.lab em{font-style:normal;color:#ffc94d;font-family:var(--head);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+@keyframes glowin{0%{opacity:.95}100%{opacity:.16}}
+@keyframes slam{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#fg-rev.big::before,.lab.hero b,.lab.hero>:not(b){animation:none}}
+.menu p{margin:0;color:#8b909a;font-size:12px}
+.menu kbd{font:inherit;border:1px solid #4a505b;border-radius:3px;padding:0 5px;color:var(--bone)}
+.help{color:#6f7480;font-size:12px;padding:12px 4px 0;margin:0}
+</style>
+</head>
+<body>
+<main>
+<div class="frame">
+<div class="bar">
+<h1>Deep sea fishing <small>3D</small></h1>
+<button id="fg-m">Menu</button>
+<button id="fg-run">Daily fish-off</button>
+<button id="fg-tab">Collection</button>
+<div class="stats">
+<span class="chip coin" id="fg-coins">£0</span>
+<span class="chip">Depth <span id="fg-d">0 m</span></span>
+<span class="chip"><span id="fg-off">40 m</span> out</span>
+<span class="chip coin" id="fg-day" hidden></span>
+<span class="best">Best: <span id="fg-best">none yet</span></span>
+</div>
+</div>
+<section id="fg-col" aria-label="Collection" hidden></section>
+<div id="fg-game">
+<div class="stage">
+<canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
+<div id="fg-rev" hidden></div>
+<div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
+<div id="fg-menu" class="menu"><div>
+<h2>Cast off</h2>
+<dl><div><dt>Biggest today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
+<button class="prime" id="fg-m-day">Daily fish-off</button>
+<div class="row" id="fg-seas" role="group" aria-label="Sea"><button data-sea="north">North sea</button><button data-sea="arctic">Arctic</button><button data-sea="tropic">Tropics</button></div>
+<div class="row"><button id="fg-m-free">Free fishing</button><button id="fg-m-col">Collection</button></div>
+<p><kbd>Click</kbd> a spot to cast &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Tap</kbd> when the lure glows red &nbsp; <kbd>Arrows</kbd> sail</p>
+</div></div>
+</div>
+<div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Big fish fight</button></div>
+<ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
+<li style="--c:#b8c4d6">Common<small>£12 a kg</small></li>
+<li style="--c:#6fd08c">Uncommon<small>£15 a kg</small></li>
+<li style="--c:#6fb1ff">Rare<small>£20 a kg</small></li>
+<li style="--c:#c79bff">Epic<small>£30 a kg</small></li>
+<li style="--c:#ffc94d">Legendary<small>£50 a kg</small></li>
+</ul>
+<div class="dock">
+<button class="sail" id="fg-in" aria-label="Sail towards the shore">&#9664;</button>
+<button class="sail" id="fg-up" aria-label="Sail away from you">&#9650;</button>
+<button id="fg-go">Cast</button>
+<button class="sail" id="fg-dn" aria-label="Sail towards you">&#9660;</button>
+<button class="sail" id="fg-out" aria-label="Sail further offshore">&#9654;</button>
+<div class="shop">
+<button class="card" id="fg-line"><span class="top"><span>Line</span><span id="fg-line-c"></span></span><span class="pips" id="fg-line-p"></span><span class="next" id="fg-line-t"></span></button>
+<button class="card" id="fg-lure"><span class="top"><span>Lure</span><span id="fg-lure-c"></span></span><span class="pips" id="fg-lure-p"></span><span class="next" id="fg-lure-t"></span></button>
+<button class="card" id="fg-boat"><span class="top"><span>Boat</span><span id="fg-boat-c"></span></span><span class="pips" id="fg-boat-p"></span><span class="next" id="fg-boat-t"></span></button>
+</div>
+</div>
+<div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
+</div>
+</div>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. Let go and the lure sinks; hold the mouse button or space and it comes up slowly. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: when it is right in, the lure glows red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+</main>
+<script src="three.min.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), cv = $('fg-c'), W = 680, H = 380, WW = 6000, M = 5;
+let R = null;
+const fit = () => R?.fit();
+const LINE = [25, 50, 90, 140, 200, 270, 350];
+const UP = {
+  line: { cost: [40, 100, 250, 600, 1500, 4000], name: 'Line', label: l => LINE[l] + ' m' },
+  lure: { cost: [60, 180, 500, 1400, 4000], name: 'Lure', label: l => 'level ' + (l + 1) },
+  boat: { cost: [80, 300, 1000, 3000], name: 'Boat', label: l => 'faster · casts ' + Math.round(64 * (1 + l * .2)) + ' m' },
+};
+const ZONES = [
+  { to: 30, name: 'Shallows', col: '#3f6b6c', w: [80, 18, 2, 0, 0] },
+  { to: 90, name: 'Kelp shelf', col: '#23454f', w: [55, 32, 12, 1, 0] },
+  { to: 180, name: 'Twilight', col: '#122a38', w: [30, 35, 25, 9, 1] },
+  { to: 280, name: 'Midnight', col: '#0a141f', w: [12, 28, 35, 20, 5] },
+  { to: 362, name: 'The trench', col: '#04060b', w: [4, 16, 35, 30, 15] },
+];
+const zoneAt = d => ZONES.find(z => d < z.to) || ZONES[4];
+const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
+const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
+const HUES = ['Red', 'Orange', 'Golden', 'Lime', 'Green', 'Jade', 'Teal', 'Blue', 'Indigo', 'Violet', 'Pink', 'Rose'];
+const SHAPES = [
+  { names: ['Minnow', 'Perch', 'Bream', 'Cod'], rows: ['....bbbbb....f', '..bbbbbbbbb.ff', '.bpbbpbbbpbbff', 'bebbbbbbbbbbf.', '.bllllllllbbff', '..lllllllll.ff', '....lllll....f'] },
+  { names: ['Eel', 'Ribbonfish', 'Pike'], rows: ['.bbbbbbbbbbbbbbb..', 'bebbpbbpbbpbbpbbbf', '.llllllllllllllbff'] },
+  { names: ['Puffer', 'Sunfish', 'Dab'], rows: ['...bbbb...', '.bbbbbbb..', 'bbpbbpbbbf', 'bebbbbbbff', 'bbbbpbbbff', 'bllllllbbf', '.llllll...', '...lll....'] },
+  { names: ['Angler', 'Viperfish', 'Gulper'], rows: ['..g..........', '.g.g.........', '...gbbbbb....', '..bbbbbbbb..f', '.bebbpbbbbbff', 'bbbbbbbbbbbff', 'bwwbbbbbbb.ff', '.bwwlllll...f', '...lllll.....'] },
+];
+const hsl = (h, s, l) => `hsl(${h % 360},${s}%,${l}%)`, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// The seabed slopes from 18 m at the shore to the trench far out; minXAt is how far out a depth first exists.
+const bedAt = x => 18 + 344 * x / WW + Math.sin(x * .012) * 3;
+const minXAt = d => clamp((d - 10) / 344 * WW, 0, WW - 300);
+let save = { coins: 0, line: 0, lure: 0, boat: 0, best: 0, bestName: '', log: { n: 0, earned: 0, rar: [0, 0, 0, 0, 0], fin: {}, top: [] } };
+// shortcut: the chat can block saved data, so progress may reset on reload; move it to a real page to keep it
+let stored = {};
+try { stored = JSON.parse(localStorage.getItem('fg-save') || '{}'); } catch (e) {}
+window.claude?.hot?.snapshot?.(() => save);
+const store = () => { try { localStorage.setItem('fg-save', JSON.stringify(save)); } catch (e) {} };
+// The sea has width now: z is metres across it, towards the viewer is plus. Each fish keeps to its own lane.
+// Trial: view is 'side' or 'top' (looking straight down the line); manual means a click swaps between sinking and reeling up.
+let view = 'side', manual = false;
+// Trial: Rare and bigger fish fight. fight holds the fish, the line tension t (0 slack to 1 snapped) and how far it is beaten, p.
+const NOTICE = [9, 20];
+let lost = [], away = null;
+let fightOn = false, fight = null, held = false;
+// Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
+// Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
+let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+   thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
+const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0);
+let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
+let state = 'idle', depth = 0, boatX = 200, hx = 230, aim = 230, sail = 0, running = false, vy = 0, tr = 230, pop = 0, look = 90, more = 0, fish = [], hooked = [], reveal = [], last = 0, clock = 0, keys = {};
+// The daily run: the same sea all day (made from the date), the same gear for everyone, five casts, fish do not come back.
+const DAY = { line: 4, lure: 3, boat: 2 }, CASTS = 5;
+let daily = null, rnd = Math.random;
+const SEA = {
+  north: { name: 'North sea', hue: [0, 360], myth: [['Ghost Oarfish', 1], ['Trench Angler', 3]] },
+  arctic: { name: 'Arctic', hue: [150, 120], myth: [['Greenland Shark', 0], ['Glass Icefish', 3]], names: [['Char', 'Capelin', 'Halibut', 'Polar cod'], ['Wolf eel', 'Eelpout', 'Lamprey'], ['Lumpsucker', 'Sculpin', 'Flounder'], ['Icefish', 'Snailfish', 'Sleeper']] },
+  tropic: { name: 'Tropics', hue: [300, 150], myth: [['Coelacanth', 0], ['Blood Dragonfish', 3]], names: [['Snapper', 'Grouper', 'Parrotfish', 'Tang'], ['Moray', 'Barracuda', 'Needlefish'], ['Boxfish', 'Triggerfish', 'Lionfish'], ['Dragonfish', 'Hatchetfish', 'Fangtooth']] },
+};
+const offOf = date => { const n = [...date].reduce((h, ch) => h + ch.charCodeAt(0), 0), sea = Object.keys(SEA)[n % 3], list = (SEA[sea].names || SHAPES.map(x => x.names)).slice(0, 3).flat(); return { sea, sp: list[Math.floor(n / 3) % list.length] }; };
+const seaNow = () => daily ? offOf(daily.date).sea : SEA[save.sea] ? save.sea : 'north';
+const gear = () => daily ? DAY : save;
+const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const today = () => new Date().toLocaleDateString('en-CA');
+const until = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const mins = Math.round((m - n) / 60000); return Math.floor(mins / 60) + 'h ' + mins % 60 + 'm'; };
+const maxD = () => LINE[gear().line], reach = () => Math.min(maxD(), bedAt(hx) - 1), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][gear().boat]; // one fish a cast now; the boat sizes are the old rule
+// The boat upgrade: each level sails a quarter faster and casts a fifth further. rx is in game units, rz in metres.
+const sp = () => 1 + gear().boat * .25, rx = () => 320 * (1 + gear().boat * .2), rz = () => 30 * (1 + gear().boat * .2);
+// Where a cast would land: the spot under the mouse, pulled in to the edge of the boat's range. far says it was pulled in.
+let mouse = null;
+const inRange = p => { const x = clamp(p.x, Math.max(60, boatX - rx()), Math.min(WW - 40, boatX + rx())), z = clamp(p.z, boatZ - rz(), boatZ + rz()); return { x, z, far: Math.abs(x - p.x) > 1 || Math.abs(z - p.z) > .2 }; };
+const aimSpot = () => { const p = mouse && R?.spot(mouse[0], mouse[1]); return p ? inRange(p) : null; };
+// Skins work like CS finishes: each finish is one big endless picture, and a fish's pattern number
+// decides where, at what angle and how zoomed its shape is cut out of it. at() gives hue, colour strength, lightness.
+const h2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+const noise = (x, y) => {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = h2(xi, yi), b = h2(xi + 1, yi), d = h2(xi, yi + 1), e = h2(xi + 1, yi + 1);
+  return a + (b - a) * sx + (d - a) * sy + (a - b - d + e) * sx * sy;
+};
+const FIN = [
+  { name: 'Solid', w: 28, m: 1, at: (u, v, h) => [h, 65, 50] },
+  { name: 'Tiger', w: 18, m: 1.1, at: (u, v, h) => Math.sin(u * .55 + noise(u * .15, v * .15) * 5) > .35 ? [h, 65, 22] : [h, 70, 52] },
+  { name: 'Leopard', w: 18, m: 1.1, at: (u, v, h) => noise(u * .45, v * .45) > .6 ? [h + 170, 60, 28] : [h, 62, 55] },
+  { name: 'Camo', w: 14, m: 1.2, at: (u, v, h) => { const n = noise(u * .22, v * .22); return n < .38 ? [h, 45, 28] : n < .6 ? [h + 30, 50, 42] : [h - 25, 45, 58]; } },
+  { name: 'Koi', w: 10, m: 1.5, at: (u, v, h) => { const n = noise(u * .16, v * .16); return n < .4 ? [0, 0, 96] : n < .68 ? [h, 85, 52] : [0, 0, 12]; } },
+  { name: 'Fade', w: 7, m: 2, at: (u, v, h) => [h + noise(u * .09, v * .09) * 220, 75, 55] },
+  { name: 'Galaxy', w: 3, m: 3, fixed: true, at: (u, v) => { const n = noise(u * .12, v * .12); return h2(Math.floor(u), Math.floor(v)) > .93 ? [50, 90, 85] : [250 + n * 90, 70, 14 + n * 26]; } },
+  { name: 'Gilded', w: 2, m: 4, fixed: true, at: (u, v) => [42 + noise(u * .3, v * .3) * 10, 85, 45 + noise(u * .2 + 9, v * .2) * 25] },
+];
+const tone = ([h, s, l], k = 0) => hsl(((h % 360) + 360) % 360, s, l + (100 - l) * k);
+const sheet = (w, h) => { const el = document.createElement('canvas'); el.width = w; el.height = h; return [el, el.getContext('2d')]; };
+// Painted the first time a fish is drawn: two texels per sprite cell, each sampled from the finish.
+const U = 10, INK = '#0b0e14', FONT = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif', HEAD = 'Oswald, "Arial Narrow", "Segoe UI", sans-serif';
+// Where each kind's eye sits, as a share of its width and height: the eyes are drawn again over the dark.
+const EYE = [[.2, .5], [.22, .43], [.21, .42], [.23, .56]];
+// Each fish is a clean shape, nose to the left, with its skin clipped into the body. Skins are drawn duller and darker than the finish itself.
+function paint(f) {
+  const n = f.rows[0].length, r = f.rows.length, w = n * U, h = r * U, [img, g] = sheet(w, h), k = f.kind;
+  const [cx, cy, rx, ry] = [[.42, .56, .40, .33], [.46, .5, .44, .38], [.44, .5, .41, .44], [.46, .62, .42, .34]][k].map((v, i) => v * (i % 2 ? h : w));
+  const grim = t => tone([t[0], t[1] * .55, t[2] * .78]);
+  const base = f.fin.at(f.ox, f.oy, f.hue), finCol = tone([base[0] + f.finHue, 30, 26]);
+  const body = () => { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); };
+  const part = col => { g.fillStyle = col; g.fill(); g.stroke(); };
+  g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'miter'; g.lineCap = 'round';
+  const tx = cx + rx - w * .07, th = h * (k === 3 ? .3 : .44);
+  g.beginPath(); g.moveTo(tx, cy); g.lineTo(w - 3, cy - th); g.lineTo(w - w * .1, cy - th * .25); g.lineTo(w - w * .06, cy); g.lineTo(w - w * .1, cy + th * .25); g.lineTo(w - 3, cy + th); g.closePath(); part(finCol);
+  if (k !== 2) { g.beginPath(); g.moveTo(cx - rx * .4, cy - ry * .8); for (let i = 0; i < 4; i++) { const x = cx - rx * .4 + rx * .9 * (i + .5) / 4; g.lineTo(x, cy - ry - h * (.14 - i * .02)); g.lineTo(x + rx * .1, cy - ry * .85); } g.closePath(); part(finCol); }
+  if (k === 3) { g.beginPath(); g.moveTo(cx - rx * .3, cy - ry * .9); g.quadraticCurveTo(cx - rx * .5, h * .06, w * .12, h * .16); g.stroke(); g.beginPath(); g.arc(w * .11, h * .18, h * .07, 0, 7); part('#e9f7c9'); }
+  g.save(); body(); g.clip();
+  for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
+    const X = (x + 1.5 - w / 2) / (U / 2), Y = (y + 1.5 - h / 2) / (U / 2);
+    g.fillStyle = grim(f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue)); g.fillRect(x, y, 3, 3);
+  }
+  g.fillStyle = 'rgba(214,208,190,.3)'; g.beginPath(); g.ellipse(cx, cy + ry * .9, rx, ry * .55, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(cx, cy - ry * .95, rx, ry * .5, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2;
+  for (const i of [0, 1]) { const x = cx - rx * .2 + h2(f.seed, 20 + i) * rx * .8, y = cy - ry * .5 + h2(f.seed, 30 + i) * ry; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rx * .22, y + ry * (.3 - i * .5)); g.stroke(); }
+  g.restore(); g.strokeStyle = INK; g.lineWidth = 4; body(); g.stroke();
+  g.beginPath(); g.moveTo(cx + rx * .05, cy + ry * .2); g.lineTo(cx + rx * .32, cy + ry * .55); g.lineTo(cx + rx * .1, cy + ry * .5); g.closePath(); part(finCol);
+  const er = Math.min(h * .13, w * .065), ex = EYE[k][0] * w, ey = EYE[k][1] * h;
+  g.lineWidth = 2.5; g.beginPath(); g.arc(ex, ey, er, 0, 7); part('#d9d6c2');
+  g.fillStyle = '#000'; g.beginPath(); g.arc(ex, ey, er * .38, 0, 7); g.fill();
+  const mx = cx - rx * .97, my = cy + ry * .3, ml = rx * .42;
+  g.beginPath(); g.moveTo(mx + rx * .1, my - er * .15); g.lineTo(mx + ml, my + er * .35); g.stroke();
+  if (k === 3 || f.rar >= 2) { g.fillStyle = '#e8e4d2'; g.lineWidth = 1.5; for (const d of [0, 1, 2, 3]) { const x0 = mx + rx * .13 + d * ml * .2, y0 = my - er * .1 + d * er * .11; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + ml * .08, y0 + er * .75); g.lineTo(x0 + ml * .16, y0 + er * .08); g.closePath(); g.fill(); g.stroke(); } }
+  f.img = img;
+}
+// A square of the big picture with the outline of where this fish was cut from, for the close-up.
+function swatch(f) {
+  const n = f.rows[0].length, r = f.rows.length, [sw, g] = sheet(56, 56);
+  for (let b = 0; b < 56; b++) for (let a = 0; a < 56; a++) { g.fillStyle = tone(f.fin.at(f.ox + a - 28, f.oy + b - 28, f.hue)); g.fillRect(a, b, 1, 1); }
+  g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath();
+  for (const [x, y] of [[-n, -r], [n, -r], [n, r], [-n, r]]) g.lineTo(28 + x * f.co - y * f.si, 28 + x * f.si + y * f.co);
+  g.closePath(); g.stroke();
+  f.sw = sw;
+}
+const cut = seed => { const ang = h2(seed, 3) * 6.283, zoom = .8 + h2(seed, 4) * .5; return { ox: h2(seed, 1) * 400, oy: h2(seed, 2) * 400, co: Math.cos(ang) * zoom, si: Math.sin(ang) * zoom }; };
+function makeFish(d) {
+  const w = zoneAt(d).w.map((v, r) => v * (1 + gear().lure * .15 * r));
+  let r = rnd() * w.reduce((a, b) => a + b), rar = 0;
+  while (rar < 4 && r >= w[rar]) r -= w[rar++];
+  const sp = SHAPES[rar >= 3 && rnd() < .5 ? 3 : Math.floor(rnd() * 3)];
+  const k = rnd(), kg = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * 10) / 10;
+  let q = rnd() * FIN.reduce((a, b) => a + b.w, 0), fi = 0;
+  while (fi < FIN.length - 1 && q >= FIN[fi].w) q -= FIN[fi++].w;
+  const sea = SEA[seaNow()], fin = FIN[fi], hue = Math.floor(sea.hue[0] + rnd() * sea.hue[1]) % 360, minX = minXAt(d), seed = Math.floor(rnd() * 1000);
+  // Everything about the cut comes from the pattern number alone, so the same number always gives the same cut.
+  const f = {
+    rar, kg, fin, hue, seed, finHue: 20 + rnd() * 140, rows: sp.rows, kind: SHAPES.indexOf(sp), s: kg < 3 ? 3 : kg < 20 ? 4 : 5, value: Math.round(kg * MULT[rar] * fin.m),
+    ...cut(seed),
+    name: [RAR[rar], fin.fixed ? '' : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, (sea.names ? sea.names[SHAPES.indexOf(sp)] : sp.names)[Math.floor(rnd() * sp.names.length)]].filter(Boolean),
+    minX, x: minX + rnd() * (WW - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
+  };
+  f.sp = f.name[f.name.length - 1]; f.name = f.name.join(' '); f.sea = seaNow();
+  // A legend: one of the sea's two, only below 240 m, always Legendary and worth double.
+  if (d > 240 && rnd() < .04) {
+    const m = sea.myth[Math.floor(rnd() * 2)];
+    Object.assign(f, { myth: true, rar: 4, kg: Math.round((60 + rnd() * 80) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, s: 5, sp: m[0], name: 'Legendary ' + m[0] });
+    f.value = Math.round(f.kg * MULT[4] * fin.m * 2);
+  }
+  return f;
+}
+function stock() { R?.climate(seaNow()); fish = []; for (let d = 4; d < maxD() + 12; d += (.55 + rnd() * .8) * 760 / (WW - minXAt(d))) fish.push(makeFish(d)); }
+const msg = t => { $('fg-log').textContent = t; };
+function hud() {
+  $('fg-coins').textContent = '£' + save.coins.toLocaleString();
+  $('fg-best').textContent = save.best ? save.best.toFixed(1) + ' kg ' + save.bestName : 'none yet';
+  $('fg-d').textContent = Math.round(depth) + ' of ' + Math.floor(reach()) + ' m · ' + zoneAt(depth).name;
+  $('fg-off').textContent = Math.round(boatX / M) + ' m';
+  $('fg-day').hidden = !daily; $('fg-run').textContent = daily ? 'Quit fish-off' : 'Daily fish-off';
+  if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · ' + daily.sp + ' ' + daily.kg.toFixed(1) + ' kg';
+  $('fg-go').textContent = state === 'idle' ? 'Cast' : cue === 2 ? 'Strike!' : cue === 1 ? 'Wait…' : state === 'down' ? 'Reel in' : state === 'fight' ? 'Fighting' : 'Reeling';
+  $('fg-fight').hidden = !fight;
+  if (fight) { $('fg-ft').style.left = Math.round(Math.min(1, fight.t) * 100) + '%'; $('fg-ft').style.background = fight.surge > 0 ? '#ff5a4d' : '#f3efe4'; $('fg-fp').style.width = Math.round(fight.p * 100) + '%'; $('fg-fn').textContent = (fight.surge > 0 ? 'Surging · ' : '') + fight.f.name + ' · ' + fight.f.kg.toFixed(1) + ' kg'; }
+}
+function shop() {
+  for (const k in UP) {
+    const l = save[k], u = UP[k], cost = u.cost[l];
+    $('fg-' + k + '-t').textContent = cost === undefined ? 'Maxed · ' + u.label(l) : 'Next · ' + u.label(l + 1);
+    $('fg-' + k + '-c').textContent = cost === undefined ? '' : '£' + cost.toLocaleString();
+    $('fg-' + k + '-c').style.color = save.coins >= cost ? '#d2b46a' : '#5d6470';
+    $('fg-' + k + '-p').innerHTML = u.cost.map((_, i) => `<i style="width:8px;height:8px;border-radius:2px;background:${i < l ? '#b3261e' : 'rgba(255,255,255,.12)'}"></i>`).join('');
+  }
+}
+function land() {
+  state = 'idle'; hooked.sort((a, b) => b.value - a.value);
+  const total = hooked.reduce((a, f) => a + f.value, 0);
+  save.coins += total;
+  // The collection: totals, the 12 most valuable catches, and the best fish of each finish. A record holds just enough to draw the fish again.
+  const L = save.log;
+  for (const f of hooked) {
+    const r = { rar: f.rar, kg: f.kg, value: f.value, name: f.name, fi: FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue, kind: f.kind }, e = L.fin[f.fin.name] ??= { n: 0, best: r };
+    L.n++; L.earned += f.value; L.rar[f.rar]++; e.n++; if (r.value > e.best.value) e.best = r;
+    L.top.push(r);
+    const s = (L.sp ??= {})[f.sea + '|' + f.sp] ??= { n: 0, kg: 0 }; s.n++; s.kg = Math.max(s.kg, f.kg);
+  }
+  L.top = L.top.sort((a, b) => b.value - a.value).slice(0, 12);
+  for (const f of hooked) if (f.kg > save.best) { save.best = f.kg; save.bestName = f.name; }
+  if (hooked.length) $('fg-log').innerHTML = hooked.slice(0, 5).map(f => `<div><span style="color:${RCOL[f.rar]}">${f.name}</span> · ${f.kg.toFixed(1)} kg · £${f.value} · #${f.seed}</div>`).join('') + (hooked.length > 1 ? `<div>${hooked.length} fish landed · £${hooked.reduce((a, f) => a + f.value, 0)} in all</div>` : '');
+  else msg('Nothing took the lure.');
+  if (lost.length) {
+    const b = away = lost.sort((a, c) => c.value - a.value)[0];
+    $('fg-log').innerHTML = (hooked.length ? $('fg-log').innerHTML : '') + `<div style="color:#e0675c">Got away: ${b.name} · ${b.kg.toFixed(1)} kg · £${b.value}</div>`;
+    if (!L.lost || b.value > L.lost.value) L.lost = { name: b.name, kg: b.kg, value: b.value };
+  }
+  // Only the caught fish are replaced, out of view, so the sea never reshuffles in view.
+  if (!daily) for (const f of hooked) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
+  if (daily) {
+    daily.score += total; for (const f of hooked) if (f.sp === daily.sp) daily.kg = Math.max(daily.kg, f.kg);
+    if (!--daily.casts) {
+      const d = daily, days = save.days ??= {}, was = days[d.date] || 0;
+      days[d.date] = Math.max(was, d.score);
+      const off = save.off ??= {}, wasKg = off[d.date]?.kg || 0; off[d.date] = { sp: d.sp, kg: Math.max(wasKg, d.kg) };
+      for (const k of Object.keys(off).sort().slice(0, -30)) delete off[k];
+      for (const k of Object.keys(days).sort().slice(0, -30)) delete days[k];
+      daily = null; stock();
+      $('fg-log').innerHTML += `<div>Fish-off over · ${d.kg ? 'biggest ' + d.sp + ' ' + d.kg.toFixed(1) + ' kg' : 'no ' + d.sp + ' landed'} · ${d.kg > wasKg ? 'a new best for today' : 'your best today is ' + wasKg.toFixed(1) + ' kg'} · £${d.score.toLocaleString()} earned · new fish in ${until()}</div>`;
+    }
+  }
+  reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
+}
+function step(dt) {
+  clock += dt; pop = Math.max(0, pop - dt);
+  const kd = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  const kz = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  let chaser = null;
+  shy = Math.max(0, shy - dt);
+  // A tap is a fresh press of the reel. Timed right it hooks a nosing fish; early, it puts the fish off.
+  const tap = held && !was, cue0 = cue; was = held; cue = 0;
+  if (lureMode && !shy && (state === 'down' || state === 'up') && hooked.length < cap()) {
+    // A moving lure is noticed from further away. Only the nearest fish comes, so where and how deep you fish decides what you get.
+    let best = (held ? NOTICE[1] : NOTICE[0]) + gear().lure * 2;
+    for (const f of fish) { const d = Math.hypot((hx - f.x - f.rows[0].length * f.s / 2) / M, depth - (f.y + f.rows.length * f.s / 2) / M, hz - fz(f)); if (d < best) { best = d; chaser = f; } }
+    if (chaser) {
+      const f = chaser, w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (hx - f.x - w / 2) / M, dy = depth - (f.y + h / 2) / M, dz = hz - fz(f), close = best < 5;
+      // At the lure the fish noses it: in, back off, in again. A tap while it is right in hooks it; an early tap makes it back off warier, and the third early tap loses it. Left alone it strikes after six seconds. Steady reeling in its face makes it bolt.
+      if (close) { f.nose = (f.nose || 0) + dt; f.rush = Math.max(0, (f.rush || 0) + (held ? dt : -dt)); if (!f.told) { f.told = 1; msg('Something is nosing the lure. Wait for it to come right in: tap when the lure glows red.'); } }
+      const win = close && !f.strike && Math.sin(f.nose * 2.2) < -.4 - .15 * (f.wary || 0);
+      if (win && tap || f.nose > 6) f.strike = true;
+      else if (close && tap && !f.strike) { f.wary = (f.wary || 0) + 1; f.nose = 0; if (f.wary > 2) f.rush = 9; else msg('Too early. It backed off.'); }
+      if (close && !f.strike) cue = win ? 2 : 1;
+      if (!f.strike && f.rush > 1) { cue = 0; f.x -= Math.sign(dx || 1) * 6 * M; f.nose = f.rush = 0; shy = 2.5; msg(f.wary > 2 ? 'Too many early taps. It has gone.' : 'Too fast. It bolted.'); f.wary = 0; }
+      else {
+        const stand = f.strike ? 0 : 2.6 + Math.sin((f.nose || 0) * 2.2) * 1.2, k = Math.min(1, (f.strike ? 14 : held ? 7 : 4) * dt / (best || 1)) * (best > stand ? 1 : -.6);
+        f.x += dx * k * M; f.y += dy * k * M; f.dz = (f.dz || 0) + dz * k; if (Math.abs(dx) > .5) f.vx = Math.abs(f.vx) * Math.sign(dx);
+      }
+    }
+  }
+  if (cue !== cue0) hud();
+  for (const f of fish) {
+    f.seen = f === chaser; if (f.seen) continue;
+    f.circ = false;
+    if (lureMode && state !== 'idle') {
+      const w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (f.x + w / 2 - hx) / M, dy = (f.y + h / 2) / M - depth, dz = fz(f) - hz, d = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1;
+      // Curious fish close in to a ring round the lure and swim round it; which way and how wide comes from the fish itself.
+      // The ring sits just outside where a still lure is noticed, so fish gather while you wait and one strikes when you reel.
+      const ring = NOTICE[0] + gear().lure * 2 + 2 + (f.seed % 4);
+      if (d < ring + 4) {
+        const dir = f.seed % 2 ? 1 : -1, pull = clamp((ring - flat) * .5, -1.5, 1.5) * dt, sw = 2.6 * dt * dir;
+        const mx = dx / flat * pull - dz / flat * sw, mz = dz / flat * pull + dx / flat * sw;
+        f.x += mx * M; f.dz = (f.dz || 0) + mz; f.y = Math.max(2 * M, f.y - dy * .5 * dt * M); if (Math.abs(mx) > .001) f.vx = Math.abs(f.vx) * Math.sign(mx);
+        f.circ = true; continue;
+      }
+    }
+    f.x += f.vx * dt; if ((f.x < f.minX && f.vx < 0) || (f.x > WW - f.rows[0].length * f.s && f.vx > 0)) f.vx *= -1; }
+  if (state === 'idle') { if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * dt, 110, WW - 60); boatZ = clamp(boatZ + (kz + sailZ) * 28 * sp() * dt, -ZR, ZR); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+  if (state === 'fight') {
+    const g = fight, surge = g.surge > 0;
+    g.surge -= dt; g.next -= dt;
+    if (g.next <= 0) { g.surge = .7 + Math.random() * .6; g.next = g.surge + 1 + Math.random() * 2; }
+    // Reeling tightens the line, letting go slackens it, and the fish adds its own pull, hardest in a surge.
+    g.t = Math.max(0, g.t + ((held ? .55 : -.6) + .08 + g.f.rar * .04 + (surge ? .55 : 0)) * dt);
+    hx += Math.sin(clock * 16) * (surge ? 2.2 : .6) * dt * 60;
+    if (g.t > .35 && g.t < .75) g.p += dt / (2 + g.f.rar * 1.5); else if (g.t <= .35) g.p = Math.max(0, g.p - dt * .12);
+    g.slack = g.t < .15 ? g.slack + dt : 0;
+    if (g.t >= 1 || g.slack > 4) { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); msg(g.t >= 1 ? 'The line snapped. The ' + g.f.name + ' got away.' : 'Too slack. The ' + g.f.name + ' slipped the hook.'); fight = null; state = lureMode ? 'down' : 'up'; }
+    else if (g.p >= 1) { msg(g.f.name + ' beaten. Reeling up.'); fight = null; state = lureMode ? 'down' : 'up'; }
+    return;
+  }
+  look += ((state === 'up' ? 250 : 90) - look) * Math.min(1, dt * 3);
+  // Once cast, the lure stays where it landed: the keys do not move it. It only drifts with a slow current that swings round over time.
+  const cur = .6 + Math.sin(clock * .07) * 1.2;
+  aim = clamp(aim + (lureMode ? Math.cos(cur) * .5 * M : kd * 300) * dt, boatX - rx(), boatX + rx());
+  aimZ = clamp(aimZ + (lureMode ? Math.sin(cur) * .5 : kz * 40) * dt, boatZ - rz(), boatZ + rz()); hz += (aimZ - hz) * (1 - Math.exp(-dt * 9));
+  // Eased, not fixed-speed: the hook glides to the mouse and the line speeds up and slows down gently. tr trails the hook so the line can bend.
+  hx += (aim - hx) * (1 - Math.exp(-dt * 9)); tr += (hx - tr) * (1 - Math.exp(-dt * 3));
+  // Slow enough on the way up to steer into fish; longer lines move faster so deep trips stay short.
+  // Once the splash is over, reeling to the top ends the cast, even if the lure never got deep: holding from the start used to leave it stuck at the top.
+  if (depth > 1.5 || lureMode && thr <= 0 && splash <= 0) sunk = true;
+  // The throw: the lure is in the air for a moment, then lands with a splash and starts to sink.
+  if (thr > 0) { thr -= dt; if (thr <= 0) splash = .7; } splash = Math.max(0, splash - dt);
+  const want = thr > 0 ? 0 : lureMode ? (held ? -(8 + maxD() * .06) * (hooked.length ? 1.6 : 1) : 10 + maxD() * .08) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
+  vy += (want - vy) * Math.min(1, dt * 6); depth = Math.max(0, depth + vy * dt);
+  if (depth >= reach()) { depth = reach(); if (!lureMode) state = 'up'; }
+  if (hooked.length < cap()) {
+    const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
+    if (i >= 0) {
+      const f = fish.splice(i, 1)[0]; hooked.push(f); pop = .3; shy = 2.5; sunk = true;
+      if (fightOn && f.rar >= 2) { fight = { f, t: .5, p: 0, surge: 0, next: 1.2, slack: 0 }; state = 'fight'; vy = 0; msg('A fighter. Hold to reel, let go when it surges. Keep the needle in the green.'); }
+      else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
+    }
+  }
+  // Only on the way up: the first frame of a cast can have no time in it, and used to land at once.
+  if (depth <= 0 && vy < 0 && (!lureMode || sunk)) land();
+}
+const wave = x => (Math.sin(x * .028 + clock * 2.2) * 5 + Math.sin(x * .07 - clock * 3.1) * 2.5) * (.5 + 1.2 * x / WW);
+function draw() { R?.frame(); }
+// The 3D view. The game itself is still played on a flat side-on slice; this only draws it. One unit is one metre.
+function make3d() {
+  const T = window.THREE, S = 1 / M, rs = seeded(4242);
+  const ren = new T.WebGLRenderer({ canvas: cv, antialias: true });
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, W / H, 1, 1400);
+  const SKY = new T.Color(0x5d636c), bg = new T.Color(0x5d636c);
+  const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102]].map(([d, col]) => [d, new T.Color(col)]);
+  scene.background = bg; scene.fog = new T.Fog(0x5d636c, 80, 520);
+  const amb = new T.AmbientLight(0xffffff, .55), sun = new T.DirectionalLight(0xdfe6f0, .7), lamp = new T.PointLight(0xffd9a0, 0, 90, 1.3);
+  sun.position.set(-40, 80, 60); scene.add(amb, sun, lamp);
+  const mat = (col, o) => new T.MeshPhongMaterial({ color: col, flatShading: true, shininess: 0, ...o });
+  const glow = (col, o) => new T.MeshBasicMaterial({ color: col, ...o });
+  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0);
+  const EYEM = glow(0xd9d6c2), PUPM = glow(0x000000), BONEM = glow(0xe8e4d2), BULBM = glow(0xe9f7c9);
+  const put = (geo, m, sx, sy, sz, x, y, z, parent = scene) => { const o = new T.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
+
+  // Seabed: follows the same slope the game uses, rises into cliffs at the shore, and climbs at the back to close the view.
+  const bedM = x => x >= 0 ? bedAt(x * M) : Math.max(-34, 18 + x * .9), back = z => z < -130 ? (-130 - z) * .6 : 0;
+  const bed = new T.PlaneGeometry(1700, 440, 170, 28); bed.rotateX(-Math.PI / 2); bed.translate(550, 0, 0);
+  { const p = bed.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, -bedM(x) + (h2(Math.round(x), Math.round(z)) - .5) * 2.4 + back(z)); } }
+  bed.computeVertexNormals(); const bedMat = mat(0x4a443d); scene.add(new T.Mesh(bed, bedMat));
+  const sea = new T.PlaneGeometry(2600, 1100, 90, 30); sea.rotateX(-Math.PI / 2); sea.translate(550, 0, -300);
+  const seaMat = mat(0x2b5254, { transparent: true, opacity: .88, side: T.DoubleSide, shininess: 40 }); scene.add(new T.Mesh(sea, seaMat));
+  const sea0 = sea.attributes.position.array.slice();
+  const rockM = mat(0x3a3733), kelpM = mat(0x16382c), hillM = mat(0x1d2127), cloudM = mat(0x23272e), kelp = [];
+  for (let i = 0; i < 16; i++) { const h = 70 + rs() * 130; put(CONE, hillM, 50 + rs() * 70, h, 50 + rs() * 70, -320 + i * 125 + rs() * 60, h / 2 - 8, -340 - rs() * 200); }
+  for (let i = 0; i < 10; i++) put(BOX, cloudM, 90 + rs() * 90, 5, 40, -300 + rs() * 1800, 95 + rs() * 45, -260 - rs() * 260);
+  const moon = put(BALL, glow(0xd9d6c8, { fog: false }), 16, 16, 16, 0, 135, -720);
+  for (let i = 0; i < 300; i++) { const x = rs() * 1250, z = (rs() - .5) * 250, s = 1.4 + rs() * 3.6; put(ROCK, rockM, s, s * (.6 + rs() * .6), s, x, -bedM(x) + back(z) + s * .2, z).rotation.y = rs() * 6; }
+  for (let i = 0; i < 380; i++) {
+    const x = 20 + rs() * 1200, z = (rs() - .5) * 240, h = 5 + rs() * 14, g = new T.Group();
+    g.position.set(x, -bedM(x) + back(z) - .5, z); put(BOX, kelpM, .5, h, .5, 0, h / 2, 0, g); scene.add(g); kelp.push(g);
+  }
+  put(BOX, mat(0x3b2f26), 38, .5, 4, -5, 2.3, 0);
+  for (const x of [-20, -11, -2, 7, 13]) for (const z of [1.6, -1.6]) put(BOX, mat(0x2a211b), .7, 9, .7, x, -2, z);
+
+  // The seas: only the colours change, and the arctic has ice on the water. sky, sea, bed, hills, cloud, shallow water x2, moon, sun, kelp.
+  const ice = new T.Group(), iceM = mat(0xdfe8ee);
+  for (let i = 0; i < 70; i++) { const s = 3 + rs() * 9; put(BOX, iceM, s, 1.2, s * (.6 + rs() * .6), 30 + rs() * 1200, .2, (rs() - .5) * 300, ice).rotation.y = rs() * 3; }
+  scene.add(ice);
+  const SEAS = {
+    north: [0x5d636c, 0x2b5254, 0x4a443d, 0x1d2127, 0x23272e, 0x35605f, 0x23454f, 0xd9d6c8, 0xdfe6f0, 0x16382c],
+    arctic: [0x8a97a3, 0x4a6f80, 0x6b7178, 0xc9d3da, 0x6f7a85, 0x3f6678, 0x234459, 0xf2f4f5, 0xeaf2ff, 0x1f3a44],
+    tropic: [0x7a4a3a, 0x1f5a5c, 0x6a5a40, 0x231a1c, 0x3a2326, 0x2a6a66, 0x1c4a52, 0xc2452f, 0xffc9a0, 0x1f4a2a],
+  };
+  const climate = k => { const c = SEAS[k] || SEAS.north; [SKY, seaMat.color, bedMat.color, hillM.color, cloudM.color, STOPS[0][1], STOPS[1][1], moon.material.color, sun.color, kelpM.color].forEach((x, i) => x.set(c[i])); ice.visible = k === 'arctic'; };
+  let boat = null, boatLv = -1;
+  const buildBoat = lv => {
+    if (boat) scene.remove(boat);
+    boat = new T.Group(); boatLv = lv;
+    const L = 10 + lv * 2.4, fx = L / 2 - 2.2, a = (g, m, sx, sy, sz, x, y, z) => put(g, m, sx, sy, sz, x, y, z, boat), hull = mat(0x54251f), dark = mat(0x1a201d);
+    a(BOX, hull, L, 2.2, 3.6, 0, .4, 0);
+    a(BOX, hull, 2.55, 2.2, 2.55, L / 2, .4, 0).rotation.y = Math.PI / 4;
+    a(BOX, mat(0xa39d8b), L + .05, .3, 3.7, 0, 1.2, 0);
+    a(BOX, mat(0x2a211b), L - .4, .2, 3.2, 0, 1.55, 0);
+    if (lv >= 1) { a(BOX, mat(0x6f6d66), 3.2, 2.4, 2.6, -L / 4, 2.8, 0); a(BOX, glow(0xd9b45a), 1.1, .9, .1, -L / 4, 3, 1.31); }
+    if (lv >= 3) { a(BOX, dark, .2, 7, .2, -L / 4, 7.4, 0); a(BOX, mat(0x6e1a16), 2.2, 1.2, .08, -L / 4 + 1.2, 10.2, 0); }
+    a(BOX, mat(0x2c3830), .9, 1.6, .8, fx, 2.45, 0); a(BOX, mat(0xb9a996), .6, .6, .6, fx, 3.55, 0); a(BOX, dark, 1, .2, 1, fx, 3.9, 0); a(BOX, dark, .62, .35, .62, fx, 4.1, 0);
+    a(BOX, mat(0x2b2018), 6, .12, .12, fx + 2.6, 4.6, 0).rotation.z = .75;
+    a(BOX, dark, .1, 1.4, .1, -L / 2 + .6, 2.3, 0); a(BOX, glow(0xffd98a), .34, .44, .34, -L / 2 + .6, 3.1, 0);
+    const l = new T.PointLight(0xffc878, 1, 34, 1.6); l.position.set(-L / 2 + .6, 3.4, 0); boat.add(l);
+    boat.userData = { l, tip: new T.Vector3(fx + 2.6 + Math.cos(.75) * 3, 4.6 + Math.sin(.75) * 3, 0) };
+    scene.add(boat);
+  };
+
+  const line = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(39), 3)), new T.LineBasicMaterial({ color: 0xdfe3e8 }));
+  line.frustumCulled = false; scene.add(line);
+  const hook = put(new T.TorusGeometry(.5, .1, 4, 8, Math.PI), glow(0xd9dde2), 1, 1, 1, 0, 0, 0); hook.rotation.z = Math.PI;
+  const lane = put(new T.PlaneGeometry(1, 1), glow(0x9fd8d0, { transparent: true, opacity: .07, depthWrite: false, side: T.DoubleSide }), 150, 70, 1, 0, 0, 0);
+  const ring = new T.Mesh(new T.RingGeometry(1.5, 2, 24).rotateX(-Math.PI / 2), glow(0xe8e4d2, { transparent: true, opacity: .85, depthTest: false, fog: false })); ring.renderOrder = 5; scene.add(ring);
+  const rip = new T.Mesh(new T.RingGeometry(.7, 1, 20).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, depthTest: false, fog: false })), drops = [...Array(6)].map(() => new T.Mesh(new T.BoxGeometry(.35, .35, .35), glow(0xffffff)));
+  rip.renderOrder = 5; rip.visible = false; scene.add(rip); for (const d of drops) { d.visible = false; scene.add(d); }
+  const SN = 260, sn0 = new Float32Array(SN * 3), snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)), new T.PointsMaterial({ color: 0xb8c8c4, size: .5, transparent: true, opacity: .55 }));
+  for (let i = 0; i < SN; i++) { sn0[i * 3] = rs() * 160; sn0[i * 3 + 1] = rs() * 90; sn0[i * 3 + 2] = -40 + rs() * 60; }
+  snow.frustumCulled = false; scene.add(snow);
+
+  // A fish: a blocky body with its skin cut from the finish and wrapped round it, fins, and eyes that are not lit by the scene, so they show in the dark.
+  const DIM = [[.33, .55], [.38, .8], [.44, .95], [.34, .7]];
+  const mk = f => {
+    const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, h = r * f.s * S, k = f.kind, rx = w * .4, ry = h * DIM[k][0], rz = ry * DIM[k][1], bx = -w * .08;
+    const [cvs, x2] = sheet(64, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
+      const X = (x / 32 - 1) * n, Y = (y / 16 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue);
+      x2.fillStyle = tone([t[0], t[1] * .6, t[2] * .8], y > 21 ? .3 : 0); x2.fillRect(x, y, 1, 1);
+    }
+    const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter;
+    const skin = new T.MeshPhongMaterial({ map: tex, flatShading: true, shininess: 6 });
+    const base = f.fin.at(f.ox, f.oy, f.hue), fin = mat(new T.Color().setHSL((((base[0] + f.finHue) % 360 + 360) % 360) / 360, .3, .24));
+    put(BALL, skin, rx, ry, rz, bx, 0, 0, g);
+    put(CONE, fin, h * (k === 3 ? .3 : .44), w * .24, rz * .25, w * .38, 0, 0, g).rotation.z = Math.PI / 2;
+    if (k !== 2) put(CONE, fin, w * .22, h * .3, rz * .15, -w * .05, ry + h * .08, 0, g);
+    const er = Math.min(h * .13, w * .065), ex = bx - rx * .55, ey = ry * .2, ez = rz * .78;
+    for (const s of [1, -1]) { put(BALL, EYEM, er, er, er * .6, ex, ey, ez * s, g); put(BALL, PUPM, er * .45, er * .45, er * .3, ex - er * .1, ey, (ez + er * .45) * s, g); }
+    if (k === 3) { put(BOX, fin, .12, h * .3, .12, -w * .3, ry + h * .12, 0, g).rotation.z = .5; put(BALL, BULBM, h * .07, h * .07, h * .07, -w * .38, ry + h * .25, 0, g); }
+    if (k === 3 || f.rar >= 2) for (let i = 0; i < 4; i++) put(CONE, BONEM, er * .3, er * .9, er * .3, bx - rx * (.93 - i * .1), -ry * (.18 + i * .06), 0, g).rotation.z = Math.PI;
+    g.userData = { tex, skin, fin, fc: fin.color.clone(), fz: fz(f) };
+    return g;
+  };
+  let tick = 0, made = [], lastT = 0, shown = null;
+  const show = (f, x, y, z, yaw, sc, roll) => {
+    const g = f.g || (made.push(f), f.g = mk(f));
+    if (!g.parent) scene.add(g);
+    g.userData.on = tick; g.position.set(x, y, z ?? fz(f)); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc);
+  };
+  // The catch close-up: the fish turn in the air and their labels sit under them.
+  const rev = $('fg-rev'), v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), look = { y: 3 };
+  const labels = () => {
+    if (reveal !== shown) {
+      shown = reveal; rev.textContent = ''; rev.hidden = !reveal.length;
+      const hero = reveal.reduce((a, f) => f.rar >= 2 && (!a || f.rar > a.rar) ? f : a, null);
+      rev.className = hero ? 'big' : ''; if (hero) rev.style.setProperty('--rc', RCOL[hero.rar]);
+      for (const f of reveal) {
+        const d = document.createElement('div'); d.className = 'lab' + (f === hero ? ' hero' : '');
+        d.innerHTML = `<b style="color:${RCOL[f.rar]}">${RAR[f.rar]}</b><span>${f.name.slice(RAR[f.rar].length + 1)}</span><span class="gold">${f.kg.toFixed(1)} kg · £${f.value}</span><i>${RAR.map((_, j) => `<u style="background:${j <= f.rar ? RCOL[j] : 'rgba(255,255,255,.14)'}"></u>`).join('')}</i>${f.myth ? '<em>A legend of this sea</em>' : ''}<small>${f.fin.name}${f.fin.m > 1 ? ' ×' + f.fin.m : ''} · pattern #${f.seed}</small>`;
+        rev.append(d);
+      }
+      if (reveal.length) { const p = document.createElement('p'); p.textContent = (away ? 'Got away: ' + away.name + ' · ' + away.kg.toFixed(1) + ' kg · ' : '') + (more ? '+' + more + ' more landed · ' : '') + 'Click or press space to cast again'; rev.append(p); }
+    }
+    reveal.forEach((f, i) => { const d = rev.children[i]; if (f.g && d) { v.copy(f.g.position); v.y -= 5; v.project(cam); d.style.left = ((v.x + 1) * 50).toFixed(1) + '%'; d.style.top = ((1 - v.y) * 50).toFixed(1) + '%'; } });
+  };
+  const frame = () => {
+    const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
+    lastT = t;
+    if (gear().boat !== boatLv) buildBoat(gear().boat);
+    const bx = boatX * S, bob = -wave(boatX) * S * .6, hxm = hx * S, hy = -depth + (depth < 1 ? bob : 0), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air; // while the lure is in the air the view stays above the water
+    boat.position.set(bx, bob, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.sin(t * 1.3) * .04; boat.userData.l.intensity = .9 + Math.sin(t * 9) * .12;
+    const p = sea.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, -wave(clamp(sea0[i * 3] * M, 0, WW)) * S * .6 + Math.sin(sea0[i * 3 + 2] * .13 + t) * .3);
+    p.needsUpdate = true;
+    for (const k of kelp) k.rotation.z = Math.sin(t * .8 + k.position.x) * .12;
+    const rv = reveal.length > 0, fy = cast ? -depth + (state === 'up' ? 12 : -8) : rv ? 14 : 3;
+    const top = cast && view === 'top';
+    seaMat.opacity += ((top ? .25 : .88) - seaMat.opacity) * e;
+    const fol = cast && lureMode;
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; camP.set(hxm + Math.sin(a) * 24, hy + 4, hz + Math.cos(a) * 24); }
+    else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 21), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 66));
+    cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
+    cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (fol && !top) cam.lookAt(hxm, hy, hz); else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
+    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.skin.emissive.setHex(cast && near ? 0x4a4a3c : 0); u.skin.color.setScalar(cast && !near ? .3 : 1); u.fin.color.copy(u.fc).multiplyScalar(cast && !near ? .3 : 1); } }
+    hooked.forEach((f, i) => show(f, hxm + Math.sin(t * 18 + i * 2) * .4, hy - 2.5 - i * 1.8, hz, 0, 1, -Math.PI / 2));
+    const n = reveal.length, gap = Math.min(16, 70 / (n || 1));
+    reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) / (f.rows[0].length * f.s * S)));
+    made = made.filter(f => f.g.userData.on === tick || (scene.remove(f.g), f.g.userData.tex.dispose(), f.g.userData.skin.dispose(), f.g.userData.fin.dispose(), f.g = null, false));
+    boat.updateMatrixWorld(); tip.copy(boat.userData.tip).applyMatrix4(boat.matrixWorld);
+    let px = hxm, py = hy, pz = hz;
+    if (thr > 0) { const u = 1 - thr / .6; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * 7; }
+    { const k = 1 - splash / .7; rip.visible = splash > 0; rip.position.set(hxm, .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; drops.forEach((d, n) => { d.visible = splash > 0; d.position.set(hxm + Math.cos(n) * k * 3, .3 + 9 * k - 11 * k * k, hz + Math.sin(n) * k * 3); }); }
+    const lp = line.geometry.attributes.position, mx = (tip.x + px) / 2 + (tr - hx) * S * 1.2, my = (tip.y + py) / 2 - 1.2;
+    for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
+    lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
+    { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
+    const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
+    for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
+    sp.needsUpdate = true;
+    // Above the water it is dusk; below it the sea darkens with depth until only the hook's lamp and the eyes show.
+    const under = cy < .5, d = Math.max(0, -cy);
+    if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); } else bg.copy(SKY);
+    scene.fog.color.copy(bg); scene.fog.near = under ? 25 : 80; scene.fog.far = under ? 175 - d * .22 : 520;
+    amb.intensity = under ? Math.max(.1, .5 - d / 300) : .55; sun.intensity = under ? Math.max(0, .5 - d / 110) : .7;
+    lamp.intensity = cast ? (cue === 2 ? 3.2 : clamp(.9 + depth / 50, .9, 2.2)) : 0; lamp.color.setHex(cue === 2 ? 0xff3b2b : 0xffd9a0); // the lure glows red while a tap will hook the fish
+    moon.position.x = cx + 190;
+    ren.render(scene, cam); labels();
+  };
+  return {
+    frame, climate,
+    fit: () => { const w = cv.clientWidth || W, h = cv.clientHeight || H; ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+    // where on the play slice a point across the view (0 to 1) falls, in the game's own units
+    // where a click on the picture meets the sea's surface: x in the game's units, z in metres; nothing for a click on the sky
+    spot: (u, w) => { v.set(u * 2 - 1, 1 - w * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.001) return null; const k = -cam.position.y / v.y; return { x: (cam.position.x + v.x * k) * M, z: cam.position.z + v.z * k }; },
+    pick: u => (cam.position.x + (u * 2 - 1) * (cam.position.z - boatZ) * Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * M,
+  };
+}
+function showCol() {
+  const L = save.log, el = $('fg-col');
+  const add = (tag, cls, text, parent = el) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; parent.append(e); return e; };
+  const card = (r, parent, head) => {
+    const f = { ...r, fin: FIN[r.fi], rows: SHAPES[r.kind].rows, ...cut(r.seed) }, d = add('div', 'fish', null, parent);
+    paint(f); f.img.setAttribute('role', 'img'); f.img.setAttribute('aria-label', r.name); d.append(f.img);
+    if (head) add('em', '', head, d);
+    add('b', '', RAR[r.rar], d).style.color = RCOL[r.rar];
+    add('span', '', r.name.slice(RAR[r.rar].length + 1), d);
+    add('span', 'gold', r.kg.toFixed(1) + ' kg · £' + r.value, d);
+    add('small', '', FIN[r.fi].name + ' · pattern #' + r.seed, d);
+  };
+  el.textContent = '';
+  add('h2', '', 'Totals');
+  add('p', 'sum', L.n + ' fish landed · £' + L.earned.toLocaleString() + ' earned');
+  const t = add('ul', 'scale');
+  RAR.forEach((r, i) => { const li = add('li', '', r, t); li.style.setProperty('--c', RCOL[i]); add('small', '', L.rar[i] + ' landed', li); });
+  if (L.lost) add('p', 'sum', 'The one that got away: ' + L.lost.name + ' · ' + L.lost.kg.toFixed(1) + ' kg · £' + L.lost.value.toLocaleString());
+  add('h2', '', 'Daily fish-offs');
+  const days = Object.entries(save.days || {}).sort().reverse(), top = Math.max(0, ...days.map(d => d[1]));
+  add('p', 'sum', (days.length ? 'Your heaviest of each day\'s fish, and what the five casts earned.' : 'No fish-offs yet. Press Daily fish-off: five casts with set gear, heaviest of the day\'s fish counts.') + ' New sea in ' + until() + '.');
+  if (days.length) { const ul = add('ul', 'days'); for (const [d, v] of days) { const li = add('li', v === top ? 'top' : '', new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), ul); const o = (save.off || {})[d]; add('b', '', (o ? o.sp + ' ' + o.kg.toFixed(1) + ' kg · ' : '') + '£' + v.toLocaleString(), li); } }
+  add('h2', '', 'Best catches');
+  if (L.top.length) { const g = add('div', 'grid'); for (const r of L.top) card(r, g); }
+  else add('p', 'sum', 'Nothing landed yet. Your 12 most valuable catches will show here.');
+  add('h2', '', 'Finishes · ' + Object.keys(L.fin).length + ' of ' + FIN.length + ' found');
+  const g = add('div', 'grid');
+  for (const fn of FIN) {
+    const e = L.fin[fn.name], odds = 'about ' + fn.w + ' in 100 fish' + (fn.m > 1 ? ' · sells ×' + fn.m : '');
+    if (e) card(e.best, g, fn.name + ' · ' + e.n + ' landed');
+    else { const d = add('div', 'fish none', null, g); add('em', '', fn.name, d); add('span', '', 'Not found yet', d); add('small', '', odds, d); }
+  }
+  for (const [k, s] of Object.entries(SEA)) {
+    const list = [...(s.names || SHAPES.map(x => x.names)).flat().map(n => [n, false]), ...s.myth.map(m => [m[0], true])], got = L.sp || {};
+    add('h2', '', s.name + ' · ' + list.filter(x => got[k + '|' + x[0]]).length + ' of ' + list.length + ' fish found');
+    const g2 = add('div', 'grid sp');
+    for (const [name, myth] of list) {
+      const e = got[k + '|' + name], d = add('div', 'fish' + (e ? '' : ' none'), null, g2);
+      add('em', '', e || !myth ? name : '???', d); add('span', e ? 'gold' : '', e ? e.n + ' landed · best ' + e.kg.toFixed(1) + ' kg' : 'Not found yet', d);
+      if (myth) add('small', '', e ? 'A legend of this sea' : 'A legend. Only below 240 m.', d);
+    }
+  }
+}
+$('fg-tab').addEventListener('click', () => {
+  const on = $('fg-col').hidden;
+  $('fg-col').hidden = !on; $('fg-game').hidden = on; $('fg-tab').textContent = on ? 'Back to the sea' : 'Collection';
+  if (on) showCol(); else { fit(); cv.focus(); }
+});
+$('fg-run').addEventListener('click', () => {
+  if ($('fg-col').hidden === false) $('fg-tab').click();
+  if (state !== 'idle') return msg('Reel in first.');
+  reveal = [];
+  if (daily) { daily = null; stock(); msg('Fish-off abandoned. Nothing was scored.'); }
+  else {
+    daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = 0;
+    rnd = seeded([...daily.date].reduce((h, ch) => h * 31 + ch.charCodeAt(0) | 0, 7)); stock(); rnd = Math.random;
+    msg('Today\'s sea: ' + CASTS + ' casts, a 200 m line and room for 8 fish. The fish you take do not come back. Your best score for the day is kept.');
+  }
+  hud(); draw();
+});
+// The start card over the sea view.
+const menu = on => {
+  $('fg-menu').hidden = !on;
+  if (!on) return cv.focus();
+  const o = offOf(today()); $('fg-date').textContent = o.sp + ' · ' + SEA[o.sea].name;
+  $('fg-next').textContent = until();
+  const b = (save.days || {})[today()];
+  const mine = (save.off || {})[today()]; $('fg-tbest').textContent = mine ? mine.kg.toFixed(1) + ' kg' : b ? 'none landed' : 'not run yet';
+};
+$('fg-m-day').addEventListener('click', () => { menu(false); if (!daily) $('fg-run').click(); });
+$('fg-m-free').addEventListener('click', () => { if (daily) $('fg-run').click(); menu(false); });
+$('fg-m-col').addEventListener('click', () => $('fg-tab').click());
+$('fg-m').addEventListener('click', () => { if ($('fg-col').hidden === false) $('fg-tab').click(); if (state === 'idle') menu(true); else msg('Reel in first.'); });
+const seaPick = k => { if (daily) return msg('Finish the daily run first.'); save.sea = k; store(); stock(); msg(SEA[k].name + ' · its own fish.'); for (const b of $('fg-seas').children || []) b.setAttribute('aria-pressed', b.dataset.sea === k); draw(); };
+for (const b of $('fg-seas').children || []) b.addEventListener('click', () => seaPick(b.dataset.sea));
+const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribute('aria-pressed', b.dataset.view ? b.dataset.view === view : b.dataset.opt === 'fight' ? fightOn : b.dataset.opt === 'lure' ? lureMode : manual); };
+for (const b of $('fg-trial').children || []) b.addEventListener('click', () => {
+  if (state !== 'idle') return msg('Reel in first.');
+  if (b.dataset.view) view = save.view = b.dataset.view; else if (b.dataset.opt === 'fight') fightOn = save.fight = !fightOn; else if (b.dataset.opt === 'lure') lureMode = save.wait = !lureMode; else manual = save.manual = !manual;
+  store(); trial(); msg(b.dataset.view ? (view === 'top' ? 'From above: you look straight down the line. Move the mouse over a fish.' : 'Side view.') : b.dataset.opt === 'lure' ? (lureMode ? 'Cast and wait: click a spot on the sea. Let go and the lure sinks, hold and it comes up slowly. Fish come to it.' : 'Back to steering the hook into the fish.') : b.dataset.opt === 'fight' ? (fightOn ? 'Rare and bigger fish now fight. Hold to reel, let go when they surge.' : 'Fish come up without a fight.') : manual ? 'You reel: click to swap between sinking and reeling up.' : 'The line sinks and comes up by itself.');
+});
+const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
+function loop(t) {
+  step(Math.min(.04, Math.max(0, (t - last) / 1000))); last = t; draw(); hud();
+  requestAnimationFrame(loop);
+}
+const action = () => {
+  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; look = 90; sunk = false; lost = []; away = null;
+    if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
+    msg(lureMode ? 'Let go and the lure sinks. Hold to reel up. When a fish noses the lure, tap to make it strike.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
+  else if (state === 'down' && !lureMode) state = 'up';
+  else if (manual && state === 'up') state = 'down';
+  hud();
+};
+const buy = k => {
+  const u = UP[k], cost = u.cost[save[k]];
+  if (state !== 'idle') msg('Reel in first.');
+  else if (daily) msg('Finish the daily run first.');
+  else if (cost === undefined) msg('That is already the best one.');
+  else if (save.coins < cost) msg('You need £' + (cost - save.coins).toLocaleString() + ' more for that.');
+  else { save.coins -= cost; save[k]++; msg(u.name + ' upgraded · ' + u.label(save[k]) + '.'); store(); stock(); draw(); }
+  hud(); shop();
+};
+const point = e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+  // From above, the picture is the sea at the hook's depth: 44 m either side and 25 m nearer or further.
+  if (lureMode) { mouse = [x / W, (e.clientY - r.top) / r.height]; return; }
+  if (view === 'top' && state !== 'idle') { aim = clamp(boatX + (x / W * 2 - 1) * 44 * M, boatX - 320, boatX + 320); aimZ = clamp(boatZ + ((e.clientY - r.top) / r.height * 2 - 1) * 25, boatZ - 30, boatZ + 30); return; }
+  if (state === 'down' || state === 'up') aimZ = clamp(boatZ + ((e.clientY - r.top) / r.height - .5) * 60, boatZ - 30, boatZ + 30);
+  if (state === 'down' || state === 'up') aim = clamp(R ? R.pick(x / W) : clamp(boatX - W / 2, 0, WW - W) + x, boatX - 320, boatX + 320);
+};
+cv.addEventListener('pointermove', point);
+// A click only casts: clicking while steering used to reel the line straight back in.
+cv.addEventListener('pointerdown', e => { point(e); held = true; if (state === 'idle') action(); else if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { held = false; });
+cv.addEventListener('pointerleave', () => { mouse = null; });
+cv.addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === ' ') { e.preventDefault(); held = true; if (!e.repeat) action(); }
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k)) { e.preventDefault(); keys[k] = true; kick(); }
+});
+cv.addEventListener('keyup', e => { if (e.key === ' ') held = false; keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+cv.addEventListener('blur', () => { keys = {}; sail = sailZ = 0; held = false; });
+for (const [id, d, dz] of [['fg-in', -1, 0], ['fg-out', 1, 0], ['fg-up', 0, -1], ['fg-dn', 0, 1]]) {
+  const b = $(id);
+  // Keep the keyboard on the sea: a button taking it would stop the sail at once.
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('pointerdown', () => { if (state === 'idle') { sail = d; sailZ = dz; kick(); } else msg('Reel in first.'); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { sail = sailZ = 0; });
+  // A keyboard press has no hold, so it moves the boat one hop.
+  b.addEventListener('click', e => { if (e.detail === 0 && state === 'idle') { boatX = clamp(boatX + d * 150, 110, WW - 60); boatZ = clamp(boatZ + dz * 15, -ZR, ZR); hx = aim = boatX + 30; hz = aimZ = boatZ; draw(); hud(); } });
+}
+$('fg-go').addEventListener('mousedown', e => e.preventDefault());
+$('fg-go').addEventListener('click', action);
+for (const k in UP) $('fg-' + k).addEventListener('click', () => buy(k));
+globalThis.addEventListener?.('resize', () => { fit(); draw(); });
+const boot = d => {
+  Object.assign(save, d, stored);
+  try { R = window.THREE ? make3d() : null; } catch (e) { msg('This browser could not start the 3D view.'); }
+  fit(); stock(); hud(); shop(); seaPick(save.sea || 'north'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); menu(true); draw(); kick();
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
