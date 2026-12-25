@@ -1757,7 +1757,7 @@ const SND = (() => {
     btn = document.createElement('button'); btn.id = 'fg-snd'; btn.type = 'button'; btn.title = 'Sound on or off (M)'; show();
     const after = $('fg-dress'); after ? after.after(btn) : document.querySelector('.bar')?.appendChild(btn);
     btn.addEventListener('click', () => mute(!muted));
-    for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, true);
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wake, true); // on a phone the browser only counts the tap once the finger lifts
     window.addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) mute(!muted); });
     document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && b !== btn && b.id !== 'fg-go' && ctx && !muted) fire('tick'); }, true);
     document.addEventListener('visibilitychange', () => { if (!ctx) return; try { document.hidden ? ctx.suspend() : muted || ctx.resume(); } catch (e) {} });
