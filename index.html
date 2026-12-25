@@ -507,8 +507,8 @@ function make3d() {
   sun.position.set(-40, 80, 60); scene.add(amb, sun, lamp);
   const mat = (col, o) => new T.MeshPhongMaterial({ color: col, flatShading: true, shininess: 0, ...o });
   const glow = (col, o) => new T.MeshBasicMaterial({ color: col, ...o });
-  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0), BODY = new T.SphereGeometry(1, 14, 9);
-  { const p = BODY.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) > 0 ? 1 - p.getX(i) * .6 : 1 - p.getX(i) * p.getX(i) * .25; p.setY(i, p.getY(i) * t); p.setZ(i, p.getZ(i) * t); } BODY.computeVertexNormals(); } // head at -x, narrowing to the tail at +x
+  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0), BODY = new T.SphereGeometry(1, 14, 9), HIDE = new T.SphereGeometry(1, 32, 18);
+  for (const G of [BODY, HIDE]) { const p = G.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) > 0 ? 1 - p.getX(i) * .6 : 1 - p.getX(i) * p.getX(i) * .25; p.setY(i, p.getY(i) * t); p.setZ(i, p.getZ(i) * t); } G.computeVertexNormals(); } // head at -x, narrowing to the tail at +x
   const EYEM = glow(0xd9d6c2), PUPM = glow(0x000000), BONEM = glow(0xe8e4d2), BULBM = glow(0xe9f7c9);
   const put = (geo, m, sx, sy, sz, x, y, z, parent = scene) => { const o = new T.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
 
@@ -588,17 +588,31 @@ function make3d() {
   const ringG = new T.RingGeometry(.93, 1, 40), goal = new T.Mesh(ringG, glow(0xffffff, { transparent: true, opacity: .55, depthTest: false, fog: false })), closing = new T.Mesh(ringG, glow(0xffffff, { transparent: true, depthTest: false, fog: false }));
   for (const m of [goal, closing]) { m.renderOrder = 6; m.visible = false; scene.add(m); }
   // Creatures that are not for catching. They are painted by hand on a sheet wrapped round the body, head at the sheet's left and right edges.
-  const beast = (len, fat, paint, fins) => { const g = new T.Group(), [c, x] = sheet(256, 128); paint(x); const m = new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), shininess: 20 }); put(BODY, m, len / 2, fat, fat * .85, 0, 0, 0, g); fins(g, mat(0x0b0d10)); scene.add(g); return g; };
-  const orcaSkin = x => { x.fillStyle = '#0b0d10'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e9ecee'; x.fillRect(0, 92, 256, 36); for (const cx of [34, 222]) { x.beginPath(); x.ellipse(cx, 52, 13, 6, 0, 0, 6.3); x.fill(); } for (const cx of [100, 156]) { x.beginPath(); x.ellipse(cx, 84, 26, 12, 0, 0, 6.3); x.fill(); } x.fillStyle = '#6d747b'; for (const cx of [80, 176]) { x.beginPath(); x.ellipse(cx, 34, 16, 7, 0, 0, 6.3); x.fill(); } };
-  const sharkSkin = x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#2c343b'); g.addColorStop(.55, '#55616a'); g.addColorStop(.62, '#d5dadd'); g.addColorStop(1, '#e8ebed'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#161a1e'; x.lineWidth = 2; for (const cx of [30, 226]) for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(cx + (cx < 128 ? i * 6 : -i * 6), 50); x.lineTo(cx + (cx < 128 ? i * 6 : -i * 6), 78); x.stroke(); } };
-  const whaleFins = (dors, tailW) => (g, m) => { const L = g.children[0].scale.x, F = g.children[0].scale.y; put(CONE, m, F * .5, dors, F * .12, L * .05, F * .8 + dors / 2, 0, g).rotation.z = -.25; for (const s of [1, -1]) { put(CONE, m, F * .45, L * .28, F * .12, -L * .35, -F * .55, s * F * .9, g).rotation.set(s * 1.1, 0, Math.PI / 2 + .4); put(CONE, m, tailW, L * .22, F * .1, L * .98, 0, s * tailW * .6, g).rotation.set(Math.PI / 2, 0, Math.PI / 2 + s * .5); } for (const s of [1, -1]) { put(BALL, EYEM, F * .07, F * .07, F * .05, -L * .72, F * .12, s * F * .5, g); } };
-  const roam = [];
-  for (let i = 0; i < 3; i++) roam.push({ g: beast(8 - i * 1.2, 1.15 - i * .15, orcaSkin, whaleFins(2.6 - i * .5, 1.5)), x0: 520, ax: 330, y: -7 - i * 3, z: -38 + i * 9, w: .05, ph: i * .35, wob: 2.5 });
-  for (let i = 0; i < 2; i++) roam.push({ g: beast(6, .85, sharkSkin, whaleFins(1.5, 1.1)), x0: 600 + i * 300, ax: 240, y: -70 - i * 90, z: 16 - i * 40, w: .04, ph: 2 + i * 2.4, wob: 6 });
-  // The thing in the abyss: a long dark body in segments with two red eyes. It circles the deep end.
-  const levi = [...Array(14)].map((_, i) => put(BALL, mat(0x07090c), 4.2 - i * .24, 3.6 - i * .2, 3.6 - i * .2, 0, 0, 0)), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
-  // Eyes far back in the dark that open and shut.
-  const eyes = [...Array(14)].map(() => { const g = new T.Group(), s = .25 + rs() * .5; for (const k of [1, -1]) put(BALL, glow(rs() < .3 ? 0xff5030 : 0xd8e8a0, { fog: false }), s, s * .6, s, k * s * 2.2, 0, 0, g); const x = 420 + rs() * 780; g.position.set(x, -Math.min(bedM(x) - 4, 150 + rs() * 320), -34 - rs() * 40); g.userData.ph = rs() * 60; scene.add(g); return g; });
+  // Sizes are for a sea where the fish are 8 to 14 m long: an orca has to be bigger than a cod.
+  const beast = (len, fat, paint, fins) => { const g = new T.Group(), [c, x] = sheet(512, 256); x.scale(2, 2); paint(x); const tex = new T.CanvasTexture(c); tex.anisotropy = 4; put(HIDE, new T.MeshPhongMaterial({ map: tex, shininess: 20 }), len / 2, fat, fat * .85, 0, 0, 0, g); fins(g, len / 2, fat); scene.add(g); return g; };
+  const scars = (x, n) => { x.lineWidth = .6; for (let i = 0; i < n; i++) { const a = rs() * 256, b = 20 + rs() * 60; x.strokeStyle = rs() < .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.3)'; x.beginPath(); x.moveTo(a, b); x.lineTo(a + 6 + rs() * 12, b + (rs() - .5) * 10); x.stroke(); } };
+  const orcaSkin = x => { x.fillStyle = '#0b0d10'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e9ecee'; x.fillRect(0, 92, 256, 36); for (const cx of [34, 222]) { x.beginPath(); x.ellipse(cx, 52, 13, 6, 0, 0, 6.3); x.fill(); } for (const cx of [100, 156]) { x.beginPath(); x.ellipse(cx, 84, 26, 12, 0, 0, 6.3); x.fill(); } x.fillStyle = '#6d747b'; for (const cx of [80, 176]) { x.beginPath(); x.ellipse(cx, 34, 16, 7, 0, 0, 6.3); x.fill(); } scars(x, 26); };
+  const sharkSkin = x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#2c343b'); g.addColorStop(.55, '#55616a'); g.addColorStop(.62, '#d5dadd'); g.addColorStop(1, '#e8ebed'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); scars(x, 40); x.strokeStyle = '#161a1e'; x.lineWidth = 1.5; for (const s of [1, -1]) { const at = u => s > 0 ? u : 256 - u; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(at(46 + i * 4), 52); x.lineTo(at(44 + i * 4), 76); x.stroke(); } x.fillStyle = '#3a0f10'; x.beginPath(); x.moveTo(at(0), 80); x.lineTo(at(32), 90); x.lineTo(at(0), 92); x.fill(); x.fillStyle = '#f2efe4'; for (let u = 1; u < 28; u += 3) { x.beginPath(); x.moveTo(at(u), 80 + u * .31); x.lineTo(at(u + 2.6), 80 + u * .31 + .8); x.lineTo(at(u + 1.3), 85 + u * .2); x.fill(); } } };
+  // Half a tail, root at the origin and swept back along +x. The two halves sit in a group that beats: an orca's tail lies flat, a shark's stands up.
+  const FLUKE = (() => { const s = new T.Shape(); s.moveTo(-.25, 0); s.quadraticCurveTo(.15, .45, .75, 1); s.quadraticCurveTo(.55, .45, .4, 0); s.closePath(); return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }).translate(0, 0, -.04); })();
+  const FINM = mat(0x0b0d10, { side: T.DoubleSide }), GREYM = mat(0x3a444c, { side: T.DoubleSide });
+  const swimFins = (dors, tail, m, flat) => (g, L, F) => {
+    put(CONE, m, F * .5, dors, F * .12, L * .05, F * .8 + dors / 2, 0, g).rotation.z = -.25;
+    for (const s of [1, -1]) { put(CONE, m, F * .45, L * .28, F * .12, -L * .35, -F * .55, s * F * .9, g).rotation.set(s * 1.1, 0, Math.PI / 2 + .4); put(BALL, PUPM, F * .08, F * .08, F * .06, -L * .8, F * .06, s * F * .46, g); }
+    const t = new T.Group(); t.position.x = L * .93; if (flat) t.rotation.x = Math.PI / 2;
+    for (const s of [1, -1]) put(FLUKE, m, tail, s * tail * (s < 0 && !flat ? .7 : 1), tail, 0, 0, 0, t);
+    g.add(t); g.userData = { t };
+  };
+  // Each one swims a long loop behind the lure (or the boat, when nothing is cast), at the lure's depth as far as its own range allows, so it is met in ordinary play.
+  // min is the nearest to shore its loop is centred; lo and hi are the depths it keeps to; back is how far behind the lure it passes.
+  const roam = [], here = { x: 0, z: 0, d: 0 };
+  for (let i = 0; i < 3; i++) roam.push({ g: beast(21 - i * 3, 3 - i * .4, orcaSkin, swimFins(5.2 - i * 1.1, 4.2 - i * .5, FINM, true)), min: 150, ax: 100, lo: 5, hi: 45, back: 32 + i * 11, w: .07, ph: 3.4 - i * .3, wob: 1.6 });
+  for (let i = 0; i < 2; i++) roam.push({ g: beast(17 + i * 3, 2.3 + i * .4, sharkSkin, swimFins(3.4, 4, GREYM, false)), min: 300 + i * 300, ax: 85, lo: 50 + i * 80, hi: 140 + i * 170, back: 24 + i * 8, w: .075, ph: 2 + i * 2.4, wob: 3 });
+  // The thing in the abyss: a long dark body in segments with a ridge of spines and two red eyes. It circles whatever is lowered into the deep end.
+  const leviM = (() => { const [c, x] = sheet(128, 128); x.fillStyle = '#7c8288'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { const v = 50 + rs() * 120 | 0; x.fillStyle = `rgba(${v},${v + 6},${v + 10},.6)`; x.beginPath(); x.ellipse(rs() * 128, rs() * 128, 3 + rs() * 7, 2 + rs() * 4, 0, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(); } return new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), color: 0x59636b, emissive: 0x0b0f12, shininess: 25 }); })();
+  const SEG = 26, levi = [...Array(SEG)].map((_, i) => { const k = 1 - i / SEG * .85, o = put(HIDE, leviM, 4.4 * k, 3.8 * k, 3.6 * k, 0, 0, 0); if (i) put(CONE, leviM, .22, .9, .12, 0, 1.25, 0, o).rotation.z = -.3; return o; }), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
+  // Eyes far back in the dark that open and shut. Like the drifting specks, they repeat round the view, so there are always some once it is dark.
+  const eyes = [...Array(14)].map(() => { const g = new T.Group(), s = .25 + rs() * .5; for (const k of [1, -1]) put(BALL, glow(rs() < .3 ? 0xff5030 : 0xd8e8a0, { fog: false }), s, s * .6, s, k * s * 2.2, 0, 0, g); g.userData = { x: rs() * 180, y: rs() * 110, z: -34 - rs() * 40, ph: rs() * 60 }; scene.add(g); return g; });
   const SN = 260, sn0 = new Float32Array(SN * 3), snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)), new T.PointsMaterial({ color: 0xb8c8c4, size: .5, transparent: true, opacity: .55 }));
   for (let i = 0; i < SN; i++) { sn0[i * 3] = rs() * 160; sn0[i * 3 + 1] = rs() * 90; sn0[i * 3 + 2] = -40 + rs() * 60; }
   snow.frustumCulled = false; scene.add(snow);
@@ -685,9 +699,25 @@ function make3d() {
     for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
     lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
     { const on = cast && cue > 0, r = 1.2 + (cueS + 1) * 2.2; goal.visible = closing.visible = on; if (on) { for (const m of [goal, closing]) { m.position.set(px, py, pz); m.quaternion.copy(cam.quaternion); } goal.scale.setScalar(1.2 + (cueT + 1) * 2.2); closing.scale.setScalar(r); closing.material.color.setHex(cue === 2 ? 0xff3b2b : 0xffffff); } }
-    for (const c of roam) { const a = t * c.w + c.ph, g = c.g; g.position.set(c.x0 + Math.sin(a) * c.ax, c.y + Math.sin(t * .3 + c.ph) * c.wob, c.z + Math.sin(a * 2) * 14); const want = Math.cos(a) > 0 ? Math.PI : 0, d = want - g.rotation.y; g.rotation.y += d * Math.min(1, dt * 1.5); g.rotation.z = Math.sin(t * 1.1 + c.ph) * .06; }
-    levi.forEach((s, i) => { const a = t * .09 - i * .07; s.position.set(1130 + Math.cos(a) * 70, -420 + Math.sin(a * 2.3) * 30 + Math.sin(t * .8 - i * .5) * 2, -10 + Math.sin(a) * 34); }); leviEyes.forEach((e2, i) => { const h = levi[0].position, a = t * .09; e2.position.set(h.x - Math.sin(a) * 3.6 + (i ? 1 : -1) * Math.cos(a) * 1.6, h.y + 1, h.z + Math.cos(a) * 3.2 + (i ? 1 : -1) * Math.sin(a) * 1.6); });
-    for (const g of eyes) g.visible = Math.sin(t * .35 + g.userData.ph) > .2;
+    { // The creatures. here trails the lure, so they turn towards a new cast instead of jumping to it.
+      const near = first ? 1 : 1 - Math.exp(-dt * .4), wrap = (a, b) => ((a % b) + b) % b;
+      here.x += (hxm - here.x) * near; here.z += (Math.min(hz, boatZ) - here.z) * near; here.d += ((cast ? depth : 0) - here.d) * near;
+      for (const c of roam) {
+        const a = t * c.w + c.ph, g = c.g, o = g.position, ox = o.x, oy = o.y, oz = o.z, u = g.userData;
+        const x = clamp(here.x, c.min, 1090) + Math.sin(a) * c.ax, z = here.z - c.back + Math.sin(a * 2) * 6;
+        o.set(x, Math.max(-clamp(here.d, c.lo, c.hi) + Math.sin(t * .5 + c.ph) * c.wob, -bedM(x) + back(z) + 12), z); // never into the sea bed
+        if (first || !dt) continue;
+        // It faces the way it is really going, and turns there smoothly.
+        const vx = (o.x - ox) / dt, vy = (o.y - oy) / dt, vz = (o.z - oz) / dt, d = Math.atan2(vz, -vx) - g.rotation.y, k = Math.min(1, dt * 1.5);
+        g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; g.rotation.z += (-clamp(Math.atan2(vy, Math.hypot(vx, vz) + 4), -.45, .45) - g.rotation.z) * k;
+        u.t.rotation.y = Math.sin(t * 2.6 + c.ph * 5) * .35; // the tail beats
+      }
+      const lx = clamp(here.x, 1110, 1180), ly = clamp(here.d + 3, 285, 440);
+      levi.forEach((s, i) => { const a = t * .09 - i * (.075 - i * .001), x = lx + Math.cos(a) * 52, z = here.z - 34 + Math.sin(a) * 17; s.position.set(x, Math.max(-ly + Math.sin(a * 2) * 9 + Math.sin(t * .8 - i * .5) * 1.5, -bedM(x) + back(z) + 7), z); });
+      levi.forEach((s, i) => { const p = levi[Math.max(0, i - 1)].position, q = levi[Math.min(SEG - 1, i + 1)].position; s.rotation.y = Math.atan2(p.z - q.z, q.x - p.x); });
+      const h = levi[0].position, yaw = levi[0].rotation.y; leviEyes.forEach((e2, i) => { const s = i ? 1.7 : -1.7; e2.position.set(h.x - Math.cos(yaw) * 3.3 + Math.sin(yaw) * s, h.y + 1.5, h.z + Math.sin(yaw) * 3.3 + Math.cos(yaw) * s); });
+      for (const g of eyes) { const u = g.userData, cx = cam.position.x, cy = cam.position.y; g.position.set(cx + wrap(u.x - cx, 180) - 90, cy + wrap(u.y - cy, 110) - 55, here.z + u.z); g.visible = g.position.y < -150 && g.position.y > -bedM(g.position.x) + 4 && Math.sin(t * .35 + u.ph) > .2; }
+    }
     { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
