@@ -129,6 +129,30 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 .dressing>:not(.stage):not(#fg-me):not(#fg-log){display:none}
 @media (max-width:520px){.dock{gap:8px;padding:12px 10px}.dock .sail{min-width:0;flex:1 1 40px}#fg-go{min-width:0;flex:3 1 100px}.card{min-width:0}.card .top{flex-wrap:wrap;gap:0 6px}.shop{flex-basis:100%;gap:8px}.card{flex:1 1 0;padding:8px}.menu{overflow:auto;align-items:flex-start}.menu>div{padding:14px;gap:9px}.menu h2{font-size:28px}}
 .help{color:#6f7480;font-size:12px;padding:12px 4px 0;margin:0}
+.dc{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(3,5,9,.84)}
+.dc>div{width:min(440px,100%);max-height:100%;overflow:auto;background:#0c0f14;border:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:12px}
+.dc h2{font-family:var(--head);font-weight:500;font-size:30px;line-height:1;letter-spacing:.04em;text-transform:uppercase;margin:0}
+.dc h2 small{display:block;font-size:12px;letter-spacing:.14em;color:#8b909a;margin-top:6px}
+.dc p{margin:0;color:#9aa0aa}
+.dc button{font-family:var(--head);font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:44px;padding:0 12px}
+.dc .prime{background:var(--red);border-color:#d8463c;color:#f3efe4;font-size:17px;min-height:52px}
+.dc-row{display:flex;gap:8px;flex-wrap:wrap}.dc-row>*{flex:1 1 0}
+.dc-score{font-family:var(--head);font-weight:500;font-size:56px;line-height:1;color:#d2b46a}
+.dc-casts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.dc-casts li{background:#07090d;border:1px solid var(--line);padding:8px 2px;text-align:center;font-size:22px;line-height:1.2}
+.dc-casts small{display:block;font-size:11px;color:#9aa0aa}
+.dc-facts{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:4px}
+.dc-facts b{color:var(--bone);font-weight:600}
+.dc-name{display:flex;align-items:center;gap:10px;justify-content:space-between}.dc-name button{min-height:34px;font-size:12px;flex:none}
+.dc-tabs button[aria-pressed=true]{border-color:var(--bone);box-shadow:0 0 0 1px var(--bone)}
+.dc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;min-height:120px}
+.dc-list li{display:grid;grid-template-columns:34px 26px 1fr auto;gap:6px;align-items:center;padding:7px 6px;border-bottom:1px solid #1a1e25}
+.dc-list li i{font-style:normal;color:#8b909a;font-family:var(--head)}
+.dc-list li b{font-family:var(--head);font-weight:500;color:#d2b46a;letter-spacing:.04em}
+.dc-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-list .me{background:#1a1410;outline:1px solid #d2b46a}
+.dc-list .gap{display:block;text-align:center;color:#5d6470;padding:2px}
+.dc textarea{width:100%;min-height:110px;background:#07090d;color:var(--bone);border:1px solid var(--line);font:inherit;padding:8px}
 </style>
 </head>
 <body>
@@ -157,8 +181,9 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i id="fg-fg"></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
 <div id="fg-menu" class="menu"><div>
 <h2>Cast off</h2>
-<dl><div><dt>Biggest today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
+<dl><div><dt>Pays double today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
 <button class="prime" id="fg-m-day">Daily fish-off</button>
+<button id="fg-m-board">World leaderboard</button>
 <div class="row" id="fg-seas" role="group" aria-label="Sea"><button data-sea="north">North sea</button><button data-sea="arctic">Arctic</button><button data-sea="tropic">Tropics</button></div>
 <div class="row"><button id="fg-m-free">Free fishing</button><button id="fg-m-col">Collection</button></div>
 <button id="fg-m-dress">Your angler</button>
@@ -166,6 +191,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 </div></div>
 </div>
 <section id="fg-me" aria-label="Your angler" hidden></section>
+<div id="fg-dc" class="dc" hidden><div role="dialog" aria-modal="true" aria-label="Daily fish-off"></div></div>
 <div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Fish fight</button></div>
 <div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="boat"></button><button data-kind="man"></button></div>
 <ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
@@ -345,8 +371,8 @@ const offOf = date => { const n = [...date].reduce((h, ch) => h + ch.charCodeAt(
 const seaNow = () => daily ? offOf(daily.date).sea : SEA[save.sea] ? save.sea : 'north';
 const gear = () => daily ? DAY : save;
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const today = () => new Date().toLocaleDateString('en-CA');
-const until = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const mins = Math.round((m - n) / 60000); return Math.floor(mins / 60) + 'h ' + mins % 60 + 'm'; };
+const today = () => new Date().toISOString().slice(0, 10); // the UTC date: one day for the whole world
+const until = () => { const n = new Date(), m = new Date(n); m.setUTCHours(24, 0, 0, 0); const mins = Math.round((m - n) / 60000); return Math.floor(mins / 60) + 'h ' + mins % 60 + 'm'; };
 const maxD = () => LINE[gear().line], reach = () => Math.min(maxD(), bedAt(hx) - 1), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][gear().boat]; // one fish a cast now; the boat sizes are the old rule
 // The boat upgrade: each level sails a quarter faster and casts a fifth further. rx is in game units, rz in metres.
 const sp = () => .5 + gear().boat * .3, rx = () => 320 * (1 + gear().boat * .2), rz = () => 30 * (1 + gear().boat * .2);
@@ -484,7 +510,7 @@ function hud() {
   $('fg-d').textContent = Math.round(depth) + ' of ' + Math.floor(reach()) + ' m · ' + zoneAt(depth).name;
   $('fg-off').textContent = Math.round(boatX / M) + ' m';
   $('fg-day').hidden = !daily; if (daily !== baitDay) { baitDay = daily; baits(); } $('fg-run').textContent = daily ? 'Quit fish-off' : 'Daily fish-off';
-  if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · ' + daily.sp + ' ' + daily.kg.toFixed(1) + ' kg';
+  if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   $('fg-go').textContent = state === 'idle' ? 'Cast' : cue === 2 ? 'Strike!' : cue === 1 ? 'Wait…' : state === 'down' ? 'Reel in' : state === 'fight' ? 'Fighting' : 'Reeling';
   // The tension bar stays up for the whole cast. With no fish on it is just the bar and a label.
   const on = hooked[0], surge = fight?.surge > 0, k = fight || fightOf(on ? on.kg : .2);
@@ -528,7 +554,9 @@ function land() {
   // Only the fish taken or lost are replaced, out of view, so the sea never reshuffles in view.
   if (!daily) for (const f of [...hooked, ...lost]) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
   if (daily) {
-    daily.score += total; for (const f of hooked) if (f.sp === daily.sp) daily.kg = Math.max(daily.kg, f.kg);
+    // The day's fish pays double. Each cast's fish are kept so the result can be shown, shared and checked.
+    const pts = hooked.map(f => f.value * (f.sp === daily.sp ? 2 : 1)); daily.score += pts.reduce((a, v) => a + v, 0); daily.hauls.push(pts); daily.rar.push(Math.max(-1, ...hooked.map(f => f.rar)));
+    for (const f of hooked) if (f.sp === daily.sp) daily.kg = Math.max(daily.kg, f.kg);
     if (!--daily.casts) {
       const d = daily, days = save.days ??= {}, was = days[d.date] || 0;
       days[d.date] = Math.max(was, d.score);
@@ -536,7 +564,8 @@ function land() {
       for (const k of Object.keys(off).sort().slice(0, -30)) delete off[k];
       for (const k of Object.keys(days).sort().slice(0, -30)) delete days[k];
       daily = null; stock();
-      $('fg-log').innerHTML += `<div>Fish-off over · ${d.kg ? 'biggest ' + d.sp + ' ' + d.kg.toFixed(1) + ' kg' : 'no ' + d.sp + ' landed'} · ${d.kg > wasKg ? 'a new best for today' : 'your best today is ' + wasKg.toFixed(1) + ' kg'} · £${d.score.toLocaleString()} earned · new fish in ${until()}</div>`;
+      $('fg-log').innerHTML += `<div>Fish-off over · £${d.score.toLocaleString()} · ${d.kg ? 'biggest ' + d.sp + ' ' + d.kg.toFixed(1) + ' kg' : 'no ' + d.sp + ' landed'} · new sea in ${until()}</div>`;
+      dcDone(d);
     }
   }
   reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
@@ -1469,7 +1498,7 @@ function showCol() {
   if (L.lost) add('p', 'sum', 'The one that got away: ' + L.lost.name + ' · ' + L.lost.kg.toFixed(1) + ' kg · £' + L.lost.value.toLocaleString());
   add('h2', '', 'Daily fish-offs');
   const days = Object.entries(save.days || {}).sort().reverse(), top = Math.max(0, ...days.map(d => d[1]));
-  add('p', 'sum', (days.length ? 'Your heaviest of each day\'s fish, and what the five casts earned.' : 'No fish-offs yet. Press Daily fish-off: five casts with set gear, heaviest of the day\'s fish counts.') + ' New sea in ' + until() + '.');
+  add('p', 'sum', (days.length ? 'What your five casts earned each day, and your heaviest of the day\'s fish.' : 'No fish-offs yet. Press Daily fish-off: five casts with set gear in the same sea as everyone else, and the day\'s fish pays double.') + ' New sea in ' + until() + '.');
   if (days.length) { const ul = add('ul', 'days'); for (const [d, v] of days) { const li = add('li', v === top ? 'top' : '', new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), ul); const o = (save.off || {})[d]; add('b', '', (o ? o.sp + ' ' + o.kg.toFixed(1) + ' kg · ' : '') + '£' + v.toLocaleString(), li); } }
   add('h2', '', 'Best catches');
   if (L.top.length) { const g = add('div', 'grid'); for (const r of L.top) card(r, g); }
@@ -1508,9 +1537,9 @@ $('fg-run').addEventListener('click', () => {
   reveal = [];
   if (daily) { daily = null; stock(); msg('Fish-off abandoned. Nothing was scored.'); }
   else {
-    daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = 0;
+    daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp, hauls: [], rar: [], t0: Date.now() }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = 0;
     rnd = seeded([...daily.date].reduce((h, ch) => h * 31 + ch.charCodeAt(0) | 0, 7)); stock(); rnd = Math.random;
-    msg('Today\'s sea: ' + CASTS + ' casts, a 200 m line and room for 8 fish. The fish you take do not come back. Your best score for the day is kept.');
+    msg('Today\'s sea, the same for everyone in the world: ' + CASTS + ' casts with set gear. ' + daily.sp + ' pays double. The fish you take do not come back. Your best score of the day counts.');
   }
   hud(); draw();
 });
@@ -1542,7 +1571,7 @@ const menu = on => {
   const o = offOf(today()); $('fg-date').textContent = o.sp + ' · ' + SEA[o.sea].name;
   $('fg-next').textContent = until();
   const b = (save.days || {})[today()];
-  const mine = (save.off || {})[today()]; $('fg-tbest').textContent = mine ? mine.kg.toFixed(1) + ' kg' : b ? 'none landed' : 'not run yet';
+  const mine = (save.off || {})[today()]; $('fg-tbest').textContent = b !== undefined ? '£' + b.toLocaleString() : 'not run yet';
 };
 $('fg-m-day').addEventListener('click', () => { menu(false); if (!daily) $('fg-run').click(); });
 $('fg-m-free').addEventListener('click', () => { if (daily) $('fg-run').click(); menu(false); });
@@ -1642,6 +1671,125 @@ for (const el of [cv, $('fg-go')]) el.addEventListener('contextmenu', e => e.pre
 globalThis.addEventListener?.('blur', () => { held = false; keys = {}; sail = sailZ = 0; });
 for (const k in UP) $('fg-' + k).addEventListener('click', () => buy(k));
 globalThis.addEventListener?.('resize', () => { fit(); draw(); });
+// --- Daily challenge ---
+// One sea a day for the whole world (the UTC date), five casts with set gear, and the day's fish pays double. The best run of the day counts.
+// The worldwide board is the small service in leaderboard/. Put its address here; while this is empty nothing is sent and no board is shown.
+const DC_API = '';
+// A player's name is two words and a number picked from these lists, never typed, so no name can be rude and nothing personal is stored.
+const DC_A = 'Salty Briny Lucky Stormy Rusty Jolly Grumpy Sleepy Sneaky Mighty Soggy Windy Misty Frosty Sunny Rowdy Crafty Dizzy Hungry Brave Bold Calm Daring Eager Fancy Gentle Happy Icy Jumpy Keen Lively Merry Nimble Odd Plucky Quick Ragged Shiny Tidal Upbeat Wavy Wild Young Zesty Ancient Barnacled Coastal Deep Electric Foggy Golden Hardy Inky Jade Knotty Lone Moonlit Northern Old Polar Quiet Roaming Silver Tropic'.split(' ');
+const DC_B = 'Cod Haddock Pollock Mackerel Herring Sprat Bass Bream Wrasse Gurnard Plaice Turbot Halibut Skate Conger Ling Marlin Tuna Bonito Wahoo Snapper Grouper Tarpon Dorado Sailfish Barracuda Trevally Char Salmon Capelin Wolffish Lumpfish Anchor Bosun Skipper Deckhand Trawler Dinghy Lugger Kelp Barnacle Limpet Urchin Starfish Lobster Crab Shrimp Squid Cuttle Octopus Puffin Gannet Petrel Tern Otter Seal Walrus Narwhal Orca Reef Tide Squall Harbour Lantern'.split(' ');
+const dcRoll = () => [Math.floor(Math.random() * 64), Math.floor(Math.random() * 64), Math.floor(Math.random() * 1000)];
+const dcOk = n => Array.isArray(n) && n.length === 3 && n.every((v, i) => Number.isInteger(v) && v >= 0 && v < (i < 2 ? 64 : 1000));
+const dcName = n => dcOk(n) ? DC_A[n[0]] + ' ' + DC_B[n[1]] + ' ' + n[2] : 'Angler';
+const dcFlag = cc => /^[A-Z]{2}$/.test(cc || '') && cc !== 'XX' ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '\u{1F310}';
+// What this device keeps: a random id (it only tells one player's rows apart), the name numbers, the streak and today's best run.
+const dcMe = () => {
+  const d = save.dc ??= {};
+  if (!/^[0-9a-f]{32}$/.test(d.id || '')) { const b = new Uint8Array(16); (globalThis.crypto || { getRandomValues: a => a.forEach((_, i) => { a[i] = Math.random() * 256; }) }).getRandomValues(b); d.id = [...b].map(v => v.toString(16).padStart(2, '0')).join(''); }
+  if (!dcOk(d.name)) d.name = dcRoll();
+  return d;
+};
+const dcRec = () => { const r = save.dc?.day; return r && r.date === today() ? r : null; };
+const dcDay = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dcMark = r => ['\u2B1B', '\u{1F41F}', '\u{1F41F}', '\u{1F420}', '\u{1F421}', '\u{1F988}'][r + 1]; // nothing, common, uncommon, rare, epic, legendary
+const dcCall = async (path, body) => {
+  if (!DC_API) return null;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 7000);
+  try { const r = await fetch(DC_API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal } : { signal: stop.signal }); return await r.json(); }
+  catch (e) { return null; } finally { clearTimeout(timer); }
+};
+// Send today's best run if it has not gone yet. A failure is silent: the run stays on this device and goes next time.
+let dcBusy = null;
+const dcSend = () => dcBusy ??= (async () => {
+  const r = dcRec(), me = dcMe();
+  if (r && !r.sent && DC_API) {
+    const a = await dcCall('/score', { day: r.date, id: me.id, name: me.name, score: r.score, kg: r.kg, casts: r.hauls, secs: r.secs });
+    if (a?.ok) { r.sent = true; r.rank = a.rank; r.total = a.total; store(); }
+    else if (a && ['day', 'sum', 'casts', 'kg', 'secs', 'tries'].includes(a.error)) r.sent = r.refused = true; // refused for good; do not keep asking
+  }
+  dcBusy = null;
+})();
+let dcView = null, dcRun = null, dcScope = 'world', dcNote = '';
+const dcEl = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; parent?.append(e); return e; };
+const dcBtn = (text, fn, parent, cls) => { const b = dcEl('button', cls, text, parent); b.type = 'button'; b.addEventListener('click', fn); return b; };
+const dcClose = () => { dcView = null; $('fg-dc').hidden = true; cv.focus(); };
+const dcText = () => {
+  const r = dcRec(), me = dcMe(); if (!r) return '';
+  return ['Deep sea fishing \u00B7 fish-off ' + dcDay(r.date), SEA[r.sea].name + ' \u00B7 \u00A3' + r.score.toLocaleString('en-GB') + ' \u00B7 ' + r.rar.map(dcMark).join(''),
+    (r.kg ? 'Biggest ' + r.sp + ' ' + r.kg.toFixed(1) + ' kg' : 'No ' + r.sp + ' landed') + (me.streak > 1 ? ' \u00B7 ' + me.streak + ' days running' : ''),
+    r.rank ? 'World rank ' + r.rank + ' of ' + r.total : '', 'Same sea for everyone today. Beat me: ' + location.origin + location.pathname].filter(Boolean).join('\n');
+};
+const dcShare = async () => {
+  const text = dcText();
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); dcNote = 'Copied. Paste it to a mate.'; } catch (e) { dcNote = 'copy'; }
+  dcShow(dcView);
+};
+function dcShow(view) {
+  const box = $('fg-dc').firstElementChild, me = dcMe(), r = dcRec(), o = offOf(today());
+  dcView = view; $('fg-dc').hidden = false; box.textContent = '';
+  if (view === 'result' && r) {
+    const run = dcRun && dcRun.date === r.date ? dcRun : r, isBest = run.score >= r.score;
+    dcEl('small', '', dcDay(r.date) + ' \u00B7 ' + SEA[r.sea].name, dcEl('h2', '', 'Fish-off over', box));
+    dcEl('div', 'dc-score', '\u00A3' + run.score.toLocaleString(), box);
+    const ul = dcEl('ul', 'dc-casts', null, box); ul.setAttribute('aria-label', 'What each cast earned');
+    for (let i = 0; i < CASTS; i++) { const v = (run.hauls[i] || []).reduce((a, x) => a + x, 0); dcEl('small', '', '\u00A3' + v.toLocaleString(), dcEl('li', '', dcMark(run.rar[i] ?? -1), ul)); }
+    const f = dcEl('div', 'dc-facts', null, box);
+    dcEl('p', '', run.kg ? 'Biggest ' + run.sp + ': ' + run.kg.toFixed(1) + ' kg, paid double.' : 'No ' + run.sp + ' landed. It pays double.', f);
+    dcEl('p', '', isBest ? 'Your best run today.' : 'Your best today is still \u00A3' + r.score.toLocaleString() + '.', f);
+    if (r.rank) dcEl('b', '', 'World rank ' + r.rank + ' of ' + r.total, dcEl('p', '', '', f));
+    else dcEl('p', '', !DC_API ? 'The worldwide board is not switched on yet. Your score is kept on this device.' : r.refused ? 'The world board did not accept this run. It is kept on this device.' : r.sent ? '' : 'Sending your score to the world board\u2026', f);
+    if (me.streak > 1) dcEl('p', '', '\u{1F525} ' + me.streak + ' days in a row.', f);
+    const n = dcEl('div', 'dc-name', null, box); dcEl('p', '', 'You fish as ', n).append(dcEl('b', '', dcName(me.name)));
+    dcBtn('New name', () => { me.name = dcRoll(); if (r) r.sent = false; store(); dcShow('result'); dcSend().then(() => dcView === 'result' && dcShow('result')); }, n);
+    dcBtn('Share my result', dcShare, box, 'prime');
+    if (dcNote === 'copy') { const t = dcEl('textarea', '', dcText(), box); t.readOnly = true; t.setAttribute('aria-label', 'Your result, to copy'); t.addEventListener('focus', () => t.select()); }
+    else if (dcNote) dcEl('p', '', dcNote, box).setAttribute('role', 'status');
+    const row = dcEl('div', 'dc-row', null, box);
+    dcBtn('Leaderboard', () => dcShow('board'), row); dcBtn('Try again', () => { dcClose(); $('fg-run').click(); }, row); dcBtn('Close', dcClose, row);
+    dcEl('p', '', 'New sea for everyone in ' + until() + '.', box);
+  } else {
+    dcView = 'board';
+    dcEl('small', '', dcDay(today()) + ' \u00B7 ' + SEA[o.sea].name + ' \u00B7 ' + o.sp + ' pays double', dcEl('h2', '', 'World leaderboard', box));
+    const cc = me.cc && me.cc !== 'XX' ? me.cc : null, tabs = dcEl('div', 'dc-row dc-tabs', null, box);
+    if (!cc) dcScope = 'world';
+    for (const [k, label] of [['world', '\u{1F310} World'], ...(cc ? [['cc', dcFlag(cc) + ' My country']] : [])]) dcBtn(label, () => { dcScope = k; dcShow('board'); }, tabs).setAttribute('aria-pressed', dcScope === k);
+    const list = dcEl('ol', 'dc-list', null, box), say = t => { list.textContent = ''; dcEl('p', '', t, list); };
+    if (!DC_API) say('The worldwide board is not switched on yet. ' + (r ? 'Your best today, \u00A3' + r.score.toLocaleString() + ', is kept on this device.' : 'Your daily scores are kept on this device for now.'));
+    else {
+      say('Loading\u2026');
+      const scope = dcScope, day = today();
+      dcSend().then(() => dcCall('/board?day=' + day + '&id=' + me.id + (scope === 'cc' ? '&cc=' + cc : '') + '&v=' + (dcRec()?.sent ? dcRec().score : 0))).then(b => {
+        if (dcView !== 'board' || dcScope !== scope || !list.isConnected) return;
+        if (!b || !Array.isArray(b.top)) return say('The board could not be reached. Your score is kept on this device and will be sent next time.');
+        if (b.me?.cc && b.me.cc !== me.cc) { me.cc = b.me.cc; store(); if (!cc && me.cc !== 'XX') return dcShow('board'); }
+        if (!b.top.length) return say('Nobody is on today\'s board yet. Be the first.');
+        list.textContent = '';
+        const line = (e, mine) => { const li = dcEl('li', mine ? 'me' : '', null, list); dcEl('i', '', String(e.rank), li); dcEl('span', '', dcFlag(e.cc), li).title = e.cc || ''; dcEl('span', '', dcName(e.name) + (mine ? ' (you)' : ''), li); dcEl('b', '', '\u00A3' + Number(e.score).toLocaleString(), li); };
+        for (const e of b.top.slice(0, 50)) line(e, e.me);
+        const myRank = scope === 'cc' ? b.me?.countryRank : b.me?.rank;
+        if (b.me && myRank && !b.top.some(e => e.me)) { dcEl('li', 'gap', '\u22EE', list); line({ ...b.me, rank: myRank }, true); }
+        dcEl('p', '', (scope === 'cc' ? (b.ccTotal ?? b.top.length) + ' in your country' : b.total + ' anglers') + ' today. A new board starts at midnight UTC.', list);
+      });
+    }
+    const row = dcEl('div', 'dc-row', null, box);
+    dcBtn(r ? 'Try again' : 'Play today\'s fish-off', () => { dcClose(); menu(false); if (!daily) $('fg-run').click(); }, row, 'prime'); if (r) dcBtn('My result', () => dcShow('result'), row); dcBtn('Close', dcClose, row);
+  }
+  dcNote = '';
+  box.querySelector('button.prime')?.focus();
+}
+// Called by land() when the fifth cast is in.
+function dcDone(d) {
+  const me = dcMe(), sea = offOf(d.date).sea, run = { date: d.date, sea, sp: d.sp, score: d.score, kg: d.kg, hauls: d.hauls, rar: d.rar, secs: Math.max(1, Math.round((Date.now() - d.t0) / 1000)) };
+  if (me.last !== d.date) { const y = new Date(d.date + 'T12:00Z'); y.setUTCDate(y.getUTCDate() - 1); me.streak = me.last === y.toISOString().slice(0, 10) ? (me.streak || 1) + 1 : 1; me.last = d.date; }
+  const old = me.day && me.day.date === d.date ? me.day : null;
+  if (!old || run.score > old.score || (run.score === old.score && run.kg > old.kg)) me.day = run;
+  dcRun = run; store(); menu(false);
+  if (d.date === today()) { dcShow('result'); dcSend().then(() => { if (dcView === 'result') dcShow('result'); window.dispatchEvent(new CustomEvent('fg-daily-done', { detail: { score: run.score, best: me.day.score, rank: me.day.rank || null } })); }); }
+}
+$('fg-m-board').addEventListener('click', () => dcShow('board'));
+$('fg-dc').addEventListener('click', e => { if (e.target === $('fg-dc')) dcClose(); });
+$('fg-dc').addEventListener('keydown', e => { if (e.key === 'Escape') dcClose(); });
 const boot = d => {
   Object.assign(save, d, stored);
   try { R = window.THREE ? make3d() : null; } catch (e) { msg('This browser could not start the 3D view.'); }
