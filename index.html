@@ -895,7 +895,7 @@ function make3d() {
   for (let i = 0; i < 300; i++) { const x = rs() * 1250, z = (rs() - .5) * 250, s = 1.4 + rs() * 3.6; put(ROCK, rockM, s, s * (.6 + rs() * .6), s, x, -bedM(x) + back(z) + s * .2, z).rotation.y = rs() * 6; }
   for (let i = 0; i < 380; i++) {
     const x = 20 + rs() * 1200, z = (rs() - .5) * 240, h = 5 + rs() * 14, g = new T.Group();
-    g.position.set(x, -bedM(x) + back(z) - .5, z); put(BOX, kelpM, .5, h, .5, 0, h / 2, 0, g); scene.add(g); kelp.push(g);
+    g.position.set(x, bedTop(x, z) - .5, z); put(BOX, kelpM, .5, h, .5, 0, h / 2, 0, g); scene.add(g); kelp.push(g);
   }
   { const [c, x] = sheet(128, 128); x.fillStyle = '#d6d6d6'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 900; i++) { const v = 120 + rs() * 135 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rs() * 128, rs() * 128, 1 + rs() * 4, 1 + rs() * 3); } x.strokeStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(rs() * 128, rs() * 128); x.lineTo(rs() * 128, rs() * 128); x.stroke(); } rockM.map = new T.CanvasTexture(c); } // stone: grit and cracks
   { // Sand: pale, so the sea's own bed colour still tints it. Grit and ripple lines, repeated across the bed.
@@ -906,7 +906,7 @@ function make3d() {
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(36, 9); t.anisotropy = 4; bedMat.map = t;
     // Pebbles, weed tufts, coral near the shore and pale tube worms further out.
     const d = new T.Object3D(), many = (geo, m, n, f) => { const im = new T.InstancedMesh(geo, m, n); for (let i = 0; i < n; i++) { f(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.frustumCulled = false; scene.add(im); };
-    const on = (x, z, up) => d.position.set(x, -bedM(x) + back(z) + up, z), tilt = k => d.rotation.set((rs() - .5) * k, rs() * 6, (rs() - .5) * k);
+    const on = (x, z, up) => d.position.set(x, bedTop(x, z) + up, z), tilt = k => d.rotation.set((rs() - .5) * k, rs() * 6, (rs() - .5) * k);
     let cx = 0, cz = 0;
     many(ROCK, rockM, 1400, () => { const s = .15 + rs() * .7; on(rs() * 1250, (rs() - .5) * 250, s * .3); d.scale.set(s, s * .6, s); tilt(0); });
     many(BOX, kelpM, 1600, () => { const h = .8 + rs() * 2.2; on(20 + rs() * 1200, (rs() - .5) * 240, h / 2 - .3); d.scale.set(.12, h, .12); tilt(.5); });
