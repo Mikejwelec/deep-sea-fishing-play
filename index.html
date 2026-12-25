@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep sea fishing 3D</title>
-<meta name="claude:search" content="A dark, eerie deep-sea fishing game in blocky low-poly 3D, played in the browser. From a start card you pick the daily run or free fishing, sail a small boat offshore at dusk, cast a line, dodge fish on the way down and hook as many as you can on the way up. The water turns black with depth and only the hook lamp and the eyes of the fish show. Every fish has a skin cut from a larger pattern with its own pattern number, and there is a collection page and upgrades.">
+<meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat over big rolling waves at sunset, cast a line, tap when the ring closes to hook a fish and fight it up. Three seas (North sea, Arctic, Tropics) with orcas, sharks and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ button:active{transform:translateY(1px)}
 .scale{display:flex;gap:6px;padding:10px 14px 0;margin:0;list-style:none}
 .scale li{flex:1;min-width:0;border-top:4px solid var(--c);padding-top:4px;color:var(--c);font-family:var(--head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scale small{display:block;color:#8b909a;font:12px "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none}
-#fg-tab,#fg-run,#fg-m{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+#fg-tab,#fg-run,#fg-m,#fg-dress{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase}
 #fg-col{padding:0 14px 16px;border-top:1px solid var(--line)}
 #fg-col h2{font-family:var(--head);font-weight:500;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 8px}
 #fg-col .scale{padding:0}
@@ -58,7 +58,7 @@ button:active{transform:translateY(1px)}
 h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top}
 .stats{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .stage{position:relative}
-#fg-rev{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(2,3,7,.6) 60%,rgba(2,3,7,.15))}
+#fg-rev{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(2,3,7,.05) 25%,rgba(2,3,7,.62) 52%,rgba(2,3,7,.55))}
 #fg-rev p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;color:#8b909a;font-size:12px}
 .lab{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;font-size:12px;width:max-content;max-width:19%;text-shadow:0 1px 3px #000}
 .lab b{font-family:var(--head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:15px}
@@ -88,6 +88,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 .ten{position:relative;height:14px;background:#3a1512}
 .ten i{position:absolute;left:35%;width:40%;top:0;bottom:0;background:#2f6a44}
 .ten u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#f3efe4}
+.calm .prog,.calm span{display:none}
 .prog{height:4px;background:#1b2028}
 .prog u{display:block;height:100%;width:0;background:#d2b46a}
 .grid.sp{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -102,6 +103,17 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 @media (prefers-reduced-motion:reduce){#fg-rev.big::before,.lab.hero b,.lab.hero>:not(b){animation:none}}
 .menu p{margin:0;color:#8b909a;font-size:12px}
 .menu kbd{font:inherit;border:1px solid #4a505b;border-radius:3px;padding:0 5px;color:var(--bone)}
+#fg-me{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px 26px;padding:16px 14px}
+#fg-me fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
+#fg-me legend{font-family:var(--head);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8b909a;padding:0 0 6px}
+#fg-me button{min-height:34px;padding:0 12px}
+#fg-me .sw{width:34px;padding:0;background:var(--c);border-color:rgba(255,255,255,.2)}
+#fg-me [aria-pressed=true]{border-color:var(--bone);box-shadow:0 0 0 1px var(--bone)}
+#fg-me .end{grid-column:1/-1;display:flex;gap:10px}
+#fg-me .end button{min-height:44px;min-width:130px;font-family:var(--head);font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+#fg-me .prime{background:var(--red);border-color:#d8463c;color:#f3efe4}
+.dressing>:not(.stage):not(#fg-me):not(#fg-log){display:none}
+@media (max-width:520px){.dock{gap:8px;padding:12px 10px}.dock .sail{min-width:0;flex:1 1 40px}#fg-go{min-width:0;flex:3 1 100px}.shop{flex-basis:100%;gap:8px}.card{flex:1 1 0;padding:8px}.menu{overflow:auto;align-items:flex-start}.menu>div{padding:14px;gap:9px}.menu h2{font-size:28px}}
 .help{color:#6f7480;font-size:12px;padding:12px 4px 0;margin:0}
 </style>
 </head>
@@ -113,6 +125,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <button id="fg-m">Menu</button>
 <button id="fg-run">Daily fish-off</button>
 <button id="fg-tab">Collection</button>
+<button id="fg-dress" aria-expanded="false">Angler</button>
 <div class="stats">
 <span class="chip coin" id="fg-coins">£0</span>
 <span class="chip">Depth <span id="fg-d">0 m</span></span>
@@ -126,17 +139,19 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div class="stage">
 <canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
 <div id="fg-rev" hidden></div>
-<div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
+<div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i id="fg-fg"></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
 <div id="fg-menu" class="menu"><div>
 <h2>Cast off</h2>
 <dl><div><dt>Biggest today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
 <button class="prime" id="fg-m-day">Daily fish-off</button>
 <div class="row" id="fg-seas" role="group" aria-label="Sea"><button data-sea="north">North sea</button><button data-sea="arctic">Arctic</button><button data-sea="tropic">Tropics</button></div>
 <div class="row"><button id="fg-m-free">Free fishing</button><button id="fg-m-col">Collection</button></div>
+<button id="fg-m-dress">Your angler</button>
 <p><kbd>Click</kbd> a spot to cast &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Tap</kbd> when the ring closes &nbsp; <kbd>Arrows</kbd> sail</p>
 </div></div>
 </div>
-<div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Big fish fight</button></div>
+<section id="fg-me" aria-label="Your angler" hidden></section>
+<div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Fish fight</button></div>
 <ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
 <li style="--c:#b8c4d6">Common<small>£12 a kg</small></li>
 <li style="--c:#6fd08c">Uncommon<small>£15 a kg</small></li>
@@ -159,7 +174,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
 </div>
 </div>
-<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: a ring at the lure closes as it comes in. When the closing ring is inside the white one it turns red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast: once one is on, reel it in. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
+<p class="help">Click a spot on the sea to cast there, or press space to cast ahead of the boat. The lure sinks until you touch the reel. A tap of the mouse button or space stops it at that depth, and it does not sink again; holding reels it up and in towards the boat. The line only ever gets shorter. Once it is in the water you cannot steer it: it stays where you cast it and drifts slowly with the current. The nearest fish that notices the lure swims to it, and a moving lure is noticed from further away. At the lure the fish noses it, backing off and coming in again: a ring at the lure closes as it comes in. When the closing ring is inside the white one it turns red and the big button says Strike: tap the mouse button or space then and it is hooked. Tap early and it backs off and gives you less time on the next pass; the third early tap loses it. Leave it alone for six seconds and it strikes by itself. Hold for more than a second in its face and it bolts. One fish a cast. Every fish fights once it is hooked, and the heavier it is the longer and harder it fights: a small one tires in a couple of seconds. Watch the tension bar. Holding the reel tightens the line and letting go slackens it, and the fish pulls hard when it surges, so let go then. Time with the needle in the green tires the fish. Too tight and the line snaps, too slack for too long and it slips the hook. Once it is beaten, hold to reel it up. The Fish fight button turns the fights off. Hold the arrow buttons or the arrow keys to sail in any direction. Each sea has its own fish. The daily fish-off gives everyone the same sea and the same fish to hunt for the day: five casts with set gear, and your heaviest one is kept.</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -206,15 +221,36 @@ const store = () => { try { localStorage.setItem('fg-save', JSON.stringify(save)
 // The sea has width now: z is metres across it, towards the viewer is plus. Each fish keeps to its own lane.
 // Trial: view is 'side' or 'top' (looking straight down the line); manual means a click swaps between sinking and reeling up.
 let view = 'side', manual = false;
-// Trial: Rare and bigger fish fight. fight holds the fish, the line tension t (0 slack to 1 snapped) and how far it is beaten, p.
+// Every fish fights, sized to its weight. fight holds the fish, the line tension t (0 slack to 1 snapped), how far it is beaten, p, and its strength from fightOf.
+// size: 0 for the smallest fish, 1 for the heaviest. It goes by ratio, so 1 kg is about .26, 9 kg .62 and 28 kg .8.
+const size = kg => clamp(Math.log(kg / .2) / Math.log(95 / .2), 0, 1);
+// need: seconds in the green to beat it. lo to hi: the green. up and down: how fast reeling tightens the line and letting go slackens it.
+// pull: the fish's own steady pull. kick: the extra pull of a surge. rest: the shortest gap between surges. slip: seconds of slack line before it is off.
+const fightOf = kg => { const z = size(kg); return { z, need: .9 + 9 * z * z, lo: .25 + .1 * z, hi: .85 - .1 * z, up: .25 + .3 * z, down: .4 + .2 * z, pull: .02 + .2 * z, kick: .1 + .45 * z, rest: 2 - z, slip: 6 - 2 * z }; };
+// ten: where the needle is drawn. It follows the fight, and between fights shows the light pull of the lure or of a beaten fish.
+let ten = 0;
 const NOTICE = [9, 20];
 let lost = [], away = null;
 let fightOn = false, fight = null, held = false;
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
-let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held // cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts. cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
+   reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held
    thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
 const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0);
+// The angler's look, kept in save.me. Colours are [name, colour]; plain words are shapes.
+const CLOTH = [['Yellow', 0xe0a81c], ['Orange', 0xd9601f], ['Red', 0xb02a26], ['Pink', 0xd06a92], ['Purple', 0x6a4a94], ['Navy', 0x2a4468], ['Teal', 0x1f7f80], ['Green', 0x3f6b3a], ['Cream', 0xe6dcc4], ['Black', 0x2a2d31]];
+const LOOK = {
+  outfit: ['Oilskins', 'Jumper', 'Life vest', 'Dungarees'], coat: CLOTH,
+  hat: ["Sou'wester", 'Beanie', 'Cap', 'Captain', 'No hat'], hatCol: CLOTH,
+  style: ['Short', 'Long', 'Ponytail', 'Bald'], beard: ['Clean shaven', 'Moustache', 'Short beard', 'Full beard'],
+  hair: [['Black', 0x1d1a19], ['Dark brown', 0x3b2618], ['Brown', 0x6b4426], ['Ginger', 0xa8501f], ['Blond', 0xcfa45a], ['Grey', 0x8d8f90], ['White', 0xe4e2dc], ['Blue', 0x2f6fb0]],
+  skin: [['Porcelain', 0xf0cdb4], ['Fair', 0xdfae8c], ['Tan', 0xc48e66], ['Olive', 0xa9784f], ['Brown', 0x7f5334], ['Deep', 0x4f3122]],
+};
+const LOOKS = { outfit: 'Outfit', coat: 'Outfit colour', hat: 'Hat', hatCol: 'Hat colour', style: 'Hair', beard: 'Beard', hair: 'Hair colour', skin: 'Skin' };
+const nameOf = o => Array.isArray(o) ? o[0] : o, FIRST = { outfit: 'Oilskins', coat: 'Yellow', hat: "Sou'wester", hatCol: 'Yellow', style: 'Short', beard: 'Short beard', hair: 'Grey', skin: 'Fair' };
+const myLook = () => Object.fromEntries(Object.keys(LOOK).map(k => [k, LOOK[k].some(o => nameOf(o) === save.me?.[k]) ? save.me[k] : FIRST[k]])); // anything unknown falls back to the first look
+let dressing = false;
 let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
 let state = 'idle', depth = 0, boatX = 200, hx = 230, aim = 230, sail = 0, running = false, vy = 0, tr = 230, pop = 0, look = 90, more = 0, fish = [], hooked = [], reveal = [], last = 0, clock = 0, keys = {};
 // The daily run: the same sea all day (made from the date), the same gear for everyone, five casts, fish do not come back.
@@ -339,8 +375,13 @@ function hud() {
   $('fg-day').hidden = !daily; $('fg-run').textContent = daily ? 'Quit fish-off' : 'Daily fish-off';
   if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · ' + daily.sp + ' ' + daily.kg.toFixed(1) + ' kg';
   $('fg-go').textContent = state === 'idle' ? 'Cast' : cue === 2 ? 'Strike!' : cue === 1 ? 'Wait…' : state === 'down' ? 'Reel in' : state === 'fight' ? 'Fighting' : 'Reeling';
-  $('fg-fight').hidden = !fight;
-  if (fight) { $('fg-ft').style.left = Math.round(Math.min(1, fight.t) * 100) + '%'; $('fg-ft').style.background = fight.surge > 0 ? '#ff5a4d' : '#f3efe4'; $('fg-fp').style.width = Math.round(fight.p * 100) + '%'; $('fg-fn').textContent = (fight.surge > 0 ? 'Surging · ' : '') + fight.f.name + ' · ' + fight.f.kg.toFixed(1) + ' kg'; }
+  // The tension bar stays up for the whole cast. With no fish on it is just the bar and a label.
+  const on = hooked[0], surge = fight?.surge > 0, k = fight || fightOf(on ? on.kg : .2);
+  $('fg-fight').hidden = !fightOn || state === 'idle'; $('fg-fight').className = fight ? '' : 'calm';
+  $('fg-ft').style.left = Math.round(Math.min(1, ten) * 100) + '%'; $('fg-ft').style.background = surge ? '#ff5a4d' : '#f3efe4';
+  $('fg-fg').style.left = k.lo * 100 + '%'; $('fg-fg').style.width = (k.hi - k.lo) * 100 + '%';
+  $('fg-fp').style.width = fight ? Math.round(fight.p * 100) + '%' : '0';
+  $('fg-fn').textContent = on ? (fight ? surge ? 'Surging · ' : '' : 'Beaten, reel it up · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg' : 'Line tension';
 }
 function shop() {
   for (const k in UP) {
@@ -372,8 +413,8 @@ function land() {
     $('fg-log').innerHTML = (hooked.length ? $('fg-log').innerHTML : '') + `<div style="color:#e0675c">Got away: ${b.name} · ${b.kg.toFixed(1)} kg · £${b.value}</div>`;
     if (!L.lost || b.value > L.lost.value) L.lost = { name: b.name, kg: b.kg, value: b.value };
   }
-  // Only the caught fish are replaced, out of view, so the sea never reshuffles in view.
-  if (!daily) for (const f of hooked) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
+  // Only the fish taken or lost are replaced, out of view, so the sea never reshuffles in view.
+  if (!daily) for (const f of [...hooked, ...lost]) { let n; for (let i = 0; i < 6; i++) { n = makeFish(4 + Math.random() * (maxD() + 8)); if (Math.abs(n.x - hx) > W) break; } fish.push(n); }
   if (daily) {
     daily.score += total; for (const f of hooked) if (f.sp === daily.sp) daily.kg = Math.max(daily.kg, f.kg);
     if (!--daily.casts) {
@@ -432,20 +473,21 @@ function step(dt) {
       }
     }
     f.x += f.vx * dt; if ((f.x < f.minX && f.vx < 0) || (f.x > WW - f.rows[0].length * f.s && f.vx > 0)) f.vx *= -1; }
-  if (state === 'idle') { if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * dt, 110, WW - 60); boatZ = clamp(boatZ + (kz + sailZ) * 28 * sp() * dt, -ZR, ZR); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+  if (state === 'idle') { if (dressing) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * dt, 110, WW - 60); boatZ = clamp(boatZ + (kz + sailZ) * 28 * sp() * dt, -ZR, ZR); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (state === 'fight') {
     const g = fight, surge = g.surge > 0;
     g.surge -= dt; g.next -= dt;
-    if (g.next <= 0) { g.surge = .7 + Math.random() * .6; g.next = g.surge + 1 + Math.random() * 2; }
+    if (g.next <= 0) { g.surge = .4 + g.z * .4 + Math.random() * .5; g.next = g.surge + g.rest + Math.random() * 2; }
     // Reeling tightens the line, letting go slackens it, and the fish adds its own pull, hardest in a surge.
-    g.t = Math.max(0, g.t + ((held ? .55 : -.6) + .08 + g.f.rar * .04 + (surge ? .55 : 0)) * dt);
-    hx += Math.sin(clock * 16) * (surge ? 2.2 : .6) * dt * 60;
-    if (g.t > .35 && g.t < .75) g.p += dt / (2 + g.f.rar * 1.5); else if (g.t <= .35) g.p = Math.max(0, g.p - dt * .12);
+    g.t = Math.max(0, g.t + ((held ? g.up : -g.down) + g.pull + (surge ? g.kick : 0)) * dt); ten = g.t;
+    hx += Math.sin(clock * 16) * (surge ? 2.2 : .6) * (.4 + g.z * .8) * dt * 60;
+    if (g.t > g.lo && g.t < g.hi) g.p += dt / g.need; else if (g.t <= g.lo) g.p = Math.max(0, g.p - dt * .12);
     g.slack = g.t < .15 ? g.slack + dt : 0;
-    if (g.t >= 1 || g.slack > 4) { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); msg(g.t >= 1 ? 'The line snapped. The ' + g.f.name + ' got away.' : 'Too slack. The ' + g.f.name + ' slipped the hook.'); fight = null; state = lureMode ? 'down' : 'up'; }
+    if (g.t >= 1 || g.slack > g.slip) { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); msg(g.t >= 1 ? 'The line snapped. The ' + g.f.name + ' got away.' : 'Too slack. The ' + g.f.name + ' slipped the hook.'); fight = null; state = lureMode ? 'down' : 'up'; }
     else if (g.p >= 1) { msg(g.f.name + ' beaten. Reeling up.'); fight = null; state = lureMode ? 'down' : 'up'; }
     return;
   }
+  ten += ((held && thr <= 0 ? hooked.length ? .5 : .22 : hooked.length ? .3 : .08) - ten) * Math.min(1, dt * 5);
   look += ((state === 'up' ? 250 : 90) - look) * Math.min(1, dt * 3);
   // Once cast, the lure stays where it landed: the keys do not move it. It only drifts with a slow current that swings round over time.
   const cur = .6 + Math.sin(clock * .07) * 1.2;
@@ -471,29 +513,100 @@ function step(dt) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
     if (i >= 0) {
       const f = fish.splice(i, 1)[0]; hooked.push(f); pop = .3; shy = 2.5; sunk = true;
-      if (fightOn && f.rar >= 2) { fight = { f, t: .5, p: 0, surge: 0, next: 1.2, slack: 0 }; state = 'fight'; vy = 0; msg('A fighter. Hold to reel, let go when it surges. Keep the needle in the green.'); }
+      if (fightOn) { const k = fightOf(f.kg); fight = { ...k, f, t: .5, p: 0, surge: 0, next: k.rest, slack: 0 }; state = 'fight'; vy = 0; msg((k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' Hold to reel, let go when it surges. Keep the needle in the green.'); }
       else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
     }
   }
   // Only on the way up: the first frame of a cast can have no time in it, and used to land at once.
   if (depth <= 0 && vy < 0 && (!lureMode || sunk)) land();
 }
-const wave = x => (Math.sin(x * .028 + clock * 2.2) * 5 + Math.sin(x * .07 - clock * 3.1) * 2.5) * (.5 + 1.2 * x / WW);
 function draw() { R?.frame(); }
 // The 3D view. The game itself is still played on a flat side-on slice; this only draws it. One unit is one metre.
 function make3d() {
   const T = window.THREE, S = 1 / M, rs = seeded(4242);
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, W / H, 1, 1400);
-  const SKY = new T.Color(0x5d636c), bg = new T.Color(0x5d636c);
+  const bg = new T.Color(0x2f6f70);
   const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102], [500, 0x000000]].map(([d, col]) => [d, new T.Color(col)]);
   scene.background = bg; scene.fog = new T.Fog(0x5d636c, 80, 520);
   const amb = new T.AmbientLight(0xffffff, .55), sun = new T.DirectionalLight(0xdfe6f0, .7), lamp = new T.PointLight(0xffd9a0, 0, 90, 1.3);
-  sun.position.set(-40, 80, 60); scene.add(amb, sun, lamp);
-  const mat = (col, o) => new T.MeshPhongMaterial({ color: col, flatShading: true, shininess: 0, ...o });
+  sun.position.set(80, 60, 30); scene.add(amb, sun, lamp); const hemi = new T.HemisphereLight(0xbfd0e0, 0x24413f, .6); scene.add(hemi);
+  // ---- Water, sky and light. All of it is worked out here, no picture files. ----
+  // One tile of noise used everywhere: r and g are the slope of small ripples, b is cloud, a is a net of cell edges (foam lace, and the light ripples on the sea bed).
+  const NOISE = (() => {
+    const N = 256, px = new Uint8Array(N * N * 4), hh = new Float32Array(N * N), m = (a, b) => ((a % b) + b) % b;
+    const vn = (x, y, per, k) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), q = (a, b) => h2(m(a, per) + k * 37, m(b, per) + k * 91); const a = q(xi, yi), b = q(xi + 1, yi), c = q(xi, yi + 1), d = q(xi + 1, yi + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+    const fbm = (x, y, per, o, k) => { let v = 0, a = .5; for (let i = 0; i < o; i++) { v += a * vn(x * per / N, y * per / N, per, k + i); per *= 2; a *= .5; } return v / (1 - a * 2 + 1e-9) * (1 - a * 2 + 1e-9) / (1 - 2 ** -o); };
+    const C = 14, cells = [...Array(C * C)].map((_, i) => [h2(i, 5), h2(i, 17)]);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) hh[y * N + x] = fbm(x, y, 8, 4, 3);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4, sx = hh[y * N + m(x + 1, N)] - hh[y * N + m(x - 1, N)], sy = hh[m(y + 1, N) * N + x] - hh[m(y - 1, N) * N + x];
+      const u = x * C / N + vn(x / 16, y / 16, 16, 50) * .7, w = y * C / N + vn(x / 16, y / 16, 16, 60) * .7, cu = Math.floor(u), cw = Math.floor(w); let f1 = 9, f2 = 9;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = cells[m(cw + b, C) * C + m(cu + a, C)], d = Math.hypot(cu + a + c[0] - u, cw + b + c[1] - w); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+      px[i] = clamp(128 + sx * 900, 0, 255); px[i + 1] = clamp(128 + sy * 900, 0, 255); px[i + 2] = clamp(fbm(x, y, 4, 6, 20) * 255, 0, 255); px[i + 3] = 255 * Math.pow(1 - clamp(f2 - f1, 0, 1), 3);
+    }
+    const t = new T.DataTexture(px, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
+  })();
+  // The swell: six waves added together, [direction x, z, length m, height m, start]. The same list drives the picture (on the graphics card) and the boat (here), so the boat really rides it.
+  const SWELL = [[.22, .97, 88, 2.1, 0], [-.3, .95, 49, .85, 1.7], [.75, .66, 29, .5, 4.1], [-.8, .6, 17, .27, 2.6], [.1, 1, 10.5, .15, 5.2], [.9, .44, 6.8, .08, .8]].map(([x, z, L, a, f]) => { const n = Math.hypot(x, z), k = Math.PI * 2 / L; return { x: x / n, z: z / n, k, a, f, w: Math.sqrt(9.8 * k) * .8 }; });
+  // Waves grow with distance offshore, and again behind the fishing ground, where the big sets roll through.
+  const ampAt = (x, z) => { const u = clamp((-45 - z) / 230, 0, 1); return (.62 + .6 * clamp(x * M / WW, 0, 1)) * (1 + 1.9 * u * u * (3 - 2 * u)); };
+  const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } return y; };
+  const col3 = (r, g, b) => new T.Vector3(r, g, b);
+  const U = { uT: { value: 0 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) },
+    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 } };
+  const f1 = n => n.toFixed(5);
+  const GL = `
+    uniform float uT, uUnder, uCov; uniform sampler2D uN; uniform vec3 uSun, uZen, uHor, uSunC, uCld, uDeep, uScat, uBg; uniform vec2 uFog;
+    vec3 tone(vec3 c) { c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+    // The colour of the sky in a direction. full 0 leaves out the clouds and the sun's disc (used for haze), .5 has soft clouds (reflections).
+    vec3 sky(vec3 d, float full) {
+      float y = max(d.y, 0.), mu = max(dot(d, uSun), 0.);
+      vec3 c = mix(uHor, uZen, pow(y, .5)); c += uSunC * (pow(mu, 5.) * .13 + pow(mu, 60.) * .3);
+      if (full > 0.) {
+        vec2 p = d.xz / (y + .13) * .055 + vec2(uT * .0009, uT * .0004); float b = full < .9 ? 2.5 : 0.;
+        float n = texture2D(uN, p, b).b * .62 + texture2D(uN, p * 2.7 + .3, b).b * .28 + texture2D(uN, p * 7.1, b).b * .1;
+        float n2 = texture2D(uN, p + uSun.xz * .035, 1. + b).b * .62 + texture2D(uN, p * 2.7 + .3 + uSun.xz * .06, 1. + b).b * .28 + .05;
+        float a = smoothstep(uCov, uCov + .2, n) * smoothstep(-.01, .09, d.y), lit = clamp(.35 + (n - n2) * 5., 0., 1.);
+        vec3 k = mix(uCld * .75, uCld * .6 + uSunC * .7, lit * (.22 + .78 * pow(mu, 3.))) + uHor * .05; k += uSunC * pow(mu, 14.) * (1. - a) * 1.6;
+        c = mix(c, k, a * .92); c += uSunC * (smoothstep(.9998, .99989, mu) * 12. + pow(mu, 1500.) * 1.2) * (1. - a * .85) * step(.9, full);
+      }
+      return c;
+    }
+    // Under water: the sea's colour, lighter looking up and darker looking down.
+    vec3 murk(float y) { return uBg * mix(.5, 1.55, smoothstep(-.75, .8, y)); }`;
+  const swellGL = `
+    float ampAt(vec2 p) { float u = clamp((-45. - p.y) / 230., 0., 1.); return (.62 + .6 * clamp(p.x / ${f1(WW * S)}, 0., 1.)) * (1. + 1.9 * u * u * (3. - 2. * u)); }
+    void swell(vec2 p, float far, out vec3 disp, out vec3 nor, out float fold) {
+      float A = ampAt(p), c = min(.95, 1.25 / A), ph, a, s, q; disp = vec3(0.); vec2 g = vec2(0.); fold = 0.;
+      ${SWELL.map((w, i) => `ph = ${f1(w.k)} * dot(vec2(${f1(w.x)}, ${f1(w.z)}), p) - ${f1(w.w)} * uT + ${f1(w.f)}; a = ${f1(w.a)} * A${i > 2 ? ' * far' : ''}; s = sin(ph); q = cos(ph) * a; disp += vec3(${f1(w.x)} * q * c, s * a, ${f1(w.z)} * q * c); g += vec2(${f1(w.x)}, ${f1(w.z)}) * q * ${f1(w.k)}; fold += c * a * ${f1(w.k)} * s;`).join('\n      ')}
+      nor = normalize(vec3(-g.x, max(.15, 1. - fold), -g.y));
+    }`;
+  // Everything solid gets this: rippling sunlight on it in the shallows, a wet rim of light, and fog that is haze above the water and murk below it.
+  const wet = (m, land) => { m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, { uLand: { value: land ? 1 : 0 } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvec4 wq = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwq = instanceMatrix * wq;\n#endif\nvWp = (modelMatrix * wq).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uLand; uniform vec3 uTurf;\n' + GL).replace('#include <fog_fragment>', `
+      vec3 wv = vWp - cameraPosition; float wd = length(wv); wv /= wd;
+      float up = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+      if (vWp.y > -1. && uLand > .5) { // bare rock in bands, with turf where it is flat enough
+        float n1 = texture2D(uN, vWp.xz * .021).b, n2 = texture2D(uN, vec2(vWp.x + vWp.z, vWp.y * 1.7) * .034).b * .7 + texture2D(uN, vec2(vWp.x - vWp.z, vWp.y * 1.4) * .19).b * .3, n3 = texture2D(uN, vWp.zx * .11 + vWp.y * .07).b, lum = dot(gl_FragColor.rgb, vec3(.33)) * 1.5;
+        vec3 rk = mix(vec3(.20, .18, .17), vec3(.62, .56, .48), smoothstep(.3, .68, n2 * .6 + n3 * .4)) * (.4 + n3 * .7 + texture2D(uN, vec2(vWp.x + vWp.z, vWp.y) * .31).b * .5); rk = mix(rk, uTurf * (.7 + .6 * n3), smoothstep(.42, .6, n1 + (vWp.y - 9.) * .012) * smoothstep(1., 6., vWp.y));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, rk * (.35 + lum), smoothstep(-1., 1.5, vWp.y)) * (.55 + .45 * smoothstep(0., 3., vWp.y));
+      }
+      if (uUnder > .5) {
+        float dp = max(0., -vWp.y), sun = exp(-dp / 26.);
+        vec2 cp = vWp.xz * .035 + vWp.y * .02; float ca = min(texture2D(uN, cp + uT * vec2(.011, .006)).a, texture2D(uN, cp * 1.37 - uT * vec2(.008, .012)).a);
+        gl_FragColor.rgb += (diffuseColor.rgb * .8 + .06) * ca * ca * 3.4 * sun * clamp(up * 1.2 + .15, 0., 1.);
+        gl_FragColor.rgb += murk(.6) * rim * .55 * exp(-dp / 90.);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, murk(wv.y), smoothstep(uFog.x, uFog.y, wd));
+      } else if (vWp.y > -.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, tone(sky(normalize(vec3(wv.x, .02, wv.z)), 0.)), 1. - exp(-pow(wd / 560., 1.5)));
+      else gl_FragColor.rgb = mix(gl_FragColor.rgb * .8, tone(uDeep + uScat * .12), clamp(-vWp.y / 85. + smoothstep(90., 260., wd), 0., .96));`);
+  }; return m; };
+  const mat = (col, o) => wet(new T.MeshPhongMaterial({ color: col, flatShading: true, shininess: 0, ...o }));
   const glow = (col, o) => new T.MeshBasicMaterial({ color: col, ...o });
-  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0), BODY = new T.SphereGeometry(1, 14, 9);
-  { const p = BODY.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) > 0 ? 1 - p.getX(i) * .6 : 1 - p.getX(i) * p.getX(i) * .25; p.setY(i, p.getY(i) * t); p.setZ(i, p.getZ(i) * t); } BODY.computeVertexNormals(); } // head at -x, narrowing to the tail at +x
+  const BOX = new T.BoxGeometry(1, 1, 1), BALL = new T.SphereGeometry(1, 7, 5), CONE = new T.ConeGeometry(1, 1, 4), ROCK = new T.IcosahedronGeometry(1, 0), BODY = new T.SphereGeometry(1, 14, 9), HIDE = new T.SphereGeometry(1, 32, 18);
+  for (const G of [BODY, HIDE]) { const p = G.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) > 0 ? 1 - p.getX(i) * .6 : 1 - p.getX(i) * p.getX(i) * .25; p.setY(i, p.getY(i) * t); p.setZ(i, p.getZ(i) * t); } G.computeVertexNormals(); } // head at -x, narrowing to the tail at +x
   const EYEM = glow(0xd9d6c2), PUPM = glow(0x000000), BONEM = glow(0xe8e4d2), BULBM = glow(0xe9f7c9);
   const put = (geo, m, sx, sy, sz, x, y, z, parent = scene) => { const o = new T.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
 
@@ -501,14 +614,76 @@ function make3d() {
   const bedM = x => x >= 0 ? bedAt(x * M) : Math.max(-34, 18 + x * .9), back = z => z < -130 ? (-130 - z) * .6 : 0;
   const bed = new T.PlaneGeometry(1700, 440, 170, 28); bed.rotateX(-Math.PI / 2); bed.translate(550, 0, 0);
   { const p = bed.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, -bedM(x) + (h2(Math.round(x), Math.round(z)) - .5) * 2.4 + back(z)); } }
-  bed.computeVertexNormals(); const bedMat = mat(0x4a443d); scene.add(new T.Mesh(bed, bedMat));
-  const sea = new T.PlaneGeometry(2600, 1100, 90, 30); sea.rotateX(-Math.PI / 2); sea.translate(550, 0, -300);
-  const seaMat = mat(0x2b5254, { transparent: true, opacity: .88, side: T.DoubleSide, shininess: 40 }); scene.add(new T.Mesh(sea, seaMat));
-  const sea0 = sea.attributes.position.array.slice();
-  const rockM = mat(0x3a3733), kelpM = mat(0x16382c), hillM = mat(0x1d2127), cloudM = mat(0x23272e), kelp = [];
-  for (let i = 0; i < 16; i++) { const h = 70 + rs() * 130; put(CONE, hillM, 50 + rs() * 70, h, 50 + rs() * 70, -320 + i * 125 + rs() * 60, h / 2 - 8, -340 - rs() * 200); }
-  for (let i = 0; i < 10; i++) put(BOX, cloudM, 90 + rs() * 90, 5, 40, -300 + rs() * 1800, 95 + rs() * 45, -260 - rs() * 260);
-  const moon = put(BALL, glow(0xd9d6c8, { fog: false }), 16, 16, 16, 0, 135, -720);
+  bed.computeVertexNormals(); const bedMat = wet(new T.MeshPhongMaterial({ color: 0x4a443d, shininess: 0 }), true); scene.add(new T.Mesh(bed, bedMat));
+  // The sky fills the background, and under water the same ball shows the murk.
+  const dome = new T.Mesh(new T.SphereGeometry(600, 24, 16), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: GL + 'varying vec3 vD; void main() { vec3 d = normalize(vD); gl_FragColor = vec4(uUnder > .5 ? murk(d.y) : d.y < -.02 ? tone(uDeep + uScat * .12) : tone(sky(d, 1.)), 1.); }' }));
+  dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+  // The sea: a sheet that follows the camera, fine near the boat and coarse far off.
+  const sea = new T.PlaneGeometry(2, 2, 240, 210);
+  { const p = sea.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) * .5 + .5, k = (y - .32) / .68, b = Math.max(0, k), a = Math.abs(x); p.setXYZ(i, Math.sign(x) * (150 * a + 1150 * a ** 4), 0, k < 0 ? -k / .4706 * 130 : -(190 * b + 960 * b ** 4)); } }
+  const seaMat = new T.ShaderMaterial({ uniforms: U, transparent: true, side: T.DoubleSide, extensions: { derivatives: true },
+    vertexShader: `uniform float uT; uniform vec2 uCtr; varying vec2 vP; varying vec3 vW; ${swellGL}
+      void main() { vP = position.xz + uCtr; vec3 d, n; float f; swell(vP, 1. - smoothstep(130., 330., distance(vP, cameraPosition.xz)), d, n, f); vW = vec3(vP.x, 0., vP.y) + d; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+    fragmentShader: GL + swellGL + `uniform float uOp, uWake; uniform vec4 uBoat; varying vec2 vP; varying vec3 vW;
+      void main() {
+        vec3 disp, N; float fold; vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; float near = 1. - smoothstep(130., 330., dist);
+        swell(vP, near, disp, N, fold); float A = ampAt(vP);
+        vec4 t1 = texture2D(uN, vP / 31. + uT * vec2(.012, .02)), t2 = texture2D(uN, vP.yx / 13. - uT * vec2(.03, .017)), t3 = texture2D(uN, vP / 4.7 + uT * vec2(-.05, .06));
+        vec2 rp = (t1.rg - .5) * .36 + (t2.gr - .5) * .25 + (t3.rg - .5) * .14 * near;
+        N = normalize(N + vec3(rp.x, 0., rp.y));
+        if (uUnder > .5) { // from below: a bright window of sky overhead, a dark mirror further off
+          vec3 r = refract(-V, -N, 1.333); float w = smoothstep(.0, .35, -V.y - .52 + (t2.b - .5) * .25), e = pow(t2.a * .6 + t1.a * .5, 3.);
+          vec3 c = mix(murk(.1) * .8, uBg * 2.1 + .16 + tone(uSunC) * .28 * e, w) + uBg * e * .8;
+          gl_FragColor = vec4(mix(c, murk(-V.y), smoothstep(uFog.x, uFog.y * .9, dist)), mix(1., .96, w)); return;
+        }
+        if (dot(N, V) < .02) N = normalize(N + V * (.04 - dot(N, V)));
+        float ndv = max(dot(N, V), 0.), F = .02 + .98 * pow(1. - ndv, 5.); F *= mix(1., .72, smoothstep(40., 400., dist));
+        vec3 R = reflect(-V, N); R.y = abs(R.y) + .02; R = normalize(R);
+        float crest = clamp(disp.y / (3. * A) * .5 + .5, 0., 1.), back = pow(max(dot(-V, normalize(uSun * vec3(1., .2, 1.))), 0.), 3.);
+        // Light coming through the water: strongest high on a wave with the sun behind it.
+        float thin = crest * crest * (.35 + 1.5 * back) * smoothstep(.98, .72, N.y + (t1.b - .5) * .1) + crest * .22;
+        vec3 body = uDeep + uScat * (.08 + thin * mix(.4, .95, near)) + uScat * uSunC * back * pow(crest, 4.) * .9;
+        vec3 c = mix(body, sky(R, .5), F);
+        vec3 H = normalize(V + uSun); float nh = max(dot(N, H), 0.);
+        c += uSunC * (pow(nh, 420.) * 9. * near + pow(nh, 90.) * 1.1 + pow(nh, 22.) * .10) * smoothstep(-.1, .1, dot(N, uSun) + .1);
+        // Foam: on the folding crests, streaked down their backs, round the hull and along the shore.
+        float l1 = texture2D(uN, vP * vec2(.045, .07) + rp * .10).a, l2 = texture2D(uN, vP.yx * vec2(.15, .19) + rp * .16).a, l3 = texture2D(uN, vP * .43).a, lace = l1 * l2 * 1.1 + l2 * .28 + l3 * .22, tex = lace * (.5 + t1.b), foam = 0.;
+        float brk = fold + (t1.b - .5) * .9 + (t2.b - .5) * .3; foam += smoothstep(.54, .8, brk) * smoothstep(.14, .6, tex + smoothstep(.62, .9, brk) * .8);
+        foam += smoothstep(.56, .8, t1.b + crest * .16) * smoothstep(.35, .9, lace) * .1 * near;
+        vec2 b = vW.xz - uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z); b = vec2(b.x * cs - b.y * sn, b.x * sn + b.y * cs); // the boat's own axes, bow at +x
+        float hull = length(b / vec2(uBoat.w * .56, 2.5)), trail = -b.x - uBoat.w * .3;
+        foam += (smoothstep(1.75, 1., hull) * (.35 + uWake * .5) + uWake * smoothstep(0., 3., trail) * exp(-trail / 34.) * smoothstep(1.2, .3, abs(b.y) / (2. + trail * .16))) * smoothstep(.2, .75, tex + .15);
+        foam += smoothstep(-6., -19., vW.x + (t1.b - .5) * 12.) * smoothstep(.15, .6, tex + .1);
+        c *= 1. - .5 * smoothstep(2.1, .8, length((b - vec2(0., 1.2)) / vec2(uBoat.w * .5, 2.4)));
+        foam = clamp(foam, 0., 1.); c = mix(c, (uHor * .55 + uZen * .5 + uSunC * .5) * (.75 + .35 * N.y), foam * .9);
+        vec3 hz = sky(normalize(vec3(-V.x, .02, -V.z)), 0.); c = mix(c, hz, 1. - exp(-pow(dist / 620., 2.)));
+        gl_FragColor = vec4(tone(c), mix(.5, 1., clamp(F * 2.2 + foam + smoothstep(60., 170., dist), 0., 1.)) * uOp);
+      }` });
+  const seaMesh = new T.Mesh(sea, seaMat); seaMesh.frustumCulled = false; seaMesh.renderOrder = 1; scene.add(seaMesh);
+  // Sunbeams slanting down through the shallows, drawn over the picture.
+  const rays = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: GL + `uniform float uAsp, uRay; varying vec2 vQ; void main() { vec2 q = vec2(vQ.x * uAsp - .9, vQ.y - 2.6); float a = atan(q.x, -q.y); float r = texture2D(uN, vec2(a * .55 + uT * .004, uT * .006)).b * texture2D(uN, vec2(a * 1.7 - uT * .007, .4 + uT * .005)).b;
+      gl_FragColor = vec4((uBg + .12) * smoothstep(.2, .5, r) * smoothstep(-1.1, 1., vQ.y) * uRay, 1.); }` }));
+  rays.frustumCulled = false; rays.renderOrder = 4; scene.add(rays);
+  const soft = (() => { const [c, x] = sheet(64, 64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  // Spray: blown off the crests, and thrown up where the lure lands.
+  const PN = 420, spray = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(PN * 3).fill(-9999), 3)), new T.PointsMaterial({ map: soft, color: 0xf4efe6, size: 1.1, transparent: true, opacity: .55, depthWrite: false, fog: false }));
+  spray.frustumCulled = false; spray.renderOrder = 3; scene.add(spray);
+  const bits = [...Array(PN)].map(() => ({ l: 0, x: 0, y: -9999, z: 0, a: 0, b: 0, c: 0 })); let nextBit = 0;
+  const fling = (x, y, z, a, b, c, l) => Object.assign(bits[nextBit = (nextBit + 1) % PN], { x, y, z, a, b, c, l });
+  const sprayStep = (dt, x0, z0) => {
+    for (let n = 0; n < 26 && dt; n++) { const x = x0 + (Math.random() - .5) * 190, z = z0 + 25 - Math.random() * 190, y = heave(x, z), A = ampAt(x, z); if (y > 2.1 * A) for (let i = 0; i < 4; i++) fling(x + Math.random() * 3, y + .1, z + Math.random(), 3 + Math.random() * 4, 1 + Math.random() * 2.6 * A, 1 + Math.random() * 3, .6 + Math.random() * .8); }
+    const p = spray.geometry.attributes.position; bits.forEach((b, i) => { if (b.l > 0) { b.l -= dt; b.b -= 7 * dt; b.x += b.a * dt; b.y += b.b * dt; b.z += b.c * dt; } p.setXYZ(i, b.x, b.l > 0 ? b.y : -9999, b.z); }); p.needsUpdate = true;
+  };
+  const rockM = mat(0x3a3733), kelpM = mat(0x16382c), hillM = mat(0x1d2127, { flatShading: false }), kelp = [];
+  { // Far headlands: ridges, faint with distance, low enough to leave the sun clear.
+    const g = new T.PlaneGeometry(3400, 420, 260, 22); g.rotateX(-Math.PI / 2); g.translate(600, 0, -880); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), u = clamp((-670 - z) / 420, 0, 1), rg = (a, b) => 1 - Math.abs(noise(a, b) * 2 - 1); p.setY(i, -14 + Math.sin(Math.PI * Math.min(1, u * 1.15 + .04)) * (12 + 88 * noise(x * .0042 + 3, 7) * (.35 + .5 * rg(x * .011, z * .011) + .25 * rg(x * .03, z * .03)) + 10 * rg(x * .09, z * .07))); }
+    g.computeVertexNormals(); scene.add(new T.Mesh(g, hillM));
+  }
   for (let i = 0; i < 300; i++) { const x = rs() * 1250, z = (rs() - .5) * 250, s = 1.4 + rs() * 3.6; put(ROCK, rockM, s, s * (.6 + rs() * .6), s, x, -bedM(x) + back(z) + s * .2, z).rotation.y = rs() * 6; }
   for (let i = 0; i < 380; i++) {
     const x = 20 + rs() * 1200, z = (rs() - .5) * 240, h = 5 + rs() * 14, g = new T.Group();
@@ -534,32 +709,83 @@ function make3d() {
   for (const x of [-20, -11, -2, 7, 13]) for (const z of [1.6, -1.6]) put(BOX, mat(0x2a211b), .7, 9, .7, x, -2, z);
 
   // The seas: only the colours change, and the arctic has ice on the water. sky, sea, bed, hills, cloud, shallow water x2, moon, sun, kelp.
-  const ice = new T.Group(), iceM = mat(0xdfe8ee);
-  for (let i = 0; i < 70; i++) { const s = 3 + rs() * 9; put(BOX, iceM, s, 1.2, s * (.6 + rs() * .6), 30 + rs() * 1200, .2, (rs() - .5) * 300, ice).rotation.y = rs() * 3; }
+  const ice = new T.Group(), iceM = mat(0xd3e4ee, { shininess: 60, specular: 0x556677 });
+  for (let i = 0; i < 90; i++) { const s = 2 + rs() * 6, big = i % 9 === 0; const o = put(ROCK, iceM, s * (big ? 2 : 1), big ? s * 1.8 : s * .3, s * (.7 + rs() * .6) * (big ? 1.6 : 1), 30 + rs() * 1200, 0, big ? -70 - rs() * 170 : 25 - rs() * 200, ice); o.rotation.y = rs() * 3; }
   scene.add(ice);
-  const SEAS = {
-    north: [0x5d636c, 0x2b5254, 0x4a443d, 0x1d2127, 0x23272e, 0x35605f, 0x23454f, 0xd9d6c8, 0xdfe6f0, 0x16382c],
-    arctic: [0x8a97a3, 0x4a6f80, 0x6b7178, 0xc9d3da, 0x6f7a85, 0x3f6678, 0x234459, 0xf2f4f5, 0xeaf2ff, 0x1f3a44],
-    tropic: [0x7a4a3a, 0x1f5a5c, 0x6a5a40, 0x231a1c, 0x3a2326, 0x2a6a66, 0x1c4a52, 0xc2452f, 0xffc9a0, 0x1f4a2a],
+  const SEAS = { // sea bed, hills, shallow water x2, sunlight, kelp; then sky: overhead, horizon, sun, cloud, deep water, light through the water, clear of cloud (higher is clearer)
+    north: [[0x5a5245, 0x2a2d2c, 0x2f6f70, 0x1f4c58, 0xffd2a0, 0x1d4a36], [.06, .12, .21], [.34, .27, .23], [1.15, .66, .32], [.13, .15, .19], [.004, .026, .038], [.018, .20, .19], .43],
+    arctic: [[0x737a82, 0xaab8c4, 0x3f7f96, 0x23506a, 0xfff0dc, 0x1f3a44], [.07, .18, .36], [.34, .43, .50], [1., .84, .62], [.24, .30, .37], [.005, .036, .066], [.035, .23, .31], .47],
+    tropic: [[0x8a7752, 0x2c1f24, 0x239089, 0x185a66, 0xffbd85, 0x27603a], [.06, .09, .27], [.55, .20, .13], [1.25, .52, .2], [.22, .11, .17], [.002, .034, .05], [.012, .30, .27], .45],
   };
-  const climate = k => { const c = SEAS[k] || SEAS.north; [SKY, seaMat.color, bedMat.color, hillM.color, cloudM.color, STOPS[0][1], STOPS[1][1], moon.material.color, sun.color, kelpM.color].forEach((x, i) => x.set(c[i])); ice.visible = k === 'arctic'; };
+  const climate = k => { const c = SEAS[k] || SEAS.north; [bedMat.color, hillM.color, STOPS[0][1], STOPS[1][1], sun.color, kelpM.color].forEach((x, i) => x.set(c[0][i])); [U.uZen, U.uHor, U.uSunC, U.uCld, U.uDeep, U.uScat].forEach((x, i) => x.value.set(...c[i + 1])); U.uCov.value = c[7]; hemi.color.setRGB(...c[1].map((v, i) => Math.sqrt(v * .6 + c[2][i] * .4))); ice.visible = k === 'arctic'; U.uTurf.value.set(...(k === 'arctic' ? [.86, .9, .95] : k === 'tropic' ? [.17, .27, .1] : [.21, .23, .11])); };
   let boat = null, boatLv = -1;
+  // The boat: a real hull shape, drawn as ribs from stern to bow and skinned. Bow at +x.
+  const hullGeo = (L, B) => {
+    const NS = 30, NR = 30, pos = [], col = [], idx = [], c = new T.Color();
+    for (let i = 0; i <= NS; i++) { const u = i / NS, x = -L / 2 + u * (L + 1.9), beam = B * (u < .5 ? .9 + .1 * Math.sin(u * Math.PI) : Math.sqrt(Math.max(0, 1 - ((u - .5) / .5) ** 2.6))), top = 1.35 + 1.25 * u ** 2.6 + .15 * (1 - u) ** 3, low = -1 + 1.5 * Math.max(0, (u - .72) / .28) ** 2;
+      for (let j = 0; j < NR * 2 - 1; j++) { const s = j < NR ? -1 : 1, w = Math.abs(j - NR + 1) / (NR - 1), y = low + (top - low) * w ** 1.25; pos.push(x + (w - 1) * Math.max(0, u - .7) * 3.2, y, s * beam * Math.min(1, .16 * (w > 0 ? 1 : 0) + w ** .55 * .9)); c.set(y < .12 ? 0x23282a : w > .86 ? 0xe6dfce : 0xa3271d); col.push(c.r, c.g, c.b); } }
+    const R1 = NR * 2 - 1; for (let i = 0; i < NS; i++) for (let j = 0; j < R1 - 1; j++) { const a = i * R1 + j, b = a + R1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    for (let j = 1; j < R1 - 1; j++) idx.push(0, j + 1, j);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const deckGeo = (L, B) => { const s = new T.Shape(), at = u => B * .93 * (u < .5 ? .9 + .1 * Math.sin(u * Math.PI) : Math.sqrt(Math.max(0, 1 - ((u - .5) / .5) ** 2.6))); for (let i = 0; i <= 20; i++) s.lineTo(-L / 2 + i / 20 * (L + 1.4), at(i / 20)); for (let i = 20; i >= 0; i--) s.lineTo(-L / 2 + i / 20 * (L + 1.4), -at(i / 20)); return new T.ShapeGeometry(s).rotateX(-Math.PI / 2); };
+  const planks = (() => { const [c, x] = sheet(256, 128); x.fillStyle = '#8a6a48'; x.fillRect(0, 0, 256, 128); for (let y = 0; y < 128; y += 8) { const v = rs() * .22; x.fillStyle = `rgba(30,16,6,${v})`; x.fillRect(0, y, 256, 8); x.fillStyle = 'rgba(20,10,4,.6)'; x.fillRect(0, y, 256, 1); x.fillRect(rs() * 256, y, 1, 8); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+  const CYL = new T.CylinderGeometry(1, 1, 1, 24), ROUND = new T.SphereGeometry(1, 16, 12), TYRE = new T.TorusGeometry(.36, .13, 8, 14);
   const buildBoat = lv => {
     if (boat) scene.remove(boat);
-    boat = new T.Group(); boatLv = lv;
-    const L = 10 + lv * 2.4, fx = L / 2 - 2.2, a = (g, m, sx, sy, sz, x, y, z) => put(g, m, sx, sy, sz, x, y, z, boat), hull = mat(0x54251f), dark = mat(0x1a201d);
-    a(BOX, hull, L, 2.2, 3.6, 0, .4, 0);
-    a(BOX, hull, 2.55, 2.2, 2.55, L / 2, .4, 0).rotation.y = Math.PI / 4;
-    a(BOX, mat(0xa39d8b), L + .05, .3, 3.7, 0, 1.2, 0);
-    a(BOX, mat(0x2a211b), L - .4, .2, 3.2, 0, 1.55, 0);
-    if (lv >= 1) { a(BOX, mat(0x6f6d66), 3.2, 2.4, 2.6, -L / 4, 2.8, 0); a(BOX, glow(0xd9b45a), 1.1, .9, .1, -L / 4, 3, 1.31); }
-    if (lv >= 3) { a(BOX, dark, .2, 7, .2, -L / 4, 7.4, 0); a(BOX, mat(0x6e1a16), 2.2, 1.2, .08, -L / 4 + 1.2, 10.2, 0); }
-    a(BOX, mat(0x2c3830), .9, 1.6, .8, fx, 2.45, 0); a(BOX, mat(0xb9a996), .6, .6, .6, fx, 3.55, 0); a(BOX, dark, 1, .2, 1, fx, 3.9, 0); a(BOX, dark, .62, .35, .62, fx, 4.1, 0);
-    a(BOX, mat(0x2b2018), 6, .12, .12, fx + 2.6, 4.6, 0).rotation.z = .75;
-    a(BOX, dark, .1, 1.4, .1, -L / 2 + .6, 2.3, 0); a(BOX, glow(0xffd98a), .34, .44, .34, -L / 2 + .6, 3.1, 0);
-    const l = new T.PointLight(0xffc878, 1, 34, 1.6); l.position.set(-L / 2 + .6, 3.4, 0); boat.add(l);
-    boat.userData = { l, tip: new T.Vector3(fx + 2.6 + Math.cos(.75) * 3, 4.6 + Math.sin(.75) * 3, 0) };
-    scene.add(boat);
+    boat = new T.Group(); boatLv = lv; boat.rotation.order = 'YZX';
+    const L = 10 + lv * 2.4, B = 1.75 + lv * .16, fx = L / 2 - 2.2, a = (g, m, sx, sy, sz, x, y, z, p = boat) => put(g, m, sx, sy, sz, x, y, z, p), sm = (c, o) => mat(c, { flatShading: false, shininess: 30, ...o });
+    const dark = sm(0x20262a), steel = sm(0x8f979b, { shininess: 80 }), wood = sm(0x5d4128), white = mat(0xd9d5c8, { shininess: 20 }), lit = glow(0xffd88a);
+    const hull = a(hullGeo(L, B), sm(0xffffff, { vertexColors: true, side: T.DoubleSide, shininess: 45, specular: 0x444444 }), 1, 1, 1, 0, 0, 0); hull.name = 'hull';
+    planks.repeat.set(.12, .25); a(deckGeo(L, B), sm(0xc9b294, { map: planks, side: T.DoubleSide }), 1, 1, 1, 0, .85, 0);
+    for (const s of [1, -1]) for (let i = 0; i < 3 + lv; i++) a(TYRE, dark, 1, 1, 1, -L / 2 + 1.6 + i * (L * .55) / (2 + lv), .75, s * (B + .08));
+    for (const s of [1, -1]) { for (let i = 0; i < 5; i++) a(CYL, steel, .035, .75, .035, -L / 2 + .5 + i * L * .15, 1.75, s * B * .9); a(CYL, steel, .035, L * .6, .035, -L / 2 + .5 + L * .3, 2.12, s * B * .9).rotation.z = Math.PI / 2; }
+    if (lv >= 1) { // the wheelhouse
+      const cx = -L / 5, w = 2.9 + lv * .25, h = 2.5, d = B * 1.25; a(BOX, white, w, h, d, cx, .85 + h / 2, 0); a(BOX, sm(0x8c2a20), w + .5, .16, d + .5, cx, .95 + h, 0);
+      for (const s of [1, -1]) for (let i = 0; i < 3; i++) { a(BOX, dark, w * .27, .92, .05, cx + (i - 1) * w * .31, 2.45, s * d / 2); a(BOX, i === 1 ? lit : glow(0xb98a4a), w * .23, .76, .08, cx + (i - 1) * w * .31, 2.45, s * d / 2); }
+      a(BOX, dark, .06, .92, d * .85, cx + w / 2, 2.45, 0); a(BOX, lit, .09, .74, d * .75, cx + w / 2, 2.45, 0);
+      a(CYL, steel, .05, 2.6, .05, cx, 4.6, 0); a(BOX, white, .16, .16, 1.1, cx, 5.2, 0); a(ROUND, glow(0xff5a3c), .12, .12, .12, cx, 5.95, 0);
+    } else a(BOX, wood, 1.5, .8, 1.6, -L / 4, 1.25, 0);
+    if (lv >= 2) for (let i = 0; i < 3; i++) a(BOX, sm([0x2f6d78, 0xb8792c, 0x2f6d78][i]), .9, .55, .8, -L / 2 + 1.1 + (i % 2) * .95, 1.15 + (i > 1 ? .55 : 0), i ? -.5 : .5);
+    if (lv >= 3) { a(CYL, steel, .08, 7, .08, -L / 2 + 2.4, 4.2, 0); a(CYL, steel, .05, 4.2, .05, -L / 2 + 1.2, 6, 0).rotation.z = .9; a(BOX, sm(0xb3261e, { side: T.DoubleSide }), 1.7, .9, .04, -L / 2 + 3.3, 7.2, 0); }
+    const man = new T.Group(); man.position.set(fx, .87, 0); boat.add(man);
+    const rod = a(new T.CylinderGeometry(.018, .05, 6, 8), sm(0x3a2416, { shininess: 70 }), 1, 1, 1, fx + 2.6, 4.6, 0); rod.rotation.z = .75 - Math.PI / 2; a(CYL, steel, .1, .14, .1, fx + .62, 2.62, 0).rotation.x = Math.PI / 2;
+    a(CYL, dark, .05, 1.6, .05, -L / 2 + .6, 1.8, 0); a(ROUND, glow(0xffe2a0), .2, .26, .2, -L / 2 + .6, 2.75, 0);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffb860, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(3.4, 3.4, 1); halo.position.set(-L / 2 + .6, 2.75, 0); boat.add(halo);
+    const l = new T.PointLight(0xffc878, 1, 24, 1.6); l.position.set(-L / 2 + .6, 3.2, 0); boat.add(l);
+    boat.userData = { l, L, B, man, px: 0, pz: 0, tip: new T.Vector3(fx + 2.6 + Math.cos(.75) * 3, 4.6 + Math.sin(.75) * 3, 0) };
+    scene.add(boat); dressUp();
+  };
+  // The angler, built from the player's choices in save.me. Stands at the group's origin, facing +x, hands on the rod.
+  const lathe = pts => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), 24), DOME = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const TORSO = lathe([[.36, .82], [.39, .95], [.37, 1.15], [.41, 1.5], [.42, 1.72], [.34, 1.92], [.17, 2.03], [.13, 2.12]]), COAT = lathe([[.5, .5], [.49, .52], [.43, .95], [.41, 1.15], [.45, 1.5], [.45, 1.74], [.37, 1.94], [.2, 2.04], [.2, 2.14], [.24, 2.18]]), VEST = lathe([[.4, .98], [.47, 1.02], [.48, 1.2], [.45, 1.26], [.5, 1.32], [.51, 1.52], [.47, 1.57], [.5, 1.63], [.48, 1.8], [.38, 1.9], [.3, 1.9]]), BRIM = lathe([[.26, .05], [.34, .02], [.5, -.07], [.5, -.09], [.26, .02]]), RIM = new T.TorusGeometry(1, .16, 10, 28).rotateX(Math.PI / 2), PEAK = new T.CylinderGeometry(1, 1, 1, 20, 1, false, 0, Math.PI), LIMB = new T.CylinderGeometry(.82, 1, 1, 14), ORB = new T.SphereGeometry(1, 20, 14);
+  const dressUp = () => {
+    const g = boat?.userData.man; if (!g) return;
+    g.traverse(o => { if (o.isMesh) o.material.dispose(); }); g.clear();
+    const me = myLook(), col = k => LOOK[k].find(c => c[0] === me[k])[1], sm = (c, o) => mat(c, { flatShading: false, shininess: 12, side: T.DoubleSide, ...o }), a = (geo, m, sx, sy, sz, x, y, z) => put(geo, m, sx, sy, sz, x, y, z, g);
+    const wear = me.outfit, main = sm(col('coat'), wear === 'Oilskins' ? { shininess: 60, specular: 0x4a4a4a } : {}), skin = sm(col('skin')), hair = sm(col('hair')), dark = sm(0x1d2429), boot = sm(0x2b3238, { shininess: 50 }), plain = sm(0xe4ddca), navy = sm(0x27374a), brass = sm(0xc9a24a, { shininess: 90 });
+    const limb = (m, r, p, q) => { const A = new T.Vector3(...p), B = new T.Vector3(...q), o = a(LIMB, m, r, A.distanceTo(B), r, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); };
+    const legs = wear === 'Dungarees' || wear === 'Oilskins' ? main : navy, body = wear === 'Dungarees' ? plain : wear === 'Life vest' ? navy : main;
+    for (const s of [1, -1]) { limb(legs, .19, [0, .35, s * .19], [0, .98, s * .17]); limb(boot, .185, [0, 0, s * .2], [0, .48, s * .19]); a(ORB, boot, .25, .12, .15, .09, .08, s * .2); }
+    a(wear === 'Oilskins' ? COAT : TORSO, body, 1, 1, .84, 0, 0, 0);
+    if (wear === 'Oilskins') for (let i = 0; i < 4; i++) a(ORB, dark, .035, .035, .035, .425 + (i === 3 ? .03 : 0), 1.75 - i * .27, 0);
+    if (wear === 'Jumper') { a(RIM, main, .17, .3, .16, 0, 2.07, 0); a(RIM, main, .37, .3, .32, 0, .86, 0); for (const y of [1.42, 1.56]) a(RIM, plain, .39, .16, .335, 0, y, 0); }
+    if (wear === 'Life vest') { a(VEST, main, 1, 1, .86, 0, 0, 0); a(BOX, dark, .05, .8, .035, .475, 1.42, 0); for (const y of [1.2, 1.48]) { a(RIM, dark, .46, .18, .395, 0, y, 0); a(BOX, plain, .04, .08, .13, .54, y, 0); } }
+    if (wear === 'Dungarees') { a(ORB, main, .43, .3, .36, 0, .95, 0); a(BOX, main, .05, .55, .46, .4, 1.42, 0); a(RIM, main, .37, .5, .32, 0, 1.08, 0); for (const s of [1, -1]) { limb(main, .045, [.4, 1.66, s * .19], [.16, 2, s * .2]); limb(main, .045, [.16, 2, s * .2], [-.36, 1.5, s * .1]); a(ORB, brass, .04, .04, .04, .43, 1.64, s * .19); } for (const y of [1.2, 1.36, 1.52, 1.68]) a(RIM, navy, y > 1.6 ? .395 : .385, .1, .33, -.012, y, 0); }
+    // Arms to the rod: the near hand on the grip, the other further up it.
+    for (const [s, h] of [[1, [.44, 1.74, .05]], [-1, [.78, 2.04, -.03]]]) { const sh = [.02, 1.8, s * .36], el = [s > 0 ? .1 : .36, 1.42, s * .46]; a(ORB, body, .16, .16, .15, ...sh); limb(body, .135, sh, el); a(ORB, body, .125, .125, .125, ...el); limb(body, .125, el, h); a(ORB, skin, .11, .1, .1, ...h); }
+    // The head.
+    const Y = 2.42; a(ORB, skin, .265, .31, .25, 0, Y, 0); limb(skin, .13, [0, 2, 0], [0, 2.25, 0]); a(ORB, skin, .07, .055, .05, .275, Y - .03, 0);
+    for (const s of [1, -1]) { a(ORB, skin, .05, .075, .035, -.01, Y - .01, s * .25); a(ORB, glow(0xf4f1ea), .035, .042, .045, .232, Y + .055, s * .095); a(ORB, glow(0x1a1512), .02, .026, .024, .258, Y + .052, s * .095); a(BOX, hair, .03, .025, .1, .25, Y + .125, s * .1).rotation.x = s * -.15; }
+    if (me.beard === 'Moustache' || me.beard === 'Full beard') for (const s of [1, -1]) a(ORB, hair, .05, .035, .085, .262, Y - .095, s * .06).rotation.x = s * .3;
+    if (me.beard === 'Short beard' || me.beard === 'Full beard') { const f = me.beard === 'Full beard'; a(ORB, hair, .2, f ? .24 : .14, .225, f ? .1 : .085, Y - (f ? .26 : .2), 0); }
+    if (me.beard !== 'Full beard' && me.beard !== 'Moustache') a(BOX, sm(0x8a4a40), .02, .018, .09, .245, Y - .135, 0);
+    if (me.style !== 'Bald') { a(ORB, hair, .27, .29, .272, -.045, Y + .05, 0); if (me.hat === 'No hat') a(DOME, hair, .285, .25, .28, -.005, Y + .13, 0); if (me.style === 'Long') { a(ORB, hair, .17, .42, .26, -.15, Y - .18, 0); } if (me.style === 'Ponytail') { a(ORB, hair, .09, .09, .09, -.32, Y + .08, 0); a(ORB, hair, .08, .26, .09, -.4, Y - .13, 0).rotation.z = -.25; } }
+    const hc = sm(col('hatCol'), me.hat === "Sou'wester" ? { shininess: 60, specular: 0x4a4a4a } : {}), H = Y + .13;
+    if (me.hat === "Sou'wester") { a(DOME, hc, .31, .29, .305, 0, H, 0); const b = a(BRIM, hc, 1.12, 1, 1.02, -.07, H, 0); b.rotation.z = .16; }
+    if (me.hat === 'Beanie') { a(DOME, hc, .305, .32, .3, 0, H + .02, 0); a(RIM, hc, .285, .55, .28, 0, H + .03, 0); a(ORB, plain, .085, .085, .085, -.02, H + .38, 0); }
+    if (me.hat === 'Cap') { a(DOME, hc, .3, .27, .295, 0, H, 0); a(PEAK, hc, .24, .03, .26, .2, H + .015, 0).rotation.set(0, 0, -.12); a(ORB, hc, .03, .02, .03, 0, H + .27, 0); }
+    if (me.hat === 'Captain') { a(CYL, dark, .3, .13, .295, 0, H + .07, 0); a(ORB, plain, .39, .1, .37, -.01, H + .2, 0); a(PEAK, dark, .2, .025, .24, .22, H + .02, 0).rotation.set(0, 0, -.25); a(ORB, brass, .025, .06, .06, .31, H + .1, 0); a(RIM, hc, .302, .12, .297, 0, H + .1, 0); }
   };
 
   const line = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(39), 3)), new T.LineBasicMaterial({ color: 0xdfe3e8 }));
@@ -567,24 +793,38 @@ function make3d() {
   const hook = put(new T.TorusGeometry(.5, .1, 4, 8, Math.PI), glow(0xd9dde2), 1, 1, 1, 0, 0, 0); hook.rotation.z = Math.PI;
   const lane = put(new T.PlaneGeometry(1, 1), glow(0x9fd8d0, { transparent: true, opacity: .07, depthWrite: false, side: T.DoubleSide }), 150, 70, 1, 0, 0, 0);
   const ring = new T.Mesh(new T.RingGeometry(1.5, 2, 24).rotateX(-Math.PI / 2), glow(0xe8e4d2, { transparent: true, opacity: .85, depthTest: false, fog: false })); ring.renderOrder = 5; scene.add(ring);
-  const rip = new T.Mesh(new T.RingGeometry(.7, 1, 20).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, depthTest: false, fog: false })), drops = [...Array(6)].map(() => new T.Mesh(new T.BoxGeometry(.35, .35, .35), glow(0xffffff)));
-  rip.renderOrder = 5; rip.visible = false; scene.add(rip); for (const d of drops) { d.visible = false; scene.add(d); }
+  const rip = new T.Mesh(new T.RingGeometry(.7, 1, 20).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, depthTest: false, fog: false })), wasThr = [0];
+  rip.renderOrder = 5; rip.visible = false; scene.add(rip);
   // The strike signal at the lure: a white ring to aim for and a ring that closes as the fish comes in. Tap while the closing ring is inside the white one.
   const ringG = new T.RingGeometry(.93, 1, 40), goal = new T.Mesh(ringG, glow(0xffffff, { transparent: true, opacity: .55, depthTest: false, fog: false })), closing = new T.Mesh(ringG, glow(0xffffff, { transparent: true, depthTest: false, fog: false }));
   for (const m of [goal, closing]) { m.renderOrder = 6; m.visible = false; scene.add(m); }
   // Creatures that are not for catching. They are painted by hand on a sheet wrapped round the body, head at the sheet's left and right edges.
-  const beast = (len, fat, paint, fins) => { const g = new T.Group(), [c, x] = sheet(256, 128); paint(x); const m = new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), shininess: 20 }); put(BODY, m, len / 2, fat, fat * .85, 0, 0, 0, g); fins(g, mat(0x0b0d10)); scene.add(g); return g; };
-  const orcaSkin = x => { x.fillStyle = '#0b0d10'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e9ecee'; x.fillRect(0, 92, 256, 36); for (const cx of [34, 222]) { x.beginPath(); x.ellipse(cx, 52, 13, 6, 0, 0, 6.3); x.fill(); } for (const cx of [100, 156]) { x.beginPath(); x.ellipse(cx, 84, 26, 12, 0, 0, 6.3); x.fill(); } x.fillStyle = '#6d747b'; for (const cx of [80, 176]) { x.beginPath(); x.ellipse(cx, 34, 16, 7, 0, 0, 6.3); x.fill(); } };
-  const sharkSkin = x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#2c343b'); g.addColorStop(.55, '#55616a'); g.addColorStop(.62, '#d5dadd'); g.addColorStop(1, '#e8ebed'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#161a1e'; x.lineWidth = 2; for (const cx of [30, 226]) for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(cx + (cx < 128 ? i * 6 : -i * 6), 50); x.lineTo(cx + (cx < 128 ? i * 6 : -i * 6), 78); x.stroke(); } };
-  const whaleFins = (dors, tailW) => (g, m) => { const L = g.children[0].scale.x, F = g.children[0].scale.y; put(CONE, m, F * .5, dors, F * .12, L * .05, F * .8 + dors / 2, 0, g).rotation.z = -.25; for (const s of [1, -1]) { put(CONE, m, F * .45, L * .28, F * .12, -L * .35, -F * .55, s * F * .9, g).rotation.set(s * 1.1, 0, Math.PI / 2 + .4); put(CONE, m, tailW, L * .22, F * .1, L * .98, 0, s * tailW * .6, g).rotation.set(Math.PI / 2, 0, Math.PI / 2 + s * .5); } for (const s of [1, -1]) { put(BALL, EYEM, F * .07, F * .07, F * .05, -L * .72, F * .12, s * F * .5, g); } };
-  const roam = [];
-  for (let i = 0; i < 3; i++) roam.push({ g: beast(8 - i * 1.2, 1.15 - i * .15, orcaSkin, whaleFins(2.6 - i * .5, 1.5)), x0: 520, ax: 330, y: -7 - i * 3, z: -38 + i * 9, w: .05, ph: i * .35, wob: 2.5 });
-  for (let i = 0; i < 2; i++) roam.push({ g: beast(6, .85, sharkSkin, whaleFins(1.5, 1.1)), x0: 600 + i * 300, ax: 240, y: -70 - i * 90, z: 16 - i * 40, w: .04, ph: 2 + i * 2.4, wob: 6 });
-  // The thing in the abyss: a long dark body in segments with two red eyes. It circles the deep end.
-  const levi = [...Array(14)].map((_, i) => put(BALL, mat(0x07090c), 4.2 - i * .24, 3.6 - i * .2, 3.6 - i * .2, 0, 0, 0)), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
-  // Eyes far back in the dark that open and shut.
-  const eyes = [...Array(14)].map(() => { const g = new T.Group(), s = .25 + rs() * .5; for (const k of [1, -1]) put(BALL, glow(rs() < .3 ? 0xff5030 : 0xd8e8a0, { fog: false }), s, s * .6, s, k * s * 2.2, 0, 0, g); const x = 420 + rs() * 780; g.position.set(x, -Math.min(bedM(x) - 4, 150 + rs() * 320), -34 - rs() * 40); g.userData.ph = rs() * 60; scene.add(g); return g; });
-  const SN = 260, sn0 = new Float32Array(SN * 3), snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)), new T.PointsMaterial({ color: 0xb8c8c4, size: .5, transparent: true, opacity: .55 }));
+  // Sizes are for a sea where the fish are 8 to 14 m long: an orca has to be bigger than a cod.
+  const beast = (len, fat, paint, fins) => { const g = new T.Group(), [c, x] = sheet(512, 256); x.scale(2, 2); paint(x); const tex = new T.CanvasTexture(c); tex.anisotropy = 4; put(HIDE, wet(new T.MeshPhongMaterial({ map: tex, shininess: 45, specular: 0x333333 })), len / 2, fat, fat * .85, 0, 0, 0, g); fins(g, len / 2, fat); scene.add(g); return g; };
+  const scars = (x, n) => { x.lineWidth = .6; for (let i = 0; i < n; i++) { const a = rs() * 256, b = 20 + rs() * 60; x.strokeStyle = rs() < .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.3)'; x.beginPath(); x.moveTo(a, b); x.lineTo(a + 6 + rs() * 12, b + (rs() - .5) * 10); x.stroke(); } };
+  const orcaSkin = x => { x.fillStyle = '#0b0d10'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e9ecee'; x.fillRect(0, 92, 256, 36); for (const cx of [34, 222]) { x.beginPath(); x.ellipse(cx, 52, 13, 6, 0, 0, 6.3); x.fill(); } for (const cx of [100, 156]) { x.beginPath(); x.ellipse(cx, 84, 26, 12, 0, 0, 6.3); x.fill(); } x.fillStyle = '#6d747b'; for (const cx of [80, 176]) { x.beginPath(); x.ellipse(cx, 34, 16, 7, 0, 0, 6.3); x.fill(); } scars(x, 26); };
+  const sharkSkin = x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#2c343b'); g.addColorStop(.55, '#55616a'); g.addColorStop(.62, '#d5dadd'); g.addColorStop(1, '#e8ebed'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); scars(x, 40); x.strokeStyle = '#161a1e'; x.lineWidth = 1.5; for (const s of [1, -1]) { const at = u => s > 0 ? u : 256 - u; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(at(46 + i * 4), 52); x.lineTo(at(44 + i * 4), 76); x.stroke(); } x.fillStyle = '#3a0f10'; x.beginPath(); x.moveTo(at(0), 80); x.lineTo(at(32), 90); x.lineTo(at(0), 92); x.fill(); x.fillStyle = '#f2efe4'; for (let u = 1; u < 28; u += 3) { x.beginPath(); x.moveTo(at(u), 80 + u * .31); x.lineTo(at(u + 2.6), 80 + u * .31 + .8); x.lineTo(at(u + 1.3), 85 + u * .2); x.fill(); } } };
+  // Half a tail, root at the origin and swept back along +x. The two halves sit in a group that beats: an orca's tail lies flat, a shark's stands up.
+  const FLUKE = (() => { const s = new T.Shape(); s.moveTo(-.25, 0); s.quadraticCurveTo(.15, .45, .75, 1); s.quadraticCurveTo(.55, .45, .4, 0); s.closePath(); return new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }).translate(0, 0, -.04); })();
+  const FINM = mat(0x0b0d10, { side: T.DoubleSide }), GREYM = mat(0x3a444c, { side: T.DoubleSide });
+  const swimFins = (dors, tail, m, flat) => (g, L, F) => {
+    put(CONE, m, F * .5, dors, F * .12, L * .05, F * .8 + dors / 2, 0, g).rotation.z = -.25;
+    for (const s of [1, -1]) { put(CONE, m, F * .45, L * .28, F * .12, -L * .35, -F * .55, s * F * .9, g).rotation.set(s * 1.1, 0, Math.PI / 2 + .4); put(BALL, PUPM, F * .08, F * .08, F * .06, -L * .8, F * .06, s * F * .46, g); }
+    const t = new T.Group(); t.position.x = L * .93; if (flat) t.rotation.x = Math.PI / 2;
+    for (const s of [1, -1]) put(FLUKE, m, tail, s * tail * (s < 0 && !flat ? .7 : 1), tail, 0, 0, 0, t);
+    g.add(t); g.userData = { t };
+  };
+  // Each one swims a long loop behind the lure (or the boat, when nothing is cast), at the lure's depth as far as its own range allows, so it is met in ordinary play.
+  // min is the nearest to shore its loop is centred; lo and hi are the depths it keeps to; back is how far behind the lure it passes.
+  const roam = [], here = { x: 0, z: 0, d: 0 };
+  for (let i = 0; i < 3; i++) roam.push({ g: beast(21 - i * 3, 3 - i * .4, orcaSkin, swimFins(5.2 - i * 1.1, 4.2 - i * .5, FINM, true)), min: 150, ax: 100, lo: 5, hi: 45, back: 32 + i * 11, w: .07, ph: 3.4 - i * .3, wob: 1.6 });
+  for (let i = 0; i < 2; i++) roam.push({ g: beast(17 + i * 3, 2.3 + i * .4, sharkSkin, swimFins(3.4, 4, GREYM, false)), min: 300 + i * 300, ax: 85, lo: 50 + i * 80, hi: 140 + i * 170, back: 24 + i * 8, w: .075, ph: 2 + i * 2.4, wob: 3 });
+  // The thing in the abyss: a long dark body in segments with a ridge of spines and two red eyes. It circles whatever is lowered into the deep end.
+  const leviM = (() => { const [c, x] = sheet(128, 128); x.fillStyle = '#7c8288'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { const v = 50 + rs() * 120 | 0; x.fillStyle = `rgba(${v},${v + 6},${v + 10},.6)`; x.beginPath(); x.ellipse(rs() * 128, rs() * 128, 3 + rs() * 7, 2 + rs() * 4, 0, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(); } return wet(new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), color: 0x59636b, emissive: 0x0b0f12, shininess: 25 })); })();
+  const SEG = 26, levi = [...Array(SEG)].map((_, i) => { const k = 1 - i / SEG * .85, o = put(HIDE, leviM, 4.4 * k, 3.8 * k, 3.6 * k, 0, 0, 0); if (i) put(CONE, leviM, .22, .9, .12, 0, 1.25, 0, o).rotation.z = -.3; return o; }), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
+  // Eyes far back in the dark that open and shut. Like the drifting specks, they repeat round the view, so there are always some once it is dark.
+  const eyes = [...Array(14)].map(() => { const g = new T.Group(), s = .25 + rs() * .5; for (const k of [1, -1]) put(BALL, glow(rs() < .3 ? 0xff5030 : 0xd8e8a0, { fog: false }), s, s * .6, s, k * s * 2.2, 0, 0, g); g.userData = { x: rs() * 180, y: rs() * 110, z: -34 - rs() * 40, ph: rs() * 60 }; scene.add(g); return g; });
+  const SN = 260, sn0 = new Float32Array(SN * 3), snow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)), new T.PointsMaterial({ map: soft, color: 0xb8c8c4, size: .7, transparent: true, opacity: .6, depthWrite: false }));
   for (let i = 0; i < SN; i++) { sn0[i * 3] = rs() * 160; sn0[i * 3 + 1] = rs() * 90; sn0[i * 3 + 2] = -40 + rs() * 60; }
   snow.frustumCulled = false; scene.add(snow);
 
@@ -604,7 +844,7 @@ function make3d() {
     const gr = x2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(.42, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.4)'); x2.fillStyle = gr; x2.fillRect(0, 0, 512, 256);
     x2.strokeStyle = 'rgba(0,0,0,.5)'; x2.lineWidth = 3; x2.beginPath(); x2.arc(36, 128, 40, -1, 1); x2.stroke(); x2.beginPath(); x2.arc(476, 128, 40, Math.PI - 1, Math.PI + 1); x2.stroke();
     const tex = new T.CanvasTexture(cvs); tex.anisotropy = 4;
-    const skin = new T.MeshPhongMaterial({ map: tex, shininess: 12 });
+    const skin = wet(new T.MeshPhongMaterial({ map: tex, shininess: 40, specular: 0x1c2222 }));
     const base = f.fin.at(f.ox, f.oy, f.hue), fin = mat(new T.Color().setHSL((((base[0] + f.finHue) % 360 + 360) % 360) / 360, .3, .24));
     put(BODY, skin, rx * 1.12, ry, rz, bx, 0, 0, g);
     for (const s of k === 3 ? [0] : [1, -1]) put(CONE, fin, h * (s ? .26 : .3), w * .26, rz * .22, w * .39, s * h * .13, 0, g).rotation.z = Math.PI / 2 + s * .5; // a forked tail
@@ -624,7 +864,7 @@ function make3d() {
     g.userData.on = tick; g.visible = true; g.position.set(x, y, z ?? fz(f)); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc);
   };
   // The catch close-up: the fish turn in the air and their labels sit under them.
-  const rev = $('fg-rev'), v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), look = { y: 3 };
+  const rev = $('fg-rev'), v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), camT = new T.Vector3(), camQ = [new T.Quaternion(), 1, new T.Vector3(), false, new T.Quaternion()], look = { y: 3 };
   const labels = () => {
     if (reveal !== shown) {
       shown = reveal; rev.textContent = ''; rev.hidden = !reveal.length;
@@ -639,25 +879,33 @@ function make3d() {
     }
     reveal.forEach((f, i) => { const d = rev.children[i]; if (f.g && d) { v.copy(f.g.position); v.y -= 5; v.project(cam); d.style.left = ((v.x + 1) * 50).toFixed(1) + '%'; d.style.top = ((1 - v.y) * 50).toFixed(1) + '%'; } });
   };
+  // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
+  let sharp = 1, seen = 0, slow = 0, stamp = 0;
+  const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
   const frame = () => {
+    pace();
     const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t;
     if (gear().boat !== boatLv) buildBoat(gear().boat);
-    const bx = boatX * S, bob = -wave(boatX) * S * .6, hxm = hx * S, hy = -depth + (depth < 1 ? bob : 0), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air; // while the lure is in the air the view stays above the water
-    boat.position.set(bx, bob, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.sin(t * 1.3) * .04; boat.userData.l.intensity = .9 + Math.sin(t * 9) * .12;
-    const p = sea.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, -wave(clamp(sea0[i * 3] * M, 0, WW)) * S * .6 + Math.sin(sea0[i * 3 + 2] * .13 + t) * .3);
-    p.needsUpdate = true;
+    const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air; // while the lure is in the air the view stays above the water
+    U.uT.value = t; const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
+    boat.position.set(bx, (bow + stern + portS + starS) / 4 + .12, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.atan2(bow - stern, hl * 2) * .85; boat.rotation.x = Math.atan2(portS - starS, 3.2) * .45 + Math.sin(t * 1.3) * .02; boat.userData.l.intensity = .9 + Math.sin(t * 9) * .12;
+    { const sp = dt ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
+    for (const o of ice.visible ? ice.children : []) if (Math.abs(o.position.x - bx) < 260) o.position.y = heave(o.position.x, o.position.z) * .8;
     for (const k of kelp) k.rotation.z = Math.sin(t * .8 + k.position.x) * .12;
-    const rv = reveal.length > 0, fy = cast ? -depth + (state === 'up' ? 12 : -8) : rv ? 14 : 3;
+    const rv = reveal.length > 0, fy = cast ? -depth + (state === 'up' ? 12 : -8) : rv ? 14 : 4.5;
     const top = cast && view === 'top';
-    seaMat.opacity += ((top ? .25 : .88) - seaMat.opacity) * e;
+    U.uOp.value += ((top ? .3 : 1) - U.uOp.value) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; camP.set(hxm + Math.sin(a) * 24, hy + 4, hz + Math.cos(a) * 24); camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
-    else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 21), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 66));
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; camP.set(hxm + Math.sin(a) * 24, Math.min(hy + 4, -5), hz + Math.cos(a) * 24); camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
+    else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 11.5), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 46));
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (fol && !top) cam.lookAt(hxm, hy, hz); else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
-    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; show(f, (f.x + w / 2) * S, -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); if (cast && f.g.position.distanceTo(cam.position) < w * S * .6 + 4) f.g.visible = false; { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; u.skin.emissive.setRGB(.29 * u.lit, .29 * u.lit, .235 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
+    if (dressing) { const m = ud.man.position; camT.set(m.x + 2.9 + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + 1.72, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
+    if (dressing !== camQ[3]) { camQ[3] = dressing; camQ[1] = first ? 1 : 0; } // turn smoothly between the two views
+    if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * .9); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
+    camQ[0].copy(cam.quaternion); camQ[2].copy(cam.position);
+    for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; const fX = (f.x + w / 2) * S, fY = -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2; show(f, fX, fY > -9 ? Math.min(fY, heave(fX, fz(f)) - h * S * .5 - 1) : fY, null, (f.vx > 0 ? Math.PI : 0) + Math.sin(t * 5 + f.ph) * .18, 1); if (cast && f.g.position.distanceTo(cam.position) < w * S * .6 + 4) f.g.visible = false; { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; u.skin.emissive.setRGB(.29 * u.lit, .29 * u.lit, .235 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
     hooked.forEach((f, i) => show(f, hxm + Math.sin(t * 18 + i * 2) * .4, hy - 2.5 - i * 1.8, hz, 0, 1, -Math.PI / 2));
     const n = reveal.length, gap = Math.min(16, 70 / (n || 1));
     reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) / (f.rows[0].length * f.s * S)));
@@ -665,33 +913,50 @@ function make3d() {
     boat.updateMatrixWorld(); tip.copy(boat.userData.tip).applyMatrix4(boat.matrixWorld);
     let px = hxm, py = hy, pz = hz;
     if (thr > 0) { const u = 1 - thr / .6; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * 7; }
-    { const k = 1 - splash / .7; rip.visible = splash > 0; rip.position.set(hxm, .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; drops.forEach((d, n) => { d.visible = splash > 0; d.position.set(hxm + Math.cos(n) * k * 3, .3 + 9 * k - 11 * k * k, hz + Math.sin(n) * k * 3); }); }
+    { const k = 1 - splash / .7, sy = heave(hxm, hz); if (wasThr[0] > 0 && thr <= 0) for (let i = 0; i < 70; i++) { const q = i * 2.4, r = .6 + Math.random() * 3; fling(hxm, sy + .2, hz, Math.cos(q) * r, 3 + Math.random() * 6, Math.sin(q) * r, .7 + Math.random() * .6); } wasThr[0] = thr; rip.visible = splash > 0; rip.position.set(hxm, sy + .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; }
     const lp = line.geometry.attributes.position, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - 1.2; // one run from the rod tip to the lure, sagging a little
     for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c2 = u * u; lp.setXYZ(i, a * tip.x + b * mx + c2 * px, a * tip.y + b * my + c2 * py, tip.z + (pz - tip.z) * u); }
     lp.needsUpdate = true; lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); hook.position.set(px, py - .4, pz); lamp.position.set(px, py, pz + 5);
     { const on = cast && cue > 0, r = 1.2 + (cueS + 1) * 2.2; goal.visible = closing.visible = on; if (on) { for (const m of [goal, closing]) { m.position.set(px, py, pz); m.quaternion.copy(cam.quaternion); } goal.scale.setScalar(1.2 + (cueT + 1) * 2.2); closing.scale.setScalar(r); closing.material.color.setHex(cue === 2 ? 0xff3b2b : 0xffffff); } }
-    for (const c of roam) { const a = t * c.w + c.ph, g = c.g; g.position.set(c.x0 + Math.sin(a) * c.ax, c.y + Math.sin(t * .3 + c.ph) * c.wob, c.z + Math.sin(a * 2) * 14); const want = Math.cos(a) > 0 ? Math.PI : 0, d = want - g.rotation.y; g.rotation.y += d * Math.min(1, dt * 1.5); g.rotation.z = Math.sin(t * 1.1 + c.ph) * .06; }
-    levi.forEach((s, i) => { const a = t * .09 - i * .07; s.position.set(1130 + Math.cos(a) * 70, -420 + Math.sin(a * 2.3) * 30 + Math.sin(t * .8 - i * .5) * 2, -10 + Math.sin(a) * 34); }); leviEyes.forEach((e2, i) => { const h = levi[0].position, a = t * .09; e2.position.set(h.x - Math.sin(a) * 3.6 + (i ? 1 : -1) * Math.cos(a) * 1.6, h.y + 1, h.z + Math.cos(a) * 3.2 + (i ? 1 : -1) * Math.sin(a) * 1.6); });
-    for (const g of eyes) g.visible = Math.sin(t * .35 + g.userData.ph) > .2;
-    { const a = cast || air ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
+    { // The creatures. here trails the lure, so they turn towards a new cast instead of jumping to it.
+      const near = first ? 1 : 1 - Math.exp(-dt * .4), wrap = (a, b) => ((a % b) + b) % b;
+      here.x += (hxm - here.x) * near; here.z += (Math.min(hz, boatZ) - here.z) * near; here.d += ((cast ? depth : 0) - here.d) * near;
+      for (const c of roam) {
+        const a = t * c.w + c.ph, g = c.g, o = g.position, ox = o.x, oy = o.y, oz = o.z, u = g.userData;
+        const x = clamp(here.x, c.min, 1090) + Math.sin(a) * c.ax, z = here.z - c.back + Math.sin(a * 2) * 6;
+        o.set(x, Math.max(-clamp(here.d, c.lo, c.hi) + Math.sin(t * .5 + c.ph) * c.wob, -bedM(x) + back(z) + 12), z); // never into the sea bed
+        if (first || !dt) continue;
+        // It faces the way it is really going, and turns there smoothly.
+        const vx = (o.x - ox) / dt, vy = (o.y - oy) / dt, vz = (o.z - oz) / dt, d = Math.atan2(vz, -vx) - g.rotation.y, k = Math.min(1, dt * 1.5);
+        g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; g.rotation.z += (-clamp(Math.atan2(vy, Math.hypot(vx, vz) + 4), -.45, .45) - g.rotation.z) * k;
+        u.t.rotation.y = Math.sin(t * 2.6 + c.ph * 5) * .35; // the tail beats
+      }
+      const lx = clamp(here.x, 1110, 1180), ly = clamp(here.d + 3, 285, 440);
+      levi.forEach((s, i) => { const a = t * .09 - i * (.075 - i * .001), x = lx + Math.cos(a) * 52, z = here.z - 34 + Math.sin(a) * 17; s.position.set(x, Math.max(-ly + Math.sin(a * 2) * 9 + Math.sin(t * .8 - i * .5) * 1.5, -bedM(x) + back(z) + 7), z); });
+      levi.forEach((s, i) => { const p = levi[Math.max(0, i - 1)].position, q = levi[Math.min(SEG - 1, i + 1)].position; s.rotation.y = Math.atan2(p.z - q.z, q.x - p.x); });
+      const h = levi[0].position, yaw = levi[0].rotation.y; leviEyes.forEach((e2, i) => { const s = i ? 1.7 : -1.7; e2.position.set(h.x - Math.cos(yaw) * 3.3 + Math.sin(yaw) * s, h.y + 1.5, h.z + Math.sin(yaw) * 3.3 + Math.cos(yaw) * s); });
+      for (const g of eyes) { const u = g.userData, cx = cam.position.x, cy = cam.position.y; g.position.set(cx + wrap(u.x - cx, 180) - 90, cy + wrap(u.y - cy, 110) - 55, here.z + u.z); g.visible = g.position.y < -150 && g.position.y > -bedM(g.position.x) + 4 && Math.sin(t * .35 + u.ph) > .2; }
+    }
+    { const a = cast || air || dressing ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, heave(a.x * S, a.z) + .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
     // Above the water it is dusk; below it the sea darkens with depth until only the hook's lamp and the eyes show.
-    const under = cy < .5, d = Math.max(0, -cy);
-    if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); } else bg.copy(SKY);
-    scene.fog.color.copy(bg); scene.fog.near = under ? 25 : 80; scene.fog.far = under ? 175 - d * .22 : 520;
-    amb.intensity = under ? Math.max(.1, .5 - d / 300) : .55; sun.intensity = under ? Math.max(0, .5 - d / 110) : .7;
+    const under = cy < heave(cx, cam.position.z), d = Math.max(0, -cy);
+    if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
+    scene.fog.color.copy(bg); scene.fog.near = under ? 25 : 300; scene.fog.far = under ? 175 - d * .22 : 1400;
+    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set(25, scene.fog.far); U.uRay.value = under ? .95 * Math.exp(-d / 38) : 0; rays.visible = under && d < 130; U.uAsp.value = cam.aspect;
+    dome.position.copy(cam.position); U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under; if (!under) sprayStep(dt, cx, boatZ);
+    amb.intensity = under ? Math.max(.1, .5 - d / 300) : .12; sun.intensity = under ? Math.max(0, .75 - d / 100) : 1.15; hemi.intensity = under ? Math.max(0, .35 - d / 200) : .75;
     lamp.intensity = cast ? (cue === 2 ? 3.2 : clamp(.9 + depth / 50, .9, 2.2)) : 0; lamp.color.setHex(cue === 2 ? 0xff3b2b : 0xffd9a0); // the lure glows red while a tap will hook the fish
-    moon.position.x = cx + 190;
     ren.render(scene, cam); labels();
   };
   return {
-    frame, climate,
-    fit: () => { const w = cv.clientWidth || W, h = cv.clientHeight || H; ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+    frame, climate, dressUp,
+    fit: () => { const w = cv.clientWidth || W, h = cv.clientHeight || H; ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharp); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     // where on the play slice a point across the view (0 to 1) falls, in the game's own units
     // where a click on the picture meets the sea's surface: x in the game's units, z in metres; nothing for a click on the sky
-    spot: (u, w) => { v.set(u * 2 - 1, 1 - w * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.001) return null; const k = -cam.position.y / v.y; return { x: (cam.position.x + v.x * k) * M, z: cam.position.z + v.z * k }; },
+    spot: (u, w) => { v.set(u * 2 - 1, 1 - w * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.001) return null; const gap = k => cam.position.y + v.y * k - heave(cam.position.x + v.x * k, cam.position.z + v.z * k); v.normalize(); let a = Math.max(0, (cam.position.y - 9) / -v.y), b = a; for (let i = 0; i < 90 && gap(b) > 0; i++) { a = b; b += 1 + b * .02; } for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (gap(m) > 0) a = m; else b = m; } return { x: (cam.position.x + v.x * b) * M, z: cam.position.z + v.z * b }; },
     pick: u => (cam.position.x + (u * 2 - 1) * (cam.position.z - boatZ) * Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * M,
   };
 }
@@ -739,11 +1004,13 @@ function showCol() {
   }
 }
 $('fg-tab').addEventListener('click', () => {
+  if (dressing) dress(false);
   const on = $('fg-col').hidden;
   $('fg-col').hidden = !on; $('fg-game').hidden = on; $('fg-tab').textContent = on ? 'Back to the sea' : 'Collection';
   if (on) showCol(); else { fit(); cv.focus(); }
 });
 $('fg-run').addEventListener('click', () => {
+  if (dressing) dress(false);
   if ($('fg-col').hidden === false) $('fg-tab').click();
   if (state !== 'idle') return msg('Reel in first.');
   reveal = [];
@@ -755,6 +1022,27 @@ $('fg-run').addEventListener('click', () => {
   }
   hud(); draw();
 });
+// The angler editor: under the picture, while the camera stands in front of the angler.
+const dress = on => {
+  if (on === dressing) return;
+  if (on && state !== 'idle') return msg('Reel in first.');
+  if ($('fg-col').hidden === false) $('fg-tab').click();
+  dressing = on; if (on) { reveal = []; $('fg-menu').hidden = true; editor(); }
+  $('fg-me').hidden = !on; $('fg-game').classList.toggle('dressing', on); $('fg-dress').textContent = on ? 'Done' : 'Angler'; $('fg-dress').setAttribute('aria-expanded', on);
+  msg(on ? 'Pick a look. It is saved as you go.' : 'Looking sharp. Click the sea to cast.'); if (!on) cv.focus();
+};
+const editor = () => {
+  const el = $('fg-me'), me = myLook(), wear = m => { save.me = m; store(); R?.dressUp(); editor(); }, was = document.activeElement?.dataset?.pick; el.textContent = '';
+  const btn = (text, parent, go, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.addEventListener('click', go); parent.append(b); return b; };
+  for (const k in LOOK) {
+    const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = LOOKS[k]; f.append(l); el.append(f);
+    for (const o of LOOK[k]) { const n = nameOf(o), sw = n !== o, b = btn(sw ? '' : n, f, () => wear({ ...myLook(), [k]: n }), sw ? 'sw' : ''); b.dataset.pick = k + n; b.setAttribute('aria-pressed', me[k] === n); if (sw) { b.style.setProperty('--c', '#' + o[1].toString(16).padStart(6, '0')); b.title = n; b.setAttribute('aria-label', n); } if (was === k + n) queueMicrotask(() => b.focus()); }
+  }
+  const end = document.createElement('div'); end.className = 'end'; el.append(end); btn('Done', end, () => dress(false), 'prime');
+  btn('Surprise me', end, () => wear(Object.fromEntries(Object.keys(LOOK).map(k => [k, nameOf(LOOK[k][Math.floor(Math.random() * LOOK[k].length)])]))));
+};
+$('fg-dress').addEventListener('click', () => dress(!dressing));
+$('fg-m-dress').addEventListener('click', () => dress(true));
 // The start card over the sea view.
 const menu = on => {
   $('fg-menu').hidden = !on;
@@ -767,14 +1055,14 @@ const menu = on => {
 $('fg-m-day').addEventListener('click', () => { menu(false); if (!daily) $('fg-run').click(); });
 $('fg-m-free').addEventListener('click', () => { if (daily) $('fg-run').click(); menu(false); });
 $('fg-m-col').addEventListener('click', () => $('fg-tab').click());
-$('fg-m').addEventListener('click', () => { if ($('fg-col').hidden === false) $('fg-tab').click(); if (state === 'idle') menu(true); else msg('Reel in first.'); });
+$('fg-m').addEventListener('click', () => { if (dressing) dress(false); if ($('fg-col').hidden === false) $('fg-tab').click(); if (state === 'idle') menu(true); else msg('Reel in first.'); });
 const seaPick = k => { if (daily) return msg('Finish the daily run first.'); save.sea = k; store(); stock(); msg(SEA[k].name + ' · its own fish.'); for (const b of $('fg-seas').children || []) b.setAttribute('aria-pressed', b.dataset.sea === k); draw(); };
 for (const b of $('fg-seas').children || []) b.addEventListener('click', () => seaPick(b.dataset.sea));
 const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribute('aria-pressed', b.dataset.view ? b.dataset.view === view : b.dataset.opt === 'fight' ? fightOn : b.dataset.opt === 'lure' ? lureMode : manual); };
 for (const b of $('fg-trial').children || []) b.addEventListener('click', () => {
   if (state !== 'idle') return msg('Reel in first.');
   if (b.dataset.view) view = save.view = b.dataset.view; else if (b.dataset.opt === 'fight') fightOn = save.fight = !fightOn; else if (b.dataset.opt === 'lure') lureMode = save.wait = !lureMode; else manual = save.manual = !manual;
-  store(); trial(); msg(b.dataset.view ? (view === 'top' ? 'From above: you look straight down the line. Move the mouse over a fish.' : 'Side view.') : b.dataset.opt === 'lure' ? (lureMode ? 'Cast and wait: click a spot on the sea. Let go and the lure sinks, hold and it comes up slowly. Fish come to it.' : 'Back to steering the hook into the fish.') : b.dataset.opt === 'fight' ? (fightOn ? 'Rare and bigger fish now fight. Hold to reel, let go when they surge.' : 'Fish come up without a fight.') : manual ? 'You reel: click to swap between sinking and reeling up.' : 'The line sinks and comes up by itself.');
+  store(); trial(); msg(b.dataset.view ? (view === 'top' ? 'From above: you look straight down the line. Move the mouse over a fish.' : 'Side view.') : b.dataset.opt === 'lure' ? (lureMode ? 'Cast and wait: click a spot on the sea. Let go and the lure sinks, hold and it comes up slowly. Fish come to it.' : 'Back to steering the hook into the fish.') : b.dataset.opt === 'fight' ? (fightOn ? 'Every fish now fights, the heavier the harder. Hold to reel, let go when it surges.' : 'Fish come up without a fight.') : manual ? 'You reel: click to swap between sinking and reeling up.' : 'The line sinks and comes up by itself.');
 });
 const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
 function loop(t) {
@@ -782,7 +1070,8 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 const action = () => {
-  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null;
+  if (dressing) return dress(false);
+  if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null; ten = 0;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
     msg(lureMode ? 'The lure sinks until you touch the reel. Tap to stop it there, hold to reel in. Tap to strike when the ring closes.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
   else if (state === 'down' && !lureMode) state = 'up';
