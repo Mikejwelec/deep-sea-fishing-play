@@ -60,6 +60,7 @@ button:active{transform:translateY(1px)}
 h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top}
 .stats{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .stage{position:relative}
+#fg-pip{position:absolute;left:1.5%;top:2.5%;width:27%;height:36%;border:2px solid rgba(243,239,228,.75);border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.5);pointer-events:none}
 #fg-rev{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(2,3,7,.05) 25%,rgba(2,3,7,.62) 52%,rgba(2,3,7,.55))}
 #fg-rev p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;color:#8b909a;font-size:12px}
 .lab{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;font-size:12px;width:max-content;max-width:19%;text-shadow:0 1px 3px #000}
@@ -141,6 +142,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 <div id="fg-game">
 <div class="stage">
 <canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
+<div id="fg-pip" hidden></div>
 <div id="fg-rev" hidden></div>
 <div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><i id="fg-fg"></i><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div><span>Hold the mouse button or space to reel · let go when it surges</span></div>
 <div id="fg-menu" class="menu"><div>
@@ -203,6 +205,8 @@ const ZONES = [
 const zoneAt = d => ZONES.find(z => d < z.to) || ZONES[ZONES.length - 1];
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
+// How big a fish is drawn (and how big it is to hook): it grows smoothly with weight, so two of a kind are never quite the same.
+const sizeOf = kg => Math.round((1.6 + 1.36 * kg ** .23) * 100) / 100;
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
 const HUES = ['Red', 'Orange', 'Golden', 'Lime', 'Green', 'Jade', 'Teal', 'Blue', 'Indigo', 'Violet', 'Pink', 'Rose'];
 const SHAPES = [
@@ -246,14 +250,15 @@ const REACH = 12, ZR = 35, fz = f => (h2(f.seed, 9) - .5) * 2 * ZR + (f.dz || 0)
 const CLOTH = [['Yellow', 0xe0a81c], ['Orange', 0xd9601f], ['Red', 0xb02a26], ['Pink', 0xd06a92], ['Purple', 0x6a4a94], ['Navy', 0x2a4468], ['Teal', 0x1f7f80], ['Green', 0x3f6b3a], ['Cream', 0xe6dcc4], ['Black', 0x2a2d31]];
 const LOOK = {
   build: ['Blocky', 'Cartoon', 'Natural'],
-  outfit: ['Oilskins', 'Jumper', 'Life vest', 'Dungarees'], coat: CLOTH,
-  hat: ["Sou'wester", 'Beanie', 'Cap', 'Captain', 'No hat'], hatCol: CLOTH,
+  outfit: ['Jacket', 'Hoodie', 'Oilskins', 'Life vest', 'Jumper', 'Dungarees'], coat: CLOTH,
+  hat: ['Beanie', 'Bucket hat', 'Cap', 'Backwards cap', "Sou'wester", 'Captain', 'No hat'], hatCol: CLOTH,
+  face: ['Shades', 'Round glasses', 'Eyepatch', 'Nothing'],
   style: ['Short', 'Long', 'Ponytail', 'Bald'], beard: ['Clean shaven', 'Moustache', 'Short beard', 'Full beard'],
   hair: [['Black', 0x1d1a19], ['Dark brown', 0x3b2618], ['Brown', 0x6b4426], ['Ginger', 0xa8501f], ['Blond', 0xcfa45a], ['Grey', 0x8d8f90], ['White', 0xe4e2dc], ['Blue', 0x2f6fb0]],
   skin: [['Porcelain', 0xf0cdb4], ['Fair', 0xdfae8c], ['Tan', 0xc48e66], ['Olive', 0xa9784f], ['Brown', 0x7f5334], ['Deep', 0x4f3122]],
 };
-const LOOKS = { build: 'Style', outfit: 'Outfit', coat: 'Outfit colour', hat: 'Hat', hatCol: 'Hat colour', style: 'Hair', beard: 'Beard', hair: 'Hair colour', skin: 'Skin' };
-const nameOf = o => Array.isArray(o) ? o[0] : o, FIRST = { build: 'Blocky', outfit: 'Oilskins', coat: 'Yellow', hat: "Sou'wester", hatCol: 'Yellow', style: 'Short', beard: 'Short beard', hair: 'Grey', skin: 'Fair' };
+const LOOKS = { build: 'Style', outfit: 'Outfit', coat: 'Outfit colour', hat: 'Hat', hatCol: 'Hat colour', face: 'Glasses', style: 'Hair', beard: 'Beard', hair: 'Hair colour', skin: 'Skin' };
+const nameOf = o => Array.isArray(o) ? o[0] : o, FIRST = { build: 'Blocky', outfit: 'Jacket', coat: 'Yellow', hat: 'Beanie', hatCol: 'Black', face: 'Shades', style: 'Short', beard: 'Short beard', hair: 'Dark brown', skin: 'Fair' };
 const myLook = () => Object.fromEntries(Object.keys(LOOK).map(k => [k, LOOK[k].some(o => nameOf(o) === save.me?.[k]) ? save.me[k] : FIRST[k]])); // anything unknown falls back to the first look
 let dressing = false;
 // How the land, the fish and the boat are drawn, kept in save.style. The first of each is the normal look.
@@ -359,7 +364,7 @@ function makeFish(d) {
   const sea = SEA[seaNow()], fin = FIN[fi], hue = Math.floor(sea.hue[0] + rnd() * sea.hue[1]) % 360, minX = minXAt(d), seed = Math.floor(rnd() * 1000);
   // Everything about the cut comes from the pattern number alone, so the same number always gives the same cut.
   const f = {
-    rar, kg, fin, hue, seed, finHue: 20 + rnd() * 140, rows: sp.rows, kind: SHAPES.indexOf(sp), s: kg < 3 ? 3 : kg < 20 ? 4 : 5, value: Math.round(kg * MULT[rar] * fin.m),
+    rar, kg, fin, hue, seed, finHue: 20 + rnd() * 140, rows: sp.rows, kind: SHAPES.indexOf(sp), s: sizeOf(kg), value: Math.round(kg * MULT[rar] * fin.m),
     ...cut(seed),
     name: [RAR[rar], fin.fixed ? '' : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, (sea.names ? sea.names[SHAPES.indexOf(sp)] : sp.names)[Math.floor(rnd() * sp.names.length)]].filter(Boolean),
     minX, x: minX + rnd() * (WW - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
@@ -368,8 +373,8 @@ function makeFish(d) {
   // A legend: one of the sea's two, only below 240 m, always Legendary and worth double.
   if (d > 240 && rnd() < .04) {
     const m = sea.myth[Math.floor(rnd() * 2)];
-    Object.assign(f, { myth: true, rar: 4, kg: Math.round((60 + rnd() * 80) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, s: 5, sp: m[0], name: 'Legendary ' + m[0] });
-    f.value = Math.round(f.kg * MULT[4] * fin.m * 2);
+    Object.assign(f, { myth: true, rar: 4, kg: Math.round((60 + rnd() * 80) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] });
+    f.s = sizeOf(f.kg); f.value = Math.round(f.kg * MULT[4] * fin.m * 2);
   }
   return f;
 }
@@ -829,11 +834,10 @@ function make3d() {
       if (lv >= 3) { a(BOX, plank, .22, 5.4, .22, -L / 2 + 2.6, 3.5, 0); a(BOX, red, 1.6, .5, .08, -L / 2 + 3.5, 5.9, 0); a(BOX, cream, 1.6, .5, .08, -L / 2 + 3.5, 5.4, 0); }
     }
     const man = new T.Group(); man.position.set(fx, .87, 0); boat.add(man);
-    const rod = a(new T.CylinderGeometry(.018, .05, 6, 8), sm(0x3a2416, { shininess: 70 }), 1, 1, 1, fx + 2.6, 4.6, 0); rod.rotation.z = .75 - Math.PI / 2; a(CYL, steel, .1, .14, .1, fx + .62, 2.62, 0).rotation.x = Math.PI / 2;
     a(CYL, dark, .05, 1.6, .05, -L / 2 + .6, 1.8, 0); a(ROUND, glow(0xffe2a0), .2, .26, .2, -L / 2 + .6, 2.75, 0);
     const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffb860, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(3.4, 3.4, 1); halo.position.set(-L / 2 + .6, 2.75, 0); boat.add(halo);
     const l = new T.PointLight(0xffc878, 1, 24, 1.6); l.position.set(-L / 2 + .6, 3.2, 0); boat.add(l);
-    boat.userData = { l, L, B, man, px: 0, pz: 0, tip: new T.Vector3(fx + 2.6 + Math.cos(.75) * 3, 4.6 + Math.sin(.75) * 3, 0) };
+    boat.userData = { l, L, B, man, px: 0, pz: 0 };
     scene.add(boat); dressUp();
   };
   // The angler, built from the player's choices in save.me. Stands at the group's origin, facing +x, hands on the rod.
@@ -842,34 +846,115 @@ function make3d() {
   // Three builds from the same parts. Blocky swaps every part for a box of the same size; Natural has a smaller head, finer features and matt, woven cloth.
   const boxes = new Map(), boxed = geo => { if (!boxes.has(geo)) { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); boxes.set(geo, new T.BoxGeometry(d.x, Math.max(d.y, .06), d.z).translate(c.x, c.y, c.z)); } return boxes.get(geo); };
   const weave = (() => { const [c, x] = sheet(128, 128); for (let y = 0; y < 128; y += 2) for (let u = 0; u < 128; u += 2) { const v = 105 + ((u + y) / 2 % 2) * 70 + rs() * 40 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(u, y, 2, 2); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); return t; })();
+  // A box with soft edges, at its real size. The Blocky build is made of these.
+  const softBox = new Map(), soften = (w, h, d, e = .045) => { const key = [w, h, d, e].map(v => v.toFixed(3)).join(); if (!softBox.has(key)) { const g = new T.BoxGeometry(w, h, d, 5, 5, 5), p = g.attributes.position, n = g.attributes.normal, q = Math.min(e, w * .45, h * .45, d * .45), c = new T.Vector3(), o = new T.Vector3(), half = [w / 2 - q, h / 2 - q, d / 2 - q]; for (let i = 0; i < p.count; i++) { o.fromBufferAttribute(p, i); const snap = (v, k, full) => Math.abs(v) > full / 2 - 1e-4 ? v : v / (full / 2) > .3 ? half[k] : v / (full / 2) < -.3 ? -half[k] : v; o.set(snap(o.x, 0, w), snap(o.y, 1, h), snap(o.z, 2, d)); c.set(clamp(o.x, -half[0], half[0]), clamp(o.y, -half[1], half[1]), clamp(o.z, -half[2], half[2])); o.sub(c).normalize(); n.setXYZ(i, o.x, o.y, o.z); c.addScaledVector(o, q); p.setXYZ(i, c.x, c.y, c.z); } softBox.set(key, g); } return softBox.get(key); };
+  const HIP = .95, SHOULDER = 1.76;
   const dressUp = () => {
     const g = boat?.userData.man; if (!g) return;
-    g.traverse(o => { if (o.isMesh) o.material.dispose(); }); g.clear();
-    const me = myLook(), real = me.build === 'Natural', cube = me.build === 'Blocky', hd = new T.Group(); let into = g; hd.position.y = 2.1; g.add(hd); if (real) hd.scale.set(.76, .74, .74); g.scale.y = real ? 1.12 : 1;
-    const col = k => LOOK[k].find(c => c[0] === me[k])[1], sm = (c, o) => mat(c, { flatShading: false, shininess: 12, side: T.DoubleSide, ...(real ? { bumpMap: weave, bumpScale: .005 } : {}), ...o, ...(cube ? { shininess: 0 } : {}) }), slim = cube ? [.8, .72] : real ? [.86, .84] : [1, 1], a = (geo, m, sx, sy, sz, x, y, z) => { if (geo === TORSO || geo === COAT || geo === VEST || geo === RIM && into === g) { sx *= slim[0]; sz *= slim[1]; } return put(cube ? boxed(geo) : geo, m, sx, sy, sz, x, into === hd ? y - 2.1 : y, z, into); };
-    const wear = me.outfit, main = sm(col('coat'), wear === 'Oilskins' ? { shininess: 60, specular: 0x4a4a4a } : {}), skin = sm(col('skin'), { bumpMap: null }), hair = sm(col('hair')), dark = sm(0x1d2429), boot = sm(0x2b3238, { shininess: 50 }), plain = sm(0xe4ddca), navy = sm(0x27374a), brass = sm(0xc9a24a, { shininess: 90 });
-    const limb = (m, r, p, q) => { if (real) r *= m === skin ? .8 : .86; const A = new T.Vector3(...p), B = new T.Vector3(...q), o = a(LIMB, m, r, A.distanceTo(B), r, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); };
-    const legs = wear === 'Dungarees' || wear === 'Oilskins' ? main : navy, body = wear === 'Dungarees' ? plain : wear === 'Life vest' ? navy : main;
-    for (const s of [1, -1]) { limb(legs, .19, [0, .35, s * .19], [0, .98, s * .17]); limb(boot, .185, [0, 0, s * .2], [0, .48, s * .19]); a(ORB, boot, .25, .12, .15, .09, .08, s * .2); }
-    a(wear === 'Oilskins' ? COAT : TORSO, body, 1, 1, .84, 0, 0, 0);
-    if (wear === 'Oilskins') for (let i = 0; i < 4; i++) a(ORB, dark, .035, .035, .035, (.425 + (i === 3 ? .03 : 0)) * slim[0], 1.75 - i * .27, 0);
-    if (wear === 'Jumper') { a(RIM, main, .17, .3, .16, 0, 2.07, 0); a(RIM, main, .37, .3, .32, 0, .86, 0); for (const y of [1.42, 1.56]) a(RIM, plain, .39, .16, .335, 0, y, 0); }
-    if (wear === 'Life vest') { a(VEST, main, 1, 1, .86, 0, 0, 0); a(BOX, dark, .05, .8, .035, .475 * slim[0], 1.42, 0); for (const y of [1.2, 1.48]) { a(RIM, dark, .46, .18, .395, 0, y, 0); a(BOX, plain, .04, .08, .13, .54 * slim[0], y, 0); } }
-    if (wear === 'Dungarees') { a(ORB, main, .43, .3, .36, 0, .95, 0); a(BOX, main, .05, .55, .46, .4 * slim[0], 1.42, 0); a(RIM, main, .37, .5, .32, 0, 1.08, 0); for (const s of [1, -1]) { limb(main, .045, [.4, 1.66, s * .19], [.16, 2, s * .2]); limb(main, .045, [.16, 2, s * .2], [-.36, 1.5, s * .1]); a(ORB, brass, .04, .04, .04, .43, 1.64, s * .19); } for (const y of [1.2, 1.36, 1.52, 1.68]) a(RIM, navy, y > 1.6 ? .395 : .385, .1, .33, -.012, y, 0); }
-    // Arms to the rod: the near hand on the grip, the other further up it.
-    for (const [s, h] of [[1, [.44, 1.74, .05]], [-1, [.78, 2.04, -.03]]]) { if (real) h[1] /= 1.12; const sh = [.02, real ? 1.76 : 1.8, s * (real ? .32 : cube ? .4 : .36)], el = [s > 0 ? .1 : .36, real ? 1.36 : 1.42, s * (real ? .4 : .46)]; a(ORB, body, real ? .135 : .16, real ? .14 : .16, real ? .13 : .15, ...sh); limb(body, .135, sh, el); if (!cube) a(ORB, body, real ? .108 : .125, real ? .108 : .125, real ? .108 : .125, ...el); limb(body, .125, el, h); a(ORB, skin, .11, .1, .1, ...h); }
+    const kept = g.userData.rig; g.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.userData.own) o.geometry.dispose(); } }); g.clear();
+    const me = myLook(), real = me.build === 'Natural', cube = me.build === 'Blocky', neck = cube ? 1.9 : 2.1;
+    // The joints: hips, neck, the near shoulder, and the rod with its own springy sections. origin is where each one stands, so parts can be placed in whole-body measurements.
+    const joint = (x, y, z, parent) => { const o = new T.Group(), q = parent.userData.origin || [0, 0, 0]; o.position.set(x - q[0], y - q[1], z - q[2]); o.userData.origin = [x, y, z]; parent.add(o); return o; };
+    g.userData = {}; const upper = joint(0, HIP, 0, g), hd = joint(0, neck, 0, upper), armR = joint(.02, SHOULDER, cube ? .47 : .36, upper), rodG = joint(.405, 1.685, 0, upper); let into = g;
+    g.scale.set(1, 1, 1); if (real) { hd.scale.set(.76, .74, .74); g.scale.y = 1.12; }
+    const col = k => LOOK[k].find(c => c[0] === me[k])[1], sm = (c, o) => mat(c, { flatShading: false, shininess: 12, side: T.DoubleSide, ...(real ? { bumpMap: weave, bumpScale: .005 } : {}), ...o }), slim = real ? [.86, .84] : [1, 1];
+    const add = (geo, m, sx, sy, sz, x, y, z) => { const q = into.userData.origin || [0, 0, 0]; return put(geo, m, sx, sy, sz, x - q[0], y - q[1], z - q[2], into); };
+    const a = (geo, m, sx, sy, sz, x, y, z) => { if (geo === TORSO || geo === COAT || geo === VEST || geo === RIM && into !== hd) { sx *= slim[0]; sz *= slim[1]; } return add(geo, m, sx, sy, sz, x, y, z); };
+    const b = (m, w, h, d, x, y, z, e) => add(soften(w, h, d, e), m, 1, 1, 1, x, y, z);
+    const slick = { shininess: 60, specular: 0x4a4a4a }, wear = me.outfit, main = sm(col('coat'), wear === 'Oilskins' ? slick : wear === 'Jacket' ? { shininess: 35, specular: 0x2a2a2a } : {}), skin = sm(col('skin'), { bumpMap: null }), hair = sm(col('hair')), dark = sm(0x1d2429), boot = sm(0x23282d, { shininess: 50 }), sole = sm(0xd8cfba), plain = sm(0xf0ebe0), navy = sm(0x27374a), jean = sm(0x35506e), brass = sm(0xc9a24a, { shininess: 90 }), black = sm(0x0b0d10, { shininess: 130, specular: 0x9aa4ae, bumpMap: null }), shine = glow(0xdfeaf2), hc = sm(col('hatCol'), me.hat === "Sou'wester" ? slick : {}), lip = sm(0x8a4a40, { bumpMap: null });
+    // Turned so that y runs along the limb while its flat sides stay square to the body.
+    const along = (o, p, q) => { const Y = new T.Vector3(...q).sub(new T.Vector3(...p)).normalize(), X = new T.Vector3().crossVectors(Y, new T.Vector3(0, 0, 1)).normalize(), Z = new T.Vector3().crossVectors(X, Y); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z)); return o; };
+    const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2), span = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
+    const limb = (m, k, p, q) => cube ? along(b(m, k * 1.9, span(p, q) + k * 1.1, k * 1.9, ...mid(p, q)), p, q) : along(a(LIMB, m, k * (real ? .86 : 1), span(p, q), k * (real ? .86 : 1), ...mid(p, q)), p, q);
+    const suit = wear === 'Dungarees' || wear === 'Oilskins', legs = suit ? main : wear === 'Hoodie' || wear === 'Jacket' ? jean : navy, body = wear === 'Dungarees' ? plain : wear === 'Life vest' ? navy : main;
+    if (cube) {
+      for (const s of [1, -1]) { b(legs, .31, .66, .3, 0, .62, s * .19); b(boot, .34, .34, .33, 0, .22, s * .19); b(boot, .2, .2, .33, .24, .15, s * .19); b(sole, .56, .08, .36, .08, .04, s * .19, .03); if (!suit) b(jean, .35, .1, .34, 0, .4, s * .19); }
+      into = upper; b(dark, .5, .11, .78, 0, .98, 0); b(brass, .04, .1, .14, .25, .98, 0, .015); b(body, .48, .84, .76, 0, 1.42, 0, .07); b(skin, .24, .16, .24, 0, 1.87, 0);
+      if (wear === 'Jacket') { b(plain, .04, .78, .22, .235, 1.42, 0, .015); b(main, .52, .74, .27, .015, 1.46, .265, .05); b(main, .52, .74, .27, .015, 1.46, -.265, .05); b(dark, .53, .1, .8, 0, 1.07, 0); b(main, .3, .2, .56, -.12, 1.85, 0, .06); for (const s of [1, -1]) { b(main, .2, .14, .12, .16, 1.83, s * .19); b(dark, .03, .72, .03, .27, 1.46, s * .125, .01); } b(plain, .02, .13, .15, .28, 1.6, .27, .01); b(hc, .02, .06, .06, .292, 1.6, .27, .01); b(dark, .02, .03, .18, .28, 1.3, .27, .01); b(dark, .02, .03, .18, .28, 1.3, -.27, .01); }
+      if (wear === 'Hoodie') { b(main, .34, .3, .62, -.2, 1.84, 0, .1); b(main, .2, .12, .5, .12, 1.84, 0, .05); b(main, .08, .28, .52, .25, 1.2, 0, .035); b(dark, .02, .03, .36, .29, 1.32, 0, .01); for (const s of [1, -1]) b(plain, .025, .26, .03, .25, 1.68, s * .1, .01); b(plain, .02, .16, .2, .245, 1.52, -.2, .01); }
+      if (wear === 'Oilskins') { b(main, .56, .56, .84, 0, .86, 0, .06); b(main, .3, .26, .56, -.18, 1.86, 0, .08); b(main, .5, .13, .6, .02, 1.84, 0, .05); b(dark, .02, 1.1, .03, .275, 1.2, 0, .008); for (let i = 0; i < 4; i++) b(i % 2 ? brass : dark, .04, .05, .15, .275, 1.68 - i * .25, 0, .015); b(plain, .575, .06, .855, 0, .98, 0, .015); }
+      if (wear === 'Life vest') { for (const s of [1, -1]) b(main, .6, .66, .4, .01, 1.44, s * .21, .08); b(main, .3, .16, .62, -.14, 1.84, 0, .06); for (const y of [1.24, 1.5]) { b(dark, .62, .06, .85, .01, y, 0, .015); b(plain, .05, .1, .15, .32, y, 0, .015); } b(plain, .02, .07, .22, .315, 1.66, .22, .01); }
+      if (wear === 'Jumper') { b(main, .36, .16, .42, 0, 1.88, 0, .06); b(main, .52, .12, .8, 0, 1.06, 0); for (const y of [1.36, 1.54]) b(plain, .495, .08, .775, 0, y, 0, .02); }
+      if (wear === 'Dungarees') { for (const y of [1.3, 1.48, 1.66, 1.8]) b(navy, .49, .05, .77, 0, y, 0, .015); b(main, .53, .24, .81, 0, 1.08, 0); b(main, .06, .46, .5, .245, 1.42, 0); b(dark, .02, .13, .2, .28, 1.46, 0, .01); for (const s of [1, -1]) { b(main, .54, .05, .1, 0, 1.845, s * .2); b(main, .05, .26, .1, .25, 1.74, s * .2); b(main, .05, .72, .1, -.25, 1.5, s * .2); b(brass, .03, .07, .07, .28, 1.64, s * .2, .015); } }
+    } else {
+      for (const s of [1, -1]) { limb(legs, .19, [0, .35, s * .19], [0, .98, s * .17]); limb(boot, .185, [0, 0, s * .2], [0, .48, s * .19]); a(ORB, boot, .25, .12, .15, .09, .08, s * .2); }
+      into = upper; a(wear === 'Oilskins' ? COAT : TORSO, body, 1, 1, .84, 0, 0, 0);
+      if (wear === 'Jacket') { a(BOX, plain, .05, .8, .16, .385 * slim[0], 1.42, 0); a(RIM, dark, .39, .4, .33, 0, .92, 0); a(RIM, main, .21, .6, .2, -.02, 2, 0); for (const s of [1, -1]) a(BOX, dark, .03, .8, .02, .41 * slim[0], 1.42, s * .09); }
+      if (wear === 'Hoodie') { a(RIM, main, .26, 1.1, .25, -.08, 1.98, 0).rotation.z = .35; a(RIM, main, .38, .4, .32, 0, .9, 0); a(BOX, main, .07, .24, .4, .37 * slim[0], 1.18, 0); for (const s of [1, -1]) a(BOX, plain, .02, .26, .02, .4 * slim[0], 1.72, s * .08); }
+      if (wear === 'Oilskins') for (let i = 0; i < 4; i++) a(ORB, dark, .035, .035, .035, (.425 + (i === 3 ? .03 : 0)) * slim[0], 1.75 - i * .27, 0);
+      if (wear === 'Jumper') { a(RIM, main, .17, .3, .16, 0, 2.07, 0); a(RIM, main, .37, .3, .32, 0, .86, 0); for (const y of [1.42, 1.56]) a(RIM, plain, .39, .16, .335, 0, y, 0); }
+      if (wear === 'Life vest') { a(VEST, main, 1, 1, .86, 0, 0, 0); a(BOX, dark, .05, .8, .035, .475 * slim[0], 1.42, 0); for (const y of [1.2, 1.48]) { a(RIM, dark, .46, .18, .395, 0, y, 0); a(BOX, plain, .04, .08, .13, .54 * slim[0], y, 0); } }
+      if (wear === 'Dungarees') { a(ORB, main, .43, .3, .36, 0, .95, 0); a(BOX, main, .05, .55, .46, .4 * slim[0], 1.42, 0); a(RIM, main, .37, .5, .32, 0, 1.08, 0); for (const s of [1, -1]) { limb(main, .045, [.4, 1.66, s * .19], [.16, 2, s * .2]); limb(main, .045, [.16, 2, s * .2], [-.36, 1.5, s * .1]); a(ORB, brass, .04, .04, .04, .43, 1.64, s * .19); } for (const y of [1.2, 1.36, 1.52, 1.68]) a(RIM, navy, y > 1.6 ? .395 : .385, .1, .33, -.012, y, 0); }
+    }
+    // Arms to the rod: the near hand works the reel and can let go to celebrate, the other holds the rod.
+    for (const [s, h] of [[1, [.52, 1.7, .12]], [-1, [.8, 2.05, -.03]]]) {
+      into = s > 0 ? armR : upper; const sh = [.02, SHOULDER, s * (cube ? .47 : real ? .32 : .36)], el = [s > 0 ? .14 : .38, 1.38, s * (cube ? .5 : real ? .4 : .46)], cuff = wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, at = k => el.map((v, i) => v + (h[i] - v) * k);
+      if (!cube) { a(ORB, body, real ? .135 : .16, real ? .14 : .16, real ? .13 : .15, ...sh); a(ORB, body, real ? .108 : .125, real ? .108 : .125, real ? .108 : .125, ...el); }
+      limb(body, .125, sh, el); limb(body, .12, el, at(.72)); limb(cuff, .128, at(.6), at(.74)); limb(skin, .085, at(.74), h); if (cube) b(skin, .19, .17, .19, ...h); else a(ORB, skin, .11, .1, .1, ...h);
+    }
     // The head.
-    const Y = 2.42; into = hd; a(ORB, skin, .265, .31, .25, 0, Y, 0); if (real) { a(ORB, skin, .2, .17, .17, .06, Y - .17, 0); a(ORB, skin, .035, .1, .035, .262, Y + .02, 0).rotation.z = .25; for (const s of [1, -1]) a(ORB, skin, .05, .03, .06, .225, Y + .088, s * .095); } limb(skin, .13, [0, 2, 0], [0, 2.25, 0]); a(ORB, skin, real ? .05 : .07, real ? .035 : .055, real ? .045 : .05, .275, Y - .03, 0);
-    for (const s of [1, -1]) { a(ORB, skin, .05, .075, .035, -.01, Y - .01, s * .25); a(ORB, glow(real ? 0xd8d2c8 : 0xf4f1ea), .035, real ? .022 : .042, real ? .036 : .045, cube ? .24 : .234, Y + .055, s * .095); a(ORB, glow(real ? 0x33261c : 0x1a1512), .02, real ? .019 : .026, real ? .018 : .024, .258, Y + .052, s * .095); a(BOX, hair, .03, real ? .018 : .025, .1, cube ? .265 : .25, Y + .125, s * .1).rotation.x = s * -.15; }
-    if (me.beard === 'Moustache' || me.beard === 'Full beard') for (const s of [1, -1]) a(ORB, hair, .05, .035, .085, .262, Y - .095, s * .06).rotation.x = s * .3;
-    if (me.beard === 'Short beard' || me.beard === 'Full beard') { const f = me.beard === 'Full beard'; a(ORB, hair, .2, f ? .24 : .14, .225, f ? .1 : .085, Y - (f ? .26 : .2), 0); }
-    if (me.beard !== 'Full beard' && me.beard !== 'Moustache') a(BOX, sm(0x8a4a40), .02, .018, .09, cube ? .262 : real ? .252 : .245, Y - .135, 0);
-    if (me.style !== 'Bald') { a(ORB, hair, .27, .29, .272, -.045, Y + .05, 0); if (me.hat === 'No hat') a(DOME, hair, .285, .25, .28, -.005, Y + .13, 0); if (me.style === 'Long') { a(ORB, hair, .17, .42, .26, -.15, Y - .18, 0); } if (me.style === 'Ponytail') { a(ORB, hair, .09, .09, .09, -.32, Y + .08, 0); a(ORB, hair, .08, .26, .09, -.4, Y - .13, 0).rotation.z = -.25; } }
-    const hc = sm(col('hatCol'), me.hat === "Sou'wester" ? { shininess: 60, specular: 0x4a4a4a } : {}), H = Y + .13;
-    if (me.hat === "Sou'wester") { a(DOME, hc, .31, .29, .305, 0, H, 0); const b = a(BRIM, hc, 1.12, 1, 1.02, -.07, H, 0); b.rotation.z = .16; }
-    if (me.hat === 'Beanie') { a(DOME, hc, .305, .32, .3, 0, H + .02, 0); a(RIM, hc, .285, .55, .28, 0, H + .03, 0); a(ORB, plain, .085, .085, .085, -.02, H + .38, 0); }
-    if (me.hat === 'Cap') { a(DOME, hc, .3, .27, .295, 0, H, 0); a(PEAK, hc, .24, .03, .26, .2, H + .015, 0).rotation.set(0, 0, -.12); a(ORB, hc, .03, .02, .03, 0, H + .27, 0); }
-    if (me.hat === 'Captain') { a(CYL, dark, .3, .13, .295, 0, H + .07, 0); a(ORB, plain, .39, .1, .37, -.01, H + .2, 0); a(PEAK, dark, .2, .025, .24, .22, H + .02, 0).rotation.set(0, 0, -.25); a(ORB, brass, .025, .06, .06, .31, H + .1, 0); a(RIM, hc, .302, .12, .297, 0, H + .1, 0); }
+    into = hd;
+    if (cube) {
+      const Y = 2.2, bald = me.style === 'Bald', bare = me.hat === 'No hat', f = me.beard === 'Full beard', sb = me.beard === 'Short beard'; b(skin, .56, .56, .56, 0, Y, 0, .075); b(skin, .08, .11, .1, .3, Y - .02, 0, .03); for (const s of [1, -1]) b(skin, .13, .15, .06, -.02, Y - .01, s * .3, .03);
+      if (!bald) { b(hair, .36, .4, .6, -.13, Y + .1, 0, .05); b(hair, .6, .14, .6, -.005, Y + .25, 0, .05); if (bare) { b(hair, .62, .16, .62, -.01, Y + .32, 0, .07); b(hair, .24, .17, .5, .2, Y + .38, 0, .06); } if (me.style === 'Long') b(hair, .22, .66, .62, -.22, Y - .1, 0, .06); if (me.style === 'Ponytail') { b(hair, .16, .16, .18, -.36, Y + .1, 0, .05); b(hair, .14, .46, .16, -.42, Y - .14, 0, .05).rotation.z = -.15; } }
+      if (sb || f) { b(hair, .36, .16, .6, .13, Y - .22, 0, .05); for (const s of [1, -1]) b(hair, .16, .3, .05, .02, Y - .1, s * .285, .02); if (f) { b(hair, .34, .26, .5, .17, Y - .36, 0, .07); b(hair, .24, .16, .32, .2, Y - .5, 0, .06); } }
+      if (f || sb || me.beard === 'Moustache') b(hair, .07, .08, .34, .3, Y - .11, 0, .03); if (me.beard === 'Moustache') for (const s of [1, -1]) b(hair, .07, .12, .07, .3, Y - .15, s * .17, .03);
+      if (!f) b(sb ? plain : lip, .02, .035, .17, sb ? .312 : .283, Y - .19, .03, .008); // a bit of a grin
+      const eye = s => { b(plain, .02, .12, .13, .28, Y + .07, s * .14, .008); b(dark, .02, .08, .07, .288, Y + .07, s * .13, .008); };
+      if (me.face === 'Shades') { for (const s of [1, -1]) { b(black, .06, .16, .235, .3, Y + .07, s * .135, .035); b(black, .32, .045, .03, .14, Y + .11, s * .295, .01); b(shine, .008, .022, .09, .331, Y + .105, s * .135 + .03, .003).rotation.x = -.5; } b(black, .05, .05, .1, .3, Y + .11, 0, .015); }
+      else { if (me.face !== 'Eyepatch') eye(1); eye(-1); for (const s of [1, -1]) b(hair, .04, .045, .16, .288, Y + .175, s * .14, .015).rotation.x = s * -.12; }
+      if (me.face === 'Eyepatch') { b(black, .04, .17, .19, .29, Y + .07, .14, .03); b(black, .585, .04, .585, 0, Y + .15, 0, .01); }
+      if (me.face === 'Round glasses') for (const s of [1, -1]) { add(TYRE, brass, .27, .27, .27, .315, Y + .07, s * .14).rotation.y = Math.PI / 2; b(brass, .32, .025, .02, .15, Y + .09, s * .295, .006); }
+      const H = Y + .28;
+      if (me.hat === 'Beanie') { b(hc, .62, .3, .62, -.02, H + .1, 0, .11); b(hc, .67, .15, .67, 0, H - .03, 0, .05); b(plain, .02, .08, .13, .335, H - .03, .14, .008); }
+      if (me.hat === 'Bucket hat') { b(hc, .58, .26, .58, 0, H + .1, 0, .07); b(dark, .595, .05, .595, 0, H + .01, 0, .015); b(hc, .9, .07, .9, 0, H - .04, 0, .035); for (const s of [1, -1]) b(brass, .02, .03, .03, .1 * s, H + .12, .295, .008); }
+      if (me.hat === 'Cap' || me.hat === 'Backwards cap') { const w = me.hat === 'Cap' ? 1 : -1; b(hc, .61, .24, .61, 0, H + .04, 0, .09); b(hc, .34, .055, .52, w * .44, H - .045, 0, .025).rotation.z = w * -.1; b(hc, .07, .05, .07, 0, H + .17, 0, .02); if (w > 0) b(plain, .02, .13, .2, .305, H + .05, 0, .01); else { b(skin, .02, .09, .24, .3, H - .02, 0, .01); b(dark, .025, .03, .26, .305, H - .06, 0, .008); } }
+      if (me.hat === "Sou'wester") { b(hc, .6, .26, .6, 0, H + .08, 0, .1); b(hc, 1.08, .06, .84, -.12, H - .03, 0, .03).rotation.z = .12; }
+      if (me.hat === 'Captain') { b(dark, .61, .14, .61, 0, H, 0, .03); b(plain, .8, .15, .78, -.01, H + .13, 0, .06); b(hc, .62, .035, .62, 0, H + .04, 0, .01); b(black, .22, .04, .5, .4, H - .055, 0, .02).rotation.z = -.2; b(brass, .03, .12, .14, .315, H + .02, 0, .015); }
+    } else {
+      const Y = 2.42; a(ORB, skin, .265, .31, .25, 0, Y, 0); if (real) { a(ORB, skin, .2, .17, .17, .06, Y - .17, 0); a(ORB, skin, .035, .1, .035, .262, Y + .02, 0).rotation.z = .25; for (const s of [1, -1]) a(ORB, skin, .05, .03, .06, .225, Y + .088, s * .095); } limb(skin, .13, [0, 2, 0], [0, 2.25, 0]); a(ORB, skin, real ? .05 : .07, real ? .035 : .055, real ? .045 : .05, .275, Y - .03, 0);
+      for (const s of [1, -1]) { a(ORB, skin, .05, .075, .035, -.01, Y - .01, s * .25); if (me.face !== 'Shades' && !(me.face === 'Eyepatch' && s > 0)) { a(ORB, glow(real ? 0xd8d2c8 : 0xf4f1ea), .035, real ? .022 : .042, real ? .036 : .045, .234, Y + .055, s * .095); a(ORB, glow(real ? 0x33261c : 0x1a1512), .02, real ? .019 : .026, real ? .018 : .024, .258, Y + .052, s * .095); } a(BOX, hair, .03, real ? .018 : .025, .1, .25, Y + .125, s * .1).rotation.x = s * -.15; }
+      if (me.face === 'Shades') { for (const s of [1, -1]) { a(ORB, black, .035, .06, .085, .255, Y + .05, s * .098); a(BOX, black, .27, .02, .015, .13, Y + .07, s * .235); } a(BOX, black, .025, .02, .07, .28, Y + .07, 0); }
+      if (me.face === 'Round glasses') for (const s of [1, -1]) { a(TYRE, brass, .17, .17, .17, .275, Y + .05, s * .098).rotation.y = Math.PI / 2; a(BOX, brass, .27, .012, .012, .13, Y + .07, s * .235); }
+      if (me.face === 'Eyepatch') { a(ORB, black, .03, .065, .07, .25, Y + .05, .1); a(RIM, black, .262, .06, .25, 0, Y + .11, 0).rotation.x = -.15; }
+      if (me.beard === 'Moustache' || me.beard === 'Full beard') for (const s of [1, -1]) a(ORB, hair, .05, .035, .085, .262, Y - .095, s * .06).rotation.x = s * .3;
+      if (me.beard === 'Short beard' || me.beard === 'Full beard') { const f = me.beard === 'Full beard'; a(ORB, hair, .2, f ? .24 : .14, .225, f ? .1 : .085, Y - (f ? .26 : .2), 0); }
+      if (me.beard !== 'Full beard' && me.beard !== 'Moustache') a(BOX, lip, .02, .018, .09, real ? .252 : .245, Y - .135, 0);
+      if (me.style !== 'Bald') { a(ORB, hair, .27, .29, .272, -.045, Y + .05, 0); if (me.hat === 'No hat') a(DOME, hair, .285, .25, .28, -.005, Y + .13, 0); if (me.style === 'Long') a(ORB, hair, .17, .42, .26, -.15, Y - .18, 0); if (me.style === 'Ponytail') { a(ORB, hair, .09, .09, .09, -.32, Y + .08, 0); a(ORB, hair, .08, .26, .09, -.4, Y - .13, 0).rotation.z = -.25; } }
+      const H = Y + .13;
+      if (me.hat === "Sou'wester") { a(DOME, hc, .31, .29, .305, 0, H, 0); a(BRIM, hc, 1.12, 1, 1.02, -.07, H, 0).rotation.z = .16; }
+      if (me.hat === 'Bucket hat') { a(CYL, hc, .285, .24, .28, 0, H + .12, 0); a(RIM, dark, .285, .1, .28, 0, H + .02, 0); a(BRIM, hc, .9, 1.4, .9, 0, H - .03, 0); }
+      if (me.hat === 'Beanie') { a(DOME, hc, .305, .32, .3, 0, H + .02, 0); a(RIM, hc, .285, .55, .28, 0, H + .03, 0); }
+      if (me.hat === 'Cap' || me.hat === 'Backwards cap') { const w = me.hat === 'Cap' ? 1 : -1; a(DOME, hc, .3, .27, .295, 0, H, 0); a(PEAK, hc, .24, .03, .26, w * .2, H + .015, 0).rotation.set(0, w > 0 ? 0 : Math.PI, w * -.12); a(ORB, hc, .03, .02, .03, 0, H + .27, 0); }
+      if (me.hat === 'Captain') { a(CYL, dark, .3, .13, .295, 0, H + .07, 0); a(ORB, plain, .39, .1, .37, -.01, H + .2, 0); a(PEAK, dark, .2, .025, .24, .22, H + .02, 0).rotation.set(0, 0, -.25); a(ORB, brass, .025, .06, .06, .31, H + .1, 0); a(RIM, hc, .302, .12, .297, 0, H + .1, 0); }
+    }
+    // The rod: eight sections, each hinged on the last, so it can bend. Cork grip, reel with a turning handle.
+    rodG.rotation.z = .75; const cane = sm(0x23262b, { shininess: 90, specular: 0x777777, bumpMap: null }), wrap = sm(0xb3261e, { bumpMap: null }), cork = sm(0xc79a62), rods = []; let at = rodG;
+    const bit = (geo, m, sx, sy, sz, x, y, z, parent) => put(geo, m, sx, sy, sz, x, y, z, parent);
+    bit(CYL, cork, .052, .75, .052, .05, 0, 0, rodG).rotation.z = Math.PI / 2; bit(CYL, dark, .06, .07, .06, -.34, 0, 0, rodG).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 8; i++) { const o = new T.Group(); o.position.x = i ? .75 : 0; at.add(o); at = o; rods.push(o); const w = .036 - i * .0032; bit(CYL, cane, w, .76, w, .375, 0, 0, o).rotation.z = Math.PI / 2; bit(CYL, wrap, w * 1.35, .05, w * 1.35, .72, 0, 0, o).rotation.z = Math.PI / 2; if (i) bit(TYRE, steelM, .1, .1, .1, .7, -.055, 0, o).rotation.y = Math.PI / 2; }
+    const end = new T.Object3D(); end.position.x = .75; at.add(end);
+    bit(CYL, steelM, .1, .13, .1, .24, -.13, 0, rodG).rotation.x = Math.PI / 2; bit(CYL, wrap, .105, .03, .105, .24, -.13, .06, rodG).rotation.x = Math.PI / 2; const crank = new T.Group(); crank.position.set(.24, -.13, .1); rodG.add(crank); bit(BOX, steelM, .2, .03, .02, .06, 0, 0, crank); bit(ROUND, dark, .035, .035, .05, .15, 0, .03, crank);
+    g.userData.rig = { upper, hd, armR, rods, end, crank, lean: 0, bend: .05, yaw: 0, nod: 0, turn: 0, wave: 0, party: 0, sad: 0, pop: 0, seen: reveal, ...(kept ? { lean: kept.lean, bend: kept.bend, yaw: kept.yaw, seen: kept.seen, pop: 1 } : {}) };
+  };
+  const steelM = mat(0x9aa3a8, { flatShading: false, shininess: 90, specular: 0x777777 }); steelM.dispose = () => {}; // shared by every rod
+  // The angler comes to life: turns to the cast, whips the rod, cranks the reel, leans into a fight, and jumps for joy over a catch.
+  const act = (t, dt, bx) => {
+    const g = boat.userData.man, R = g?.userData.rig; if (!R) return;
+    const on = hooked[0], surge = fight?.surge > 0, out = state !== 'idle', to = (k, v, sp) => { R[k] += (v - R[k]) * (1 - Math.exp(-dt * sp)); };
+    if (R.seen !== reveal) { R.seen = reveal; if (reveal.length) R.party = 2.6; } if (!out && away && !reveal.length) R.sad = 1; else R.sad = 0;
+    R.party = Math.max(0, R.party - dt); R.pop = Math.max(0, R.pop - dt * 3);
+    const u = thr > 0 ? 1 - thr / .6 : -1, reeling = out && held && thr <= 0, joy = R.party > 0;
+    to('lean', u >= 0 ? (u < .3 ? .6 : -.42) : splash > 0 ? -.12 : fight ? (surge ? -.12 + Math.sin(t * 24) * .05 : .36 + Math.sin(t * 5) * .05) : on ? .2 : cue ? -.14 : reeling ? .1 : R.sad ? -.24 : joy ? .1 : Math.sin(t * 1.1) * .02, u >= 0 ? 20 : 7);
+    to('bend', u >= 0 ? (u < .3 ? -.5 : .7) : fight ? .65 + Math.min(1, ten) * .55 + (surge ? .3 + Math.sin(t * 27) * .08 : 0) : on ? .55 : cue ? .16 + (cue === 2 ? Math.sin(t * 30) * .08 : 0) : reeling ? .22 : .06 + Math.sin(t * 1.7) * .02, u >= 0 ? 24 : 9);
+    const a = !out && !dressing ? aimSpot() : null, dx = (a ? a.x * S : hx * S) - bx, dz = (a ? a.z : hz) - boatZ, want = dressing ? -.5 : out || a ? Math.atan2(-dz, dx) - boat.rotation.y : 0;
+    to('yaw', clamp(Math.atan2(Math.sin(want), Math.cos(want)), -1.15, 1.15), out ? 6 : 3);
+    R.turn += dt * (reeling ? (on ? 11 : 16) : 0); to('wave', joy ? 1 : 0, 9);
+    g.rotation.set(-boat.rotation.x * .6, R.yaw, -boat.rotation.z * .6); g.position.y = .87 + (joy ? Math.abs(Math.sin(t * 7.5)) * .26 : 0); const pop = 1 + Math.sin(R.pop * Math.PI) * .07; g.scale.x = g.scale.z = pop;
+    R.upper.rotation.z = R.lean; R.upper.rotation.y = Math.sin(t * .6) * .03; R.upper.scale.y = 1 + Math.sin(t * 1.8) * .009;
+    R.hd.rotation.set(0, joy ? Math.sin(t * 7.5) * .2 : out ? 0 : Math.sin(t * .43) * .22, -R.lean * .55 - (R.sad ? .35 : out && !joy ? .1 : 0) + Math.sin(t * 1.1) * .02);
+    R.armR.rotation.z = R.wave * (1.3 + Math.sin(t * 15) * .35) + (reeling ? Math.sin(R.turn) * .07 : 0); R.armR.rotation.x = R.wave * .45; R.armR.position.y = SHOULDER - HIP + R.wave * .12; R.armR.rotation.y = reeling ? Math.cos(R.turn) * .05 : 0;
+    R.crank.rotation.z = -R.turn; R.rods.forEach((o, i) => { o.rotation.z = -R.bend * (.03 + i * .055); });
   };
 
   const line = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(39), 3)), new T.LineBasicMaterial({ color: 0xdfe3e8 }));
@@ -1002,6 +1087,18 @@ function make3d() {
   // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
   let sharp = 1, seen = 0, slow = 0, stamp = 0;
   const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
+  const cam2 = new T.PerspectiveCamera(40, 1.4, .5, 1400);
+  // Above the water it is dusk; below it the sea darkens with depth until only the hook's lamp and the eyes show.
+  const ambience = (eyeCam, cast) => {
+    const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < heave(cx, cz), d = Math.max(0, -cy);
+    if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
+    scene.fog.color.copy(bg); scene.fog.near = under ? 25 : 300; scene.fog.far = under ? 175 - d * .22 : 1400;
+    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set(25, scene.fog.far); U.uRay.value = under ? .95 * Math.exp(-d / 38) : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
+    dome.position.copy(eyeCam.position); U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
+    amb.intensity = under ? Math.max(.1, .5 - d / 300) : .12; sun.intensity = under ? Math.max(0, .75 - d / 100) : 1.15; hemi.intensity = under ? Math.max(0, .35 - d / 200) : .75;
+    lamp.intensity = cast ? (cue === 2 ? 3.2 : clamp(.9 + depth / 50, .9, 2.2)) : 0; lamp.color.setHex(cue === 2 ? 0xff3b2b : 0xffd9a0); // the lure glows red while a tap will hook the fish
+    return under;
+  };
   const frame = () => {
     pace();
     const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
@@ -1042,9 +1139,9 @@ function make3d() {
     });
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
     const n = reveal.length, gap = Math.min(16, 70 / (n || 1));
-    reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) / (f.rows[0].length * f.s * S)));
+    reveal.forEach((f, i) => show(f, cam.position.x + (i - (n - 1) / 2) * gap, 23 + Math.sin(t * 1.5 + i) * .4, cam.position.z - 55, t * .9 + i, Math.min(gap * .8, 13) * clamp(f.s / 4.2, .6, 1.25) / (f.rows[0].length * f.s * S)));
     made = made.filter(f => f.g.userData.on === tick || (scrap(f), false));
-    boat.updateMatrixWorld(); tip.copy(boat.userData.tip).applyMatrix4(boat.matrixWorld);
+    act(t, dt, bx); boat.updateMatrixWorld(); boat.userData.man.userData.rig.end.getWorldPosition(tip);
     let px = hxm, py = hy, pz = hz;
     if (thr > 0) { const u = 1 - thr / .6; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * 7; }
     { const k = 1 - splash / .7, sy = heave(hxm, hz); if (wasThr[0] > 0 && thr <= 0) for (let i = 0; i < 70; i++) { const q = i * 2.4, r = .6 + Math.random() * 3; fling(hxm, sy + .2, hz, Math.cos(q) * r, 3 + Math.random() * 6, Math.sin(q) * r, .7 + Math.random() * .6); } wasThr[0] = thr; rip.visible = splash > 0; rip.position.set(hxm, sy + .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; }
@@ -1075,15 +1172,17 @@ function make3d() {
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
-    // Above the water it is dusk; below it the sea darkens with depth until only the hook's lamp and the eyes show.
-    const under = cy < heave(cx, cam.position.z), d = Math.max(0, -cy);
-    if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
-    scene.fog.color.copy(bg); scene.fog.near = under ? 25 : 300; scene.fog.far = under ? 175 - d * .22 : 1400;
-    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set(25, scene.fog.far); U.uRay.value = under ? .95 * Math.exp(-d / 38) : 0; rays.visible = under && d < 130; U.uAsp.value = cam.aspect;
-    dome.position.copy(cam.position); U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under; if (!under) sprayStep(dt, cx, boatZ);
-    amb.intensity = under ? Math.max(.1, .5 - d / 300) : .12; sun.intensity = under ? Math.max(0, .75 - d / 100) : 1.15; hemi.intensity = under ? Math.max(0, .35 - d / 200) : .75;
-    lamp.intensity = cast ? (cue === 2 ? 3.2 : clamp(.9 + depth / 50, .9, 2.2)) : 0; lamp.color.setHex(cue === 2 ? 0xff3b2b : 0xffd9a0); // the lure glows red while a tap will hook the fish
-    ren.render(scene, cam); labels();
+    const under = ambience(cam, cast); if (!under) sprayStep(dt, cx, boatZ);
+    ren.render(scene, cam);
+    // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
+    const inset = under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
+    if (inset) {
+      const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = Math.round(w * .27), ih = Math.round(hh * .36), m = ud.man.position, sw = Math.sin(t * .3) * .5;
+      cam2.aspect = iw / ih; cam2.updateProjectionMatrix(); cam2.position.set(m.x + 4.2 + sw, m.y + 2.7, 5.4 - sw).applyMatrix4(boat.matrixWorld); cam2.position.y = Math.max(cam2.position.y, heave(cam2.position.x, cam2.position.z) + 1.2); cam2.lookAt(camT.set(m.x + .9, m.y + 1.95, 0).applyMatrix4(boat.matrixWorld));
+      const hid = [ring.visible, rip.visible, goal.visible, closing.visible]; ring.visible = rip.visible = goal.visible = closing.visible = false;
+      ambience(cam2, false); ren.setScissorTest(true); ren.setViewport(w * .015, hh * .975 - ih, iw, ih); ren.setScissor(w * .015, hh * .975 - ih, iw, ih); ren.render(scene, cam2); ren.setScissorTest(false); ren.setViewport(0, 0, w, hh); [ring.visible, rip.visible, goal.visible, closing.visible] = hid;
+    }
+    labels();
   };
   return {
     frame, climate, dressUp, restyle,
