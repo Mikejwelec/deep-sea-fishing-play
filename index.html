@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep sea fishing 3D</title>
-<meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat over big rolling waves at sunset, cast a line, tap when the ring closes to hook a fish and fight it up. Three seas (North sea, Arctic, Tropics) with orcas, sharks and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
+<meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat over big rolling waves at sunset, cast a line, wait for a fish to take the bait and reel it up while it fights. Three seas (North sea, Arctic, Tropics) with orcas, sharks and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -235,7 +235,7 @@ main{width:100%}
 <div class="row" id="fg-seas" role="group" aria-label="Sea"><button data-sea="north">North sea</button><button data-sea="arctic">Arctic</button><button data-sea="tropic">Tropics</button></div>
 <div class="row"><button id="fg-m-free">Free fishing</button><button id="fg-m-col">Collection</button></div>
 <button id="fg-m-dress">Your angler</button>
-<p><kbd>Tap</kbd> the sea to cast &nbsp; <kbd>Tap</kbd> when the ring turns red &nbsp; <kbd>Hold</kbd> to reel &nbsp; <kbd>Arrows</kbd> sail</p>
+<p><kbd>Tap</kbd> the sea to cast &nbsp; <kbd>Hold</kbd> to reel when a fish is on &nbsp; <kbd>Arrows</kbd> sail</p>
 </div></div>
 </div>
 <section id="fg-me" aria-label="Your angler" hidden></section>
@@ -258,7 +258,7 @@ main{width:100%}
 </div>
 </div>
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail out, then click the sea to cast.</div>
-<p class="help"><b>Cast.</b> Tap the sea, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Strike.</b> A ring closes on the lure. Tap when it turns red. Too early and the fish backs off and comes round again; a tap right at the centre is a perfect strike. <b>Reel.</b> Hold to reel and keep the needle in the green. Let go when the fish surges, or the line snaps; leave it slack too long and it slips the hook. Heavier fish fight longer. <b>Go deeper.</b> Sell fish, buy longer line, better scent and a faster boat, and sail further out for deeper water. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. The daily fish-off gives everyone the same sea, the same gear and five casts.</p>
+<p class="help"><b>Cast.</b> Tap the sea, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Bite.</b> The fish goes for the bait and hooks itself. There is nothing to time. <b>Reel.</b> When the line goes tight, hold to reel and keep the needle in the green. Let go when the fish surges, or the line snaps; leave it slack too long and it slips the hook. Heavier fish fight longer. <b>Go deeper.</b> Sell fish, buy longer line, better scent and a faster boat, and sail further out for deeper water. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. The daily fish-off gives everyone the same sea, the same gear and five casts.</p>
 <section id="fg-bait" aria-label="Bait shop"><h2>Bait shop <small id="fg-bait-s"></small></h2><div class="baits"></div></section>
 </div>
 </div>
@@ -645,11 +645,10 @@ function step(dt) {
     if (chaser) {
       const f = chaser, w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (hx - f.x - w / 2) / M, dy = depth - (f.y + h / 2) / M, dz = hz - fz(f), close = best < 5, hunter = TASTE[f.sp]?.move === 'reel';
       // At the lure the fish noses it: in, back off, in again. A tap while it is right in hooks it; an early tap makes it back off warier, and the third early tap loses it. Left alone it strikes after six seconds. Steady reeling in its face makes it bolt, unless it is one that hunts moving lures: that kind chases the lure and hits it within a second.
-      if (close) { f.nose = (f.nose || 0) + dt; f.rush = Math.max(0, (f.rush || 0) - dt); /* reeling no longer scares a fish off: it just follows the lure */ if (hunter && held && heldT > .15 && (f.chase = (f.chase || 0) + dt) > .5 && !f.strike) { f.strike = true; msg('It chased the lure down and hit it.'); } if (!f.told) { f.told = 1; msg('A fish is at the lure. Tap when the ring turns red.'); } }
+      if (close) { f.nose = (f.nose || 0) + dt; f.rush = Math.max(0, (f.rush || 0) - dt); /* reeling no longer scares a fish off: it just follows the lure */ if (hunter && held && heldT > .15 && (f.chase = (f.chase || 0) + dt) > .5 && !f.strike) { f.strike = true; msg('It chased the lure down and hit it.'); } if (!f.told) { f.told = 1; msg('Here comes one.'); } }
       const win = close && !f.strike && Math.sin(f.nose * 2.2) < -.4 - .15 * (f.wary || 0);
-      if (win && tap || f.nose > 6) { f.perf = tap && Math.sin(f.nose * 2.2) < -.9; f.strike = true; } // a tap with the ring right at the centre is a perfect strike
-      else if (close && tap && !f.strike) { f.nose = 0; msg('Too early. It backed off and is coming round again.'); } // an early tap costs time, nothing else
-      if (close && !f.strike) { cue = win ? 2 : 1; cueS = Math.sin(f.nose * 2.2); cueT = -.4 - .15 * (f.wary || 0); }
+      if (close && f.nose > .35) f.strike = true; // no strike step: after one short look the fish goes for the bait and hooks itself
+      
       if (!f.strike && f.rush > 1) { cue = 0; f.flee = .9; f.nose = f.rush = 0; shy = 2.5; msg(f.wary > 2 ? 'Too many early taps. It has gone.' : 'Too fast. It bolted. That one likes the lure left still.'); f.wary = 0; }
       else {
         const stand = f.strike ? 0 : 2.6 + Math.sin((f.nose || 0) * 2.2) * 1.2, k = Math.min(1, (f.strike ? Math.max(10, 6 - vy) : clamp((best - stand) * (hunter && held ? 10 : 2.5), -3, held ? hunter ? Math.max(7, 4 - vy) : 7 : 4)) * dt / (best || 1));
@@ -715,7 +714,7 @@ function step(dt) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
     if (i >= 0) {
       const f = fish.splice(i, 1)[0]; hooked.push(f); pop = .3; shy = 2.5; sunk = true; fx('hit');
-      if (fightOn) { const k = fightOf(f.kg); fight = { ...k, f, t: .5, p: f.perf ? .3 : 0, d0: depth, surge: 0, next: k.rest, slack: 0 }; state = 'fight'; vy = 0; msg((f.perf ? 'Perfect strike! ' : 'Fish on! ') + (k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' Hold to reel, let go when it surges.'); }
+      if (fightOn) { const k = fightOf(f.kg); fight = { ...k, f, t: .5, p: 0, d0: depth, surge: 0, next: k.rest, slack: 0 }; state = 'fight'; vy = 0; msg('Fish on! ' + (k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' Hold to reel, let go when it surges.'); }
       else if (lureMode) auto = true; // with fights switched off it comes straight up
       else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
     }
@@ -1685,7 +1684,7 @@ const action = () => {
   if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; auto = false; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null; snub = false; still = 0; bolted = []; for (const f of fish) f.nose = f.rush = f.wary = f.flee = f.told = f.chase = 0, f.strike = f.seen = false; // every cast starts with calm fish
     ten = 0;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
-    msg(lureMode ? 'The lure is sinking. Tap to stop it at the depth you want, then wait for a bite.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
+    msg(lureMode ? 'The lure is sinking. Tap to stop it at the depth you want. When a fish takes it, hold to reel.' : manual ? 'Click or press space to swap between sinking and reeling up.' : 'Dodge the fish on the way down. The first one you touch starts the reel up.'); kick(); cv.focus(); }
   else if (state === 'down' && !lureMode) state = 'up';
   else if (manual && state === 'up') state = 'down';
   hud();
