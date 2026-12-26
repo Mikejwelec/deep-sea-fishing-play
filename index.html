@@ -1491,7 +1491,7 @@ function hud() {
   $('fg-fn').textContent = on ? (fight ? surge ? 'Running · ' : '' : 'Beaten · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg' : 'Line tension';
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
   const st = cv.parentNode, idle = state === 'idle';
-  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : 'Tap the sea to cast') : thr > 0 ? '' : fight ? (surge ? held ? 'Let go!' : 'Let it run' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue ? 'Here it comes…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : 'Tap the sea to cast') : thr > 0 ? '' : fight ? (surge ? held ? 'Let go!' : 'Let it run' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
   $('fg-tip').className = surge ? held ? 'hot' : 'warn' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
@@ -1567,11 +1567,11 @@ function step(dt) {
     if (chaser) best = Math.hypot((hx - chaser.x - chaser.rows[0].length * chaser.s / 2) / M, depth - (chaser.y + chaser.rows.length * chaser.s / 2) / M, hz - fz(chaser));
     if (chaser) {
       const f = chaser, w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (hx - f.x - w / 2) / M, dy = depth - (f.y + h / 2) / M, dz = hz - fz(f), hunter = TASTE[f.sp]?.move === 'reel';
-      // Nothing to time: a fish that fancies the bait swims over, takes a short look and goes for it. One that hunts moving lures does not wait if you are reeling. cue: 1 it is coming, 2 it is going for the bait.
+      // Nothing to time: a fish that fancies the bait swims over, stops with its nose to it, looks it over for a second or two and goes for it. One that hunts moving lures does not wait if you are reeling. cue: 1 it is coming, 2 it is going for the bait.
       if (best < 12 && !f.told) { f.told = 1; msg('Here comes one.'); }
-      if (best < 9 && ((f.nose = (f.nose || 0) + dt) > .3 || hunter && held)) f.strike = true;
+      if (best < 9 && ((f.nose = (f.nose || 0) + dt) > 1 + f.seed % 12 / 10 || hunter && held)) f.strike = true;
       cue = f.strike ? 2 : best < 12 ? 1 : 0;
-      const k = Math.min(1, (f.strike ? Math.max(20, 8 - vy) : hunter && held ? Math.max(9, 4 - vy) : 6) * dt / (best || 1));
+      const k = Math.min(1, (f.strike ? Math.max(20, 8 - vy) : hunter && held ? Math.max(9, 4 - vy) : clamp((best - 6.5 - Math.sin((f.nose || 0) * 4)) * 2.5, -3, 6)) * dt / (best || 1));
       f.x += dx * k * M; f.y += dy * k * M; f.dz = (f.dz || 0) + dz * k; if (Math.abs(dx) > .5) f.vx = Math.abs(f.vx) * Math.sign(dx);
     }
   }
@@ -1581,11 +1581,11 @@ function step(dt) {
     f.circ = false;
     if (lureMode && state !== 'idle') {
       const w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (f.x + w / 2 - hx) / M, dy = (f.y + h / 2) / M - depth, dz = fz(f) - hz, d = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1;
-      // Curious fish close in to a ring round the lure and swim round it; which way and how wide comes from the fish itself.
+      // Curious fish close in to a ring round the lure and drift round it, facing it; which way and how wide comes from the fish itself.
       // The ring sits just outside where a still lure is noticed, so fish gather while you wait and one strikes when you reel.
       const ring = NOTICE[0] + gear().lure * 2 + 2 + (f.seed % 4);
       if (d < ring + 4 && (keen(f) >= 1 || f.flee > 0)) { // fish that do not care for this lure swim on
-        const dir = f.seed % 2 ? 1 : -1, pull = (f.flee > 0 ? (f.flee -= dt, 9) : clamp((ring - flat) * .5, -1.5, 1.5)) * dt, sw = 2.6 * dt * dir;
+        const dir = f.seed % 2 ? 1 : -1, pull = (f.flee > 0 ? (f.flee -= dt, 9) : clamp((ring - flat) * .5, -1.5, 1.5)) * dt, sw = 1.1 * dt * dir;
         const mx = dx / flat * pull - dz / flat * sw, mz = dz / flat * pull + dx / flat * sw;
         f.x += mx * M; f.dz = (f.dz || 0) + mz; f.y = Math.max(2 * M, f.y - dy * .5 * dt * M); if (Math.abs(mx) > .001) f.vx = Math.abs(f.vx) * Math.sign(mx);
         f.circ = true; continue;
@@ -2554,7 +2554,8 @@ function make3d() {
   // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
   let sharp = 1, seen = 0, slow = 0, stamp = 0;
   const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
-  const cam2 = new T.PerspectiveCamera(40, 1.4, .5, 1400), HK = .55; // HK: the size of the hook once it is in a fish's mouth
+  const cam2 = new T.PerspectiveCamera(40, 1.4, .5, 1400), HK = () => { const b = BAITS[bait()]; return b.min >= 15 ? .66 : b.min ? .58 : b.max > 14 ? .52 : .46; }; // the size of the hook and bait, in proportion to the fish they catch: big bait, big hook
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffe2ae, transparent: true, opacity: .3, depthWrite: false, fog: false, blending: T.AdditiveBlending })); halo.scale.setScalar(7); scene.add(halo); // a faint glow, so a small hook is easy to find
   // Below the water the sea darkens with depth, soonest in the murky north and last in the tropics, until only the hook's lamp and the eyes show.
   const ambience = (eyeCam, cast) => {
     const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < heave(cx, cz), d = Math.max(0, -cy);
@@ -2581,29 +2582,31 @@ function make3d() {
     const top = cast && view === 'top';
     U.uOp.value += ((top ? .3 : 1) - U.uOp.value) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 46 : 40) + (hooked[0] ? Math.min(14, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 6, -5), hz + Math.cos(a) * D); { const w = fight?.surge > 0 ? 51 : 45; was3.fov += (w - was3.fov) * e; } camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 64 : 56) + (hooked[0] ? Math.min(14, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 8, -5), hz + Math.cos(a) * D); { const w = fight?.surge > 0 ? 51 : 45; was3.fov += (w - was3.fov) * e; } camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 11.5), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 46));
     if (!fol) was3.fov += (45 - was3.fov) * e; if (Math.abs(cam.fov - was3.fov) > .02) { cam.fov = was3.fov; cam.updateProjectionMatrix(); } // the view opens a little while a fish runs
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
-    cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); if (fol && !top) cam.lookAt(eye.x, eye.y - 7, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
+    cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); if (fol && !top) cam.lookAt(eye.x, eye.y - 9, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
     if (dressing) { const m = ud.man.position; camT.set(m.x + 2.9 + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + 1.72, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     if (dressing !== camQ[3]) { camQ[3] = dressing; camQ[1] = first ? 1 : 0; } // turn smoothly between the two views
     if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * .9); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
     camQ[0].copy(cam.quaternion); camQ[2].copy(cam.position);
     for (const f of fish) if (Math.abs(f.x - boatX) < 900) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; const fX = (f.x + w / 2) * S, fY = -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * .2; { // The fish at the lure is drawn with its nose to it, not its middle, so the hook stays in sight.
-      const Z = fz(f), away2 = Math.hypot(fX - hxm, fY - hy, Z - hz), dir = f.vx > 0 ? 1 : -1; f.nigh = (f.nigh || 0) + ((cast && f.seen && away2 < 8 ? 1 : 0) - (f.nigh || 0)) * (1 - Math.exp(-dt * 4)); f.face = (f.face ?? dir) + (dir - (f.face ?? dir)) * (1 - Math.exp(-dt * 8));
+      const Z = fz(f), away2 = Math.hypot(fX - hxm, fY - hy, Z - hz), dir = f.vx > 0 ? 1 : -1; f.nigh = (f.nigh || 0) + ((cast && f.seen && away2 < 9 ? 1 : 0) - (f.nigh || 0)) * (1 - Math.exp(-dt * 4)); f.face = (f.face ?? dir) + (dir - (f.face ?? dir)) * (1 - Math.exp(-dt * 8));
       const k = f.nigh, C = cam.position; let y = fY > -9 ? Math.min(fY, heave(fX, Z) - h * S * .5 - 1) : fY;
       { // A fish passing between the camera and the lure goes over or under the line of sight, so the lure is never hidden.
         const u = (C.z - Z) / (C.z - hz || 1), side = Math.abs(fX - (C.x + (hxm - C.x) * u)), over = y - (C.y + (hy - C.y) * u), room = w * S * .55 + 3.5, inWay = fol && !f.seen && u > 0 && u < 1.15 && side < room;
         if (!inWay || !f.pass) f.pass = over >= 0 && hy < -14 ? 1 : -1;
         const need = inWay ? f.pass * Math.sqrt(room * room - side * side) * .8 : 0; f.dodge = (f.dodge || 0) + ((inWay && f.pass * (need - over) > 0 ? need - over : 0) - (f.dodge || 0)) * (1 - Math.exp(-dt * 3)); y = Math.max(y + f.dodge, -bedM(fX) + back(Z) + 1); if (f.dodge > 0) y = Math.min(y, -h * S * .5 - 3); }
-      show(f, fX + (hxm - f.face * (w * S * .5 + away2 * .55) - fX) * k, y + (hy - .3 - y) * k, Z + (hz - Z) * k, (f.face + 1) / 2 * Math.PI + Math.sin(t * 5 + f.ph) * .18 * (1 - k * .6), 1); } if (cast && f.g.position.distanceTo(cam.position) < w * S * .6 + 4) f.g.visible = false; { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; const gl = f.g.userData.gl ?? .29; u.skin.emissive.setRGB(gl * u.lit, gl * u.lit, gl * .8 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
+      // Fish that have noticed the bait turn to look straight at it, nose up or down to it as well.
+      f.look = (f.look || 0) + ((cast && (f.seen || f.circ) && !(f.flee > 0) ? 1 : 0) - (f.look || 0)) * (1 - Math.exp(-dt * 3)); const swim = (f.face + 1) / 2 * Math.PI, turnTo = Math.atan2(hz - Z, fX - hxm) - swim, yaw = swim + Math.atan2(Math.sin(turnTo), Math.cos(turnTo)) * f.look, back2 = w * S * .5 + away2 * .5;
+      show(f, fX + (hxm + Math.cos(yaw) * back2 - fX) * k, y + (hy - 1.2 - y) * k, Z + (hz - Math.sin(yaw) * back2 - Z) * k, yaw + Math.sin(t * 5 + f.ph) * .18 * (1 - k * .6), 1, clamp((y - hy) / (Math.hypot(fX - hxm, Z - hz) + 4), -.5, .5) * f.look * (1 - k)); } if (cast && f.g.position.distanceTo(cam.position) < w * S * .6 + 4) f.g.visible = false; { const near = lureMode ? f.seen || f.circ : view === 'top' || Math.abs(fz(f) - hz) < REACH, u = f.g.userData; u.lit = (u.lit || 0) + ((cast && near ? 1 : 0) - (u.lit || 0)) * e; const dm = cast ? .7 + .3 * u.lit : 1; const gl = f.g.userData.gl ?? .29; u.skin.emissive.setRGB(gl * u.lit, gl * u.lit, gl * .8 * u.lit); u.skin.color.setScalar(dm); u.fin.color.copy(u.fc).multiplyScalar(dm); } }
     // A hooked fish has the hook in its mouth. While it runs it points the way it is going and beats hard; otherwise it is dragged nose first along the line, shaking its head, and once beaten it just hangs from it.
     hooked.forEach((f, i) => {
       const p = f.pose ??= { k: 0, roll: 0, yaw: f.g ? f.g.rotation.y : 0, from: f.g ? f.g.position.clone() : null }, on = fight?.f === f, hard = on && fight.surge > 0, ease = 1 - Math.exp(-dt * (hard ? 9 : 6)), d = lp1.set(tip.x - hxm, tip.y - hy, tip.z - hz).normalize();
       const yaw = hard ? Math.atan2(Math.sin(fight.a), -Math.cos(fight.a)) + Math.sin(t * 17) * .22 : Math.atan2(d.z, -d.x) + (on ? Math.sin(t * 7) * .3 : Math.sin(t * 2) * .06), roll = hard ? .3 + Math.sin(t * 13) * .12 : -Math.asin(clamp(d.y, -1, 1)) * (on ? .55 : .95) + (on ? Math.sin(t * 5) * .14 : 0);
       p.k = Math.min(1, p.k + dt * 4); p.roll += (roll - p.roll) * ease; p.yaw += Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) * ease;
-      camT.set(f.rows[0].length * f.s * S * .47, f.kind === SEAHORSE ? -f.rows.length * f.s * S * .28 : 0, 0).applyEuler(turnE.set(0, p.yaw, p.roll)); camT.x += hxm - d.x * 3.7 * HK; camT.y += hy - d.y * 3.7 * HK - i * 1.8; camT.z += hz - d.z * 3.7 * HK; if (p.from) camT.lerpVectors(p.from, camT, p.k * p.k * (3 - 2 * p.k));
+      camT.set(f.rows[0].length * f.s * S * .47, f.kind === SEAHORSE ? -f.rows.length * f.s * S * .28 : 0, 0).applyEuler(turnE.set(0, p.yaw, p.roll)); camT.x += hxm - d.x * 3.7 * HK(); camT.y += hy - d.y * 3.7 * HK() - i * 1.8; camT.z += hz - d.z * 3.7 * HK(); if (p.from) camT.lerpVectors(p.from, camT, p.k * p.k * (3 - 2 * p.k));
       show(f, camT.x, camT.y, camT.z, p.yaw, 1, p.roll); (p.at ??= new T.Vector3()).copy(camT);
     });
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
@@ -2618,12 +2621,12 @@ function make3d() {
       const spot = (u, o) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return o.set(a * tip.x + b * mx + c * px, a * tip.y + b * my + c * py + Math.sin(Math.PI * u) * Math.sin(t * 90) * shiver, tip.z + (pz - tip.z) * u); };
       for (let i = 0; i <= 12; i++) { spot(i / 12, lp0); spot(i / 12 + .02, lp1).sub(lp0); lpc.copy(cam.position).sub(lp0); const w = lpc.length() * .0014; lp1.cross(lpc).normalize().multiplyScalar(w); lp.setXYZ(i * 2, lp0.x + lp1.x, lp0.y + lp1.y, lp0.z + lp1.z); lp.setXYZ(i * 2 + 1, lp0.x - lp1.x, lp0.y - lp1.y, lp0.z - lp1.z); }
       lp.needsUpdate = true; const h = fight ? clamp((ten - .55) / .4, 0, 1) * 2 : 0; line.material.color.copy(lineC[h > 1 ? 1 : 0]).lerp(lineC[h > 1 ? 2 : 1], h > 1 ? h - 1 : h); }
-    lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); { // With nothing on, the tackle hangs from the line, sways as it moves and turns slowly. With a fish on it lies along the line, smaller, with its bend in the mouth and the bait gone.
+    lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); { // With nothing on, the tackle hangs from the line, sways as it moves and turns slowly. With a fish on it lies along the line, with its bend in the mouth and the bait gone.
       const on = hooked.length > 0, B = lures.Spinner.userData.blade; tackle.visible = state !== 'idle'; tackle.position.set(px, py, pz); spin += dt * (held ? 22 : 5);
-      if (on) { camT.copy(tip).sub(tackle.position).normalize(); tackle.quaternion.setFromUnitVectors(v.set(0, 1, 0), camT); tackle.scale.setScalar(HK); }
-      else { if (dt) was3.sway += (clamp((px - was3.px) / dt * .05, -.6, .6) - was3.sway) * (1 - Math.exp(-dt * 5)); tackle.scale.setScalar(1); tackle.rotation.set(Math.sin(t * 1.7) * .08, Math.sin(t * .5) * .7, -was3.sway + Math.sin(t * 1.3) * .07); }
+      if (on) { camT.copy(tip).sub(tackle.position).normalize(); tackle.quaternion.setFromUnitVectors(v.set(0, 1, 0), camT); tackle.scale.setScalar(HK()); }
+      else { if (dt) was3.sway += (clamp((px - was3.px) / dt * .05, -.6, .6) - was3.sway) * (1 - Math.exp(-dt * 5)); tackle.scale.setScalar(HK()); tackle.rotation.set(Math.sin(t * 1.7) * .08, Math.sin(t * .5) * .7, -was3.sway + Math.sin(t * 1.3) * .07); }
       was3.px = px; B.rotation.y = -spin; for (const [o, x, z, k, i] of wag) { o.position.x = x + Math.sin(t * 6 + i * .9) * k; o.position.z = z + Math.cos(t * 5 + i * 1.3) * k; }
-      for (const n in lures) lures[n].visible = !on && n === bait(); }
+      for (const n in lures) lures[n].visible = !on && n === bait(); halo.visible = cast && !on; halo.position.set(px, py - 3 * HK(), pz); }
     lamp.position.set(px, py, pz + 5);
     { // Bubbles where the lure goes in, where a fish hits it, and behind a fish that is running or thrashing.
       const n = hooked.length, f = hooked[0]; if (wasThr[1] > 0 && splash <= 0) puff(hxm, hy - 1, hz, 46, 5); wasThr[1] = splash; if (n > was3.n) puff(hxm, hy, hz, 60, 7); was3.n = n;
