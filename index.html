@@ -1539,7 +1539,7 @@ const GREATS = {
     marks: (q, at) => { for (let i = 0; i < 16; i++) { const x = -31 + i * 2.6, y = 6.6 + Math.sin(i * .5) * 1.6; q.m(i % 3 ? '#2a8cff' : '#38f0ff', 1.5, 1.5, 1, x, y, at(x, y) + .3); } for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const x = -9 + i * 3 + j * .8, y = -3 - j * 2; q.m('#7a5cff', 1, 1.6, 1, x, y, at(x, y) + .3); } for (let i = 0; i < 9; i++) q.b('#38f0ff', 1.3, 1.3, 1.3, -26 + i * 2.4, 14.1, 0); } }),
 };
 const octo = f => /octopus|Kraken/i.test(f.sp || ''); // which of the squid family are octopuses, for the other styles
-let sharkLook = 'real';
+const SHARK_LOOK = { north: 'old', arctic: 'glow', tropic: 'real' }; // which of them swims in each sea
 const designOf = f => f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
 // The picture of a fish for the collection: the same model as in the sea, photographed from the side. The pictures are taken a few at a time, so the page opens at once.
 const darkroom = [];
@@ -2610,7 +2610,7 @@ function make3d() {
   const roam = [], here = { x: 0, z: 0, d: 0 };
   for (let i = 0; i < 3; i++) roam.push({ g: beast(21 - i * 3, 3 - i * .4, orcaSkin, swimFins(5.2 - i * 1.1, 4.2 - i * .5, FINM, true)), min: 520, ax: 100, lo: 5, hi: 60, back: 32 + i * 11, w: .07, ph: 3.4 - i * .3, wob: 1.6 });
   // The great sharks, each far longer than the boat, and the further out the bigger. The first comes up to look at the boat when nothing is cast, with its fin out of the water. room: how far it keeps off the sea bed.
-  for (const [sp, len, min, lo, hi, back, ph] of [['Great white', 38, 640, 5, 140, 22, 2], ['Great white', 52, 960, 90, 420, 28, 4.4], ['Megalodon', 84, 1330, 160, 2600, 44, 1]]) roam.push({ g: beast(len, len * .13, sharkSkin, swimFins(len * .17, len * .19, GREYM, false)), sp, len, min, ax: 70 + len, lo, hi, back, w: 5.4 / (45 + len), ph, wob: 2, room: 6 + len * .22, slow: Math.sqrt(20 / len) });
+  for (const [sp, len, min, lo, hi, back, ph] of [['Great white', 38, 640, 7, 140, 22, 2], ['Great white', 52, 960, 90, 420, 28, 4.4], ['Megalodon', 84, 1330, 160, 2600, 44, 1]]) roam.push({ g: beast(len, len * .13, sharkSkin, swimFins(len * .17, len * .19, GREYM, false)), sp, len, min, ax: 70 + len, lo, hi, back, w: 5.4 / (45 + len), ph, wob: 2, room: 6 + len * .22, slow: Math.sqrt(20 / len) });
   // The thing in the abyss: a long dark body in segments with a ridge of spines and two red eyes. It circles whatever is lowered into the deep end.
   const leviM = (() => { const [c, x] = sheet(128, 128); x.fillStyle = '#7c8288'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { const v = 50 + rs() * 120 | 0; x.fillStyle = `rgba(${v},${v + 6},${v + 10},.6)`; x.beginPath(); x.ellipse(rs() * 128, rs() * 128, 3 + rs() * 7, 2 + rs() * 4, 0, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(); } return wet(new T.MeshPhongMaterial({ map: new T.CanvasTexture(c), color: 0x59636b, emissive: 0x0b0f12, shininess: 25 })); })();
   const SEG = 26, levi = [...Array(SEG)].map((_, i) => { const k = 1 - i / SEG * .85, o = swap(put(HIDE, leviM, 4.4 * k, 3.8 * k, 3.6 * k, 0, 0, 0), CHUNK); if (i) swap(put(CONE, leviM, .22, .9, .12, 0, 1.25, 0, o), cubeOf(1)).rotation.z = -.3; return o; }), leviEyes = [1, -1].map(() => put(BALL, glow(0xff2a1a, { fog: false }), .55, .55, .55, 0, 0, 0));
@@ -2700,7 +2700,7 @@ function make3d() {
     }
   };
   // The blocky style. A design is turned into one mesh for the body and one for each hinged part, and kept, so a shoal of the same species shares them.
-  const BLOCKED = {}, GLOWS = new T.MeshBasicMaterial({ vertexColors: true }), CELL = 4, COLS = 32;
+  const BLOCKED = {}, GLOWS = new T.MeshBasicMaterial({ vertexColors: true }), BEACON = new T.MeshBasicMaterial({ vertexColors: true, fog: false }), /* the lights of a great shark, seen before the shark is */ CELL = 4, COLS = 32;
   const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || ''); if (BLOCKED[key]) return BLOCKED[key];
     const root = { at: [0, 0, 0], list: [] }, all = [root], paints = []; let into = root;
     const box = (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { into.list.push([c, w, h, d, x, y, z, rz, ry, rx]); if (typeof c === 'number' && !paints.includes(c)) paints.push(c); };
@@ -2735,7 +2735,7 @@ function make3d() {
     const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter; tex.anisotropy = 4;
     const skin = wet(new T.MeshPhongMaterial({ map: tex, shininess: 14, specular: 0x1c1c1c, ...(jelly ? { transparent: true, opacity: .84 } : {}) })), joints = [];
     body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; g.add(body); // a ray is tipped towards the viewer, so its wings show
-    B.parts.forEach((p, i) => { const o = i ? new T.Group() : body; if (i) { o.position.set(p.at[0] / 100, p.at[1] / 100, p.at[2] / 100); joints[p.up].add(o); } joints.push(o); if (p.lit) o.add(new T.Mesh(p.lit, skin)); if (p.glow) o.add(new T.Mesh(p.glow, GLOWS)); });
+    B.parts.forEach((p, i) => { const o = i ? new T.Group() : body; if (i) { o.position.set(p.at[0] / 100, p.at[1] / 100, p.at[2] / 100); joints[p.up].add(o); } joints.push(o); if (p.lit) o.add(new T.Mesh(p.lit, skin)); if (p.glow) o.add(new T.Mesh(p.glow, f.great ? BEACON : GLOWS)); });
     g.userData = { tex, skin, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: .04, move: t => { for (let i = 1; i < joints.length; i++) { const p = B.parts[i]; joints[i].rotation[p.axis] = Math.sin(t * p.speed + f.ph - p.delay) * p.swing; } } };
     return g;
   };
@@ -2811,7 +2811,7 @@ function make3d() {
   };
   const restyle = () => { made.forEach(scrap); made = []; buildLand(seaNow()); boatLv = -1; castOff(); };
   // The orcas and sharks that swim past, in the blocky style too. They are designs like the fish, but cannot be caught.
-  const castOff = () => { for (const [i, c] of roam.entries()) { const on = styleOf('fish') === 'Blocky', u = c.g.userData; if (c.len && u.block && u.look !== sharkLook) { c.g.remove(u.block); scrap({ g: u.block }); u.block = null; } u.look = sharkLook; if (on && !u.block) { const kind = SHARK, sp = c.sp || 'Orca', rows = SHAPES[kind].rows, seed = i * 4 + 1, len = c.len || 23 - i * 3; u.block = mkBlocky({ sp, great: c.len ? sharkLook : 0, kind, rows, s: len / rows[0].length / S, seed, hue: 205, finHue: 0, ph: i, fin: { fixed: true, at: () => [205, i < 3 ? 8 : 14, i < 3 ? 8 : 42] }, ...cut(seed) }); u.block.userData.skin.color.setScalar(.86); c.g.add(u.block); u.old = c.g.children.filter(o => o !== u.block); } for (const o of u.old || []) o.visible = !on; if (u.block) u.block.visible = on; } };
+  const castOff = () => { const look = SHARK_LOOK[seaNow()]; for (const [i, c] of roam.entries()) { const on = styleOf('fish') === 'Blocky', u = c.g.userData; if (c.len && u.block && u.look !== look) { c.g.remove(u.block); scrap({ g: u.block }); u.block = null; } u.look = look; if (on && !u.block) { const kind = SHARK, sp = c.sp || 'Orca', rows = SHAPES[kind].rows, seed = i * 4 + 1, len = c.len || 23 - i * 3; u.block = mkBlocky({ sp, great: c.len ? look : 0, kind, rows, s: len / rows[0].length / S, seed, hue: 205, finHue: 0, ph: i, fin: { fixed: true, at: () => [205, i < 3 ? 8 : 14, i < 3 ? 8 : 42] }, ...cut(seed) }); u.block.userData.skin.color.setScalar(.86); c.g.add(u.block); u.old = c.g.children.filter(o => o !== u.block); } for (const o of u.old || []) o.visible = !on; if (u.block) u.block.visible = on; } };
   castOff();
   let tick = 0, made = [], school = [], lastT = 0;
   const show = (f, x, y, z, yaw, sc, roll) => {
@@ -2974,6 +2974,7 @@ function make3d() {
       const n = hooked.length, f = hooked[0]; if (wasThr[1] > 0 && splash <= 0) puff(hxm, hy - 1, hz, 46, 5); wasThr[1] = splash; if (n > was3.n) puff(hxm, hy, hz, 60, 7); was3.n = n;
       if (cast && !n && state === 'down' && vy > 1 && Math.random() < dt * 14) puff(px, py, pz, 1, 1); if (fight && f?.pose?.at && Math.random() < dt * (fight.surge > 0 ? 55 : 10)) puff(f.pose.at.x, f.pose.at.y, f.pose.at.z, 1, 3); foamStep(dt); }
     { // The creatures. here trails the lure, so they turn towards a new cast instead of jumping to it.
+      if (roam[3].g.userData.look !== SHARK_LOOK[seaNow()]) castOff();
       const near = first ? 1 : 1 - Math.exp(-dt * .4), wrap = (a, b) => ((a % b) + b) % b;
       here.x += (hxm - here.x) * near; here.z += (Math.min(hz, boatZ) - here.z) * near; here.d += ((cast ? depth : 0) - here.d) * near;
       for (const c of roam) {
