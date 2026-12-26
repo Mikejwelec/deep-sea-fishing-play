@@ -1666,7 +1666,7 @@ function step(dt) {
   let kd = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
   let kz = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
   let chaser = null;
-  const nearby = fish.filter(f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160); // the sea is big: only the fish round the lure or the boat swim
+  const close = f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160, nearby = fish.filter(close); // the sea is big: only the fish round the lure or the boat can notice it. The rest still swim to and fro, or a spot that has been fished would never fill up again
   shy = Math.max(0, shy - dt);
   still = state === 'down' && !held && thr <= 0 && !hooked.length && !shy && (reeled || depth >= reach() - .3) ? still + dt : 0;
   for (const f of bolted) f.gone += dt; bolted = bolted.filter(f => f.gone < 2.2);
@@ -1689,10 +1689,10 @@ function step(dt) {
     }
   }
   if (cue !== cue0) hud();
-  for (const f of nearby) {
+  for (const f of fish) {
     f.seen = f === chaser; if (f.seen) continue;
     f.circ = false;
-    if (lureMode && state !== 'idle') {
+    if (lureMode && state !== 'idle' && close(f)) {
       const w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (f.x + w / 2 - hx) / M, dy = (f.y + h / 2) / M - depth, dz = fz(f) - hz, d = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1;
       // Curious fish close in to a ring round the lure and drift round it, facing it; which way and how wide comes from the fish itself.
       // The ring sits just outside where a still lure is noticed, so fish gather while you wait and one strikes when you reel.
@@ -2872,11 +2872,11 @@ function make3d() {
     const top = cast && view === 'top';
     U.uOp.value += ((top ? .3 : 1) - U.uOp.value) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 64 : 56) + (hooked[0] ? Math.min(14, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 8, -5), hz + Math.cos(a) * D); { const w = fight?.surge > 0 ? 51 : 45; was3.fov += (w - was3.fov) * e; } camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + 3); } // never under the sea bed
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 64 : 56) + (hooked[0] ? Math.min(14, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 8, -5), hz + Math.cos(a) * D); { const w = fight?.surge > 0 ? 51 : 45; was3.fov += (w - was3.fov) * e; } camP.y = Math.max(camP.y, -bedM(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3)); } // never under the sea bed, and in the deep high enough to see over the boulders
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 11.5), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 46));
     if (!fol) was3.fov += (45 - was3.fov) * e; if (Math.abs(cam.fov - was3.fov) > .02) { cam.fov = was3.fov; cam.updateProjectionMatrix(); } // the view opens a little while a fish runs
     // Beside a cliff the view stays on the seaward side of the lure. On a long drop it keeps pace, so the lure is never left behind.
-    if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 3); }
+    if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 18); }
     if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); if (fol && !top) cam.lookAt(eye.x, eye.y - 9, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
