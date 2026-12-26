@@ -3264,13 +3264,14 @@ const SND = (() => {
     if (s.cue === 2 && p.cue !== 2) fire('lunge');          // it goes for it
     if (s.surge && p.fight && !p.surge) fire('run');        // the fish turns and runs: let go
     if (s.hooked > p.hooked) fire('hook');
-    if (s.lost > p.lost) fire(Math.max(s.ten, p.ten) >= .97 ? 'snap' : 'slip');
+    // broke, once the game has it: 1 while the last strands are going, 2 when the line has parted. The snap waits for the last one.
+    if (s.lost > p.lost ? s.broke !== 1 : p.broke === 1 && s.broke === 2) fire(s.broke || Math.max(s.ten, p.ten) >= .97 ? 'snap' : 'slip');
     else if (p.fight && !s.fight && s.hooked) fire('beaten');
-    if (!cast && p.state !== 'idle') s.landed ? fire('land', s.rar, s.best > p.best, p.daily && !s.daily, s.fresh) : fire('blank');
+    if (!cast && p.state !== 'idle') s.landed ? fire('land', s.rar, s.best > p.best, p.daily && !s.daily, s.fresh) : p.broke || fire('blank');
     if (s.coins < p.coins) fire('buy'); else if (s.coins > p.coins && !cast && p.state === 'idle') fire('sell');
     // The reel clicks while it is wound, faster with a fish on and faster still as the line tightens.
-    if (cast && (s.held || s.auto) && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
-    const under = wet ? lim(s.depth / 6, 0, 1) : 0, tight = s.fight ? lim((s.ten - .64) / .36, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
+    if (cast && !s.broke && (s.held || s.auto) && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
+    const under = wet ? lim(s.depth / 6, 0, 1) : 0, tight = s.broke === 1 ? 1 : s.fight ? lim((s.ten - .64) / .36, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
     set(V.sea.gain, .2 - under * .1, .4); set(V.seaLP.frequency, 700 - under * 480, .4); set(V.wash.gain, .05 * (1 - under), .4);
     // The weather, once the game has some: rain on the water, a harder wind in a gale, and thunder now and then in a storm.
     const sky = s.sky, air = 1 - under * .85;
@@ -3280,8 +3281,8 @@ const SND = (() => {
     set(V.deep.gain, under * lim(.05 + s.depth / 600, 0, .16), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
     // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
-    if (tight > 0 && s.held) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
-    if (tight > .5 && s.held) { tFray -= dt; if (tFray <= 0) { fire('fray'); tFray = .3 - tight * .2 + Math.random() * .1; } } else tFray = 0;
+    if (tight > 0 && (s.held || s.broke)) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
+    if (tight > 0 && (s.held || s.broke)) { tFray -= dt; if (tFray <= 0) { fire('fray'); tFray = .5 - tight * .4 + Math.random() * .1; } } else tFray = 0;
     set(V.whine.gain, tight * .05, .08); set(V.whineO.frequency, 240 + lim(s.ten, 0, 1.1) * 420, .08);
     set(V.drag.gain, s.fight && s.surge ? .07 : 0, .04);
     if (under < .3) { tGull -= dt; if (tGull <= 0) { fire('gull'); tGull = (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
@@ -3314,7 +3315,7 @@ const SND = (() => {
   return { mute, played };
 })();
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
-function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.some(f => f.fresh), auto, coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.some(f => f.fresh), auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
 // ───────── END OF SOUND ─────────
 const boot = d => {
   Object.assign(save, d, stored); save.hold ??= [];
