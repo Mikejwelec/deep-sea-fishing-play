@@ -86,6 +86,7 @@ h1 small{font-size:11px;color:var(--red);letter-spacing:.14em;vertical-align:top
 .trial::before{content:'Trial';font-family:var(--head);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b909a;align-self:center}
 .trial button{font-family:var(--head);letter-spacing:.08em;text-transform:uppercase;font-size:12px;min-height:34px;padding:0 12px}
 #fg-style::before{content:'Style'}
+#fg-extra::before{content:'View'}
 #fg-bait{padding:4px 14px 12px}
 #fg-bait h2{font-family:var(--head);font-weight:500;font-size:16px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px}
 #fg-bait h2 small{font-family:inherit;font-size:12px;letter-spacing:.04em;text-transform:none;color:#8b909a;margin-left:8px}
@@ -160,20 +161,16 @@ main{width:min(100%,1280px,calc((100vh - 170px)*680/380))}
 #fg-gauge b{position:absolute;left:-5px;right:-5px;height:4px;margin-top:-2px;border-radius:2px;background:#f3efe4;box-shadow:0 0 6px #000}
 #fg-gauge span{position:absolute;right:20px;transform:translateY(-50%);white-space:nowrap;font-family:var(--head);font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-align:right;text-shadow:0 1px 4px #000;line-height:1.25}
 #fg-gauge small{display:block;font-size:11px;color:#b9bec8}
-.stage.hit #fg-c{animation:shake .32s linear}
-.stage.hit::after,.stage.bad::after{content:'';position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0;animation:flash .32s ease-out}
-.stage.bad::after{background:var(--red)}
-.stage.bad #fg-c{animation:shake .45s linear}
-@keyframes shake{20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
-@keyframes flash{from{opacity:.38}to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.stage.hit #fg-c,.stage.bad #fg-c,#fg-tip.hot{animation:none}}
+.stage.bad::after{content:'';position:absolute;inset:0;pointer-events:none;background:var(--red);opacity:0;animation:flash .32s ease-out}
+@keyframes flash{from{opacity:.25}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#fg-tip.hot{animation:none}}
 .stage{overflow:hidden}
 .dressing .pad,.dressing #fg-gauge,.stage:has(.menu:not([hidden])) .pad{display:none}
 #fg-rev p{bottom:84px}
 #fg-tabs{display:flex;gap:8px;padding:10px 14px 0;flex-wrap:wrap}
 #fg-tabs button{flex:1;min-height:38px;padding:0 10px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:13px;white-space:nowrap}
 #fg-tabs [aria-expanded=true]{border-color:var(--red);color:#fff;background:#1c1214}
-#fg-game:not([data-tab=gear]) :is(.dock,.scale,#fg-bait),#fg-game:not([data-tab=looks]) :is(#fg-trial,#fg-style),#fg-game:not([data-tab=help]) .help{display:none}
+#fg-game:not([data-tab=gear]) :is(.dock,.scale,#fg-bait),#fg-game:not([data-tab=looks]) :is(#fg-trial,#fg-style,#fg-extra),#fg-game:not([data-tab=help]) .help{display:none}
 .dock{padding:10px 14px 0}.shop{justify-content:flex-start;flex:1}.card{flex:1 1 0}
 #fg-log{margin:10px 14px 0;min-height:36px}
 #fg-game{padding-bottom:14px}
@@ -244,6 +241,7 @@ main{width:100%}
 <section id="fg-me" aria-label="Your angler" hidden></section>
 <div id="fg-tabs" role="group" aria-label="More"><button data-tab="gear" aria-expanded="false">Tackle and bait</button><button data-tab="looks" aria-expanded="false">Options</button><button data-tab="help" aria-expanded="false">How to play</button></div>
 <div class="trial" id="fg-trial" role="group" aria-label="Trial"><button data-opt="fight">Fish fight</button></div>
+<div class="trial" id="fg-extra" role="group" aria-label="View"><button id="fg-pipb" aria-pressed="false">Boat close-up</button></div>
 <div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="boat"></button><button data-kind="man"></button></div>
 <ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
 <li style="--c:#b8c4d6">Common<small>£12 a kg</small></li>
@@ -378,8 +376,8 @@ let ten = 0;
 const NOTICE = [9, 20];
 let snub = false, lost = [], away = null, still = 0, bolted = []; // still: seconds the lure has hung still, which draws fish in from further off; bolted: fish that broke free and are swimming away
 let fightOn = false, fight = null, held = false, auto = false; // auto: a beaten fish is wound up without holding the reel
-// A knock on the picture: 'hit' is a white flash and a shake for a hook-up or a catch, 'bad' a red one for a lost fish. Phones that can, buzz.
-const fx = (k, buzz) => { const st = cv.parentNode; st.classList.remove('hit', 'bad'); void st.offsetWidth; st.classList.add(k); try { navigator.vibrate?.(buzz || 30); } catch (e) {} };
+// A knock for the player: phones that can, buzz. Only a lost fish ('bad') also flashes the picture red; a hook-up or a catch leaves the view alone, so play is one unbroken shot.
+const fx = (k, buzz) => { const st = cv.parentNode; st.classList.remove('bad'); if (k === 'bad') { void st.offsetWidth; st.classList.add(k); } try { navigator.vibrate?.(buzz || 30); } catch (e) {} };
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
 let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, cueS = 0, cueT = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts. cue: 1 a fish is nosing the lure, 2 it is right in and a tap hooks it
@@ -1528,7 +1526,7 @@ function make3d() {
     const under = ambience(cam, cast); if (!under) sprayStep(dt, cx, boatZ);
     ren.render(scene, cam);
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
-    const inset = under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
+    const inset = !!save.pip && under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
       const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = box.offsetWidth || Math.round(w * .27), ih = box.offsetHeight || Math.round(hh * .36), m = ud.man.position, sw = Math.sin(t * .3) * .5;
       cam2.aspect = iw / ih; cam2.updateProjectionMatrix(); cam2.position.set(m.x + 4.2 + sw, m.y + 2.7, 5.4 - sw).applyMatrix4(boat.matrixWorld); cam2.position.y = Math.max(cam2.position.y, heave(cam2.position.x, cam2.position.z) + 1.2); cam2.lookAt(camT.set(m.x + .9, m.y + 1.95, 0).applyMatrix4(boat.matrixWorld));
@@ -1675,6 +1673,8 @@ for (const b of $('fg-style').children) b.addEventListener('click', () => {
 });
 // The tabs under the picture: one panel open at a time, and a second press shuts it.
 for (const b of $('fg-tabs').children) b.addEventListener('click', () => { const g = $('fg-game'), on = g.dataset.tab === b.dataset.tab; g.dataset.tab = on ? '' : b.dataset.tab; for (const o of $('fg-tabs').children) o.setAttribute('aria-expanded', !on && o === b); });
+// The small picture of the angler during a cast is off unless asked for: the cast stays one clean view.
+$('fg-pipb').addEventListener('click', e => { save.pip = !save.pip; store(); e.currentTarget.setAttribute('aria-pressed', !!save.pip); msg(save.pip ? 'A small picture of the boat shows while the lure is under water.' : 'Boat close-up off.'); });
 const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
 function loop(t) {
   step(Math.min(.04, Math.max(0, (t - last) / 1000))); last = t; draw(); hud();
@@ -1744,7 +1744,7 @@ globalThis.addEventListener?.('resize', () => { fit(); draw(); });
 const boot = d => {
   Object.assign(save, d, stored);
   try { R = window.THREE ? make3d() : null; } catch (e) { msg('This browser could not start the 3D view.'); }
-  fit(); stock(); hud(); shop(); seaPick(save.sea || 'north'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); menu(true); draw(); kick();
+  fit(); stock(); hud(); shop(); seaPick(save.sea || 'north'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); draw(); kick();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
