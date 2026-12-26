@@ -2871,14 +2871,14 @@ globalThis.addEventListener?.('blur', () => { held = false; keys = {}; sail = sa
 for (const k in UP) $('fg-' + k).addEventListener('click', () => buy(k));
 globalThis.addEventListener?.('resize', () => { fit(); draw(); });
 // ───────── SOUND ─────────
-// All of the game's sound is in this one block, and nothing else in the file calls into it. It watches the game through the one `peek` line at the
+// All of the game's sound is in this one block. It watches the game through the one `peek` line at the
 // bottom of the block and works out what happened from what changed since the last frame, so the fishing code needs no sound calls of its own.
 // Every sound is made in code with the Web Audio API: there are no audio files to load or to license. Browsers only allow sound after a first
 // tap or key press, so the engine starts on that. The Sound button (or the M key) turns it off, and the choice is kept in localStorage 'fg-sound'.
-// window.fgSound.played counts each sound by name, for tests.
+// window.fgSound.played counts each sound by name, for tests. For a moment peek cannot see, call window.fgSound?.play('leap'), or 'ink', 'steal' or 'hookback'.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tFan = -9, muted = false, btn = null;
+  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tFan = -9, muted = false, btn = null;
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
   // The building blocks. env is a volume that jumps up and dies away; tone is a note that can slide; hiss is filtered noise; bell is a soft chime with an echo.
@@ -2886,7 +2886,6 @@ const SND = (() => {
   const tone = (f0, f1, v, a, d, type = 'sine', t = now(), to = out) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(env(v, a, d, t, to)); o.start(t); o.stop(t + a + d + .05); };
   const hiss = (kind, f0, f1, q, v, a, d, t = now()) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); s.connect(f); f.connect(env(v, a, d, t)); s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05); };
   const bell = (f, v, d, t = now()) => { for (const to of [out, echo]) { tone(f, f, v, .004, d, 'sine', t, to); tone(f * 2, f * 2, v * .28, .004, d * .6, 'sine', t, to); tone(f * 3.01, f * 3.01, v * .1, .004, d * .3, 'sine', t, to); } };
-  const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} }; // phones that can will give a small shake as well
   const NOTES = [523, 659, 784, 1047, 1319, 1568]; // a rising run; the rarer the fish, the further up it goes
   const play = {
     tick() { tone(900, 640, .05, .002, .04); },
@@ -2894,22 +2893,30 @@ const SND = (() => {
     plop() { tone(340, 70, .32, .004, .16); hiss('lowpass', 3200, 450, .7, .2, .01, .42); },
     click(t = now(), v = .085) { hiss('bandpass', 3300, 2900, 5, v, .001, .017, t); tone(1900, 1500, v * .2, .001, .01, 'square', t); },
     nibble() { tone(480, 230, .11, .004, .07); tone(520, 250, .09, .004, .07, 'sine', now() + .12); },
-    ring() { bell(1760, .09, .22); },
-    hook() { tone(160, 45, .45, .004, .24); hiss('highpass', 2600, 5000, .7, .13, .002, .12); tone(330, 660, .12, .01, .16, 'triangle', now() + .03); buzz(45); },
-    snap() { hiss('highpass', 1800, 4000, .7, .42, .001, .07); tone(1300, 90, .16, .002, .28, 'sawtooth'); buzz([30, 40, 30]); },
+    lunge() { hiss('bandpass', 350, 1700, 1.4, .15, .12, .12); tone(140, 260, .12, .08, .1); }, // it goes for the bait
+    creak(k) { const t = now(), f = 95 + k * 120 + Math.random() * 25; for (let i = 0; i < 5; i++) tone(f * (1 + i * .05), f * .8, .05 + k * .07, .004, .035, 'sawtooth', t + i * (.045 - k * .015)); hiss('bandpass', 700 + k * 900, 500, 7, .06 + k * .08, .03, .16); }, // the line groans as it stretches
+    fray() { hiss('highpass', 3600, 6000, 1, .13, .001, .03); tone(2400 + Math.random() * 900, 1300, .06, .001, .05, 'triangle'); }, // one strand goes
+    run() { hiss('bandpass', 900, 2600, 1.2, .12, .05, .3); },
+    sell() { for (let i = 0; i < 6; i++) bell(1700 + Math.random() * 900, .045, .16, now() + i * .055); play.buy(now() + .36); },
+    leap() { hiss('highpass', 900, 2600, .6, .2, .03, .35); hiss('lowpass', 2400, 300, .7, .3, .01, .7, now() + .75); tone(190, 60, .28, .004, .25, 'sine', now() + .75); }, // out of the water, and the crash back
+    ink() { hiss('lowpass', 1400, 160, 2, .3, .02, .5); tone(260, 60, .16, .01, .35); },
+    steal() { tone(110, 38, .5, .004, .45); hiss('lowpass', 900, 120, .8, .35, .01, .5); tone(700, 120, .1, .005, .25, 'sawtooth'); }, // something big takes the fish
+    hookback() { bell(1175, .09, .25); bell(1568, .1, .7, now() + .11); },
+    hook() { tone(160, 45, .45, .004, .24); hiss('highpass', 2600, 5000, .7, .13, .002, .12); tone(330, 660, .12, .01, .16, 'triangle', now() + .03); },
+    snap() { hiss('highpass', 1800, 4000, .7, .42, .001, .07); tone(1300, 90, .16, .002, .28, 'sawtooth'); tone(2600, 2300, .09, .002, .5, 'sine', now() + .04, echo); }, // a crack, then the loose line pinging away
     slip() { tone(430, 170, .13, .01, .34, 'triangle'); },
     beaten() { bell(659, .11, .3); bell(880, .11, .45, now() + .12); },
     blank() { tone(262, 196, .09, .01, .4, 'triangle'); },
-    buy() { hiss('highpass', 5000, 7000, .7, .07, .001, .04); bell(1319, .1, .25); bell(1976, .11, .6, now() + .09); },
-    land(rar, record, over) {
+    buy(t = now()) { hiss('highpass', 5000, 7000, .7, .07, .001, .04, t); bell(1319, .1, .25, t); bell(1976, .11, .6, t + .09); },
+    land(rar, record, over, fresh) {
       const t = now(), n = 3 + lim(rar, 0, 4) - (rar < 1 ? 1 : 0);
       hiss('lowpass', 2600, 380, .7, .26, .01, .55); tone(220, 80, .18, .004, .18); // it breaks the surface
       for (let i = 0; i < n; i++) bell(NOTES[i], .1, i === n - 1 ? .9 : .3, t + .22 + i * .085);
       let end = t + .22 + n * .085;
       if (rar >= 4) { for (let i = 0; i < 8; i++) bell(NOTES[2 + i % 4] * 2, .035, .35, end + i * .06); end += .5; } // a legendary shimmers
+      if (fresh) { tone(120, 42, .4, .004, .3, 'sine', t + .12); hiss('lowpass', 1800, 200, .7, .2, .002, .2, t + .12); } // a species never caught before lands with a stamp
       if (record) { bell(1568, .09, .3, end + .12); bell(2093, .1, .9, end + .26); end += .45; }
       if (over) play.fanfare(end + .25);
-      buzz(rar >= 3 ? [40, 50, 80] : 25);
     },
     fanfare(t = now()) { if (t - tFan < 4) return; tFan = t; for (const [i, f] of [392, 523, 659, 784, 1047].entries()) bell(f, .09, 1.4, t + i * .13); }, // the fish-off is over
     thunder() { const v = .2 + Math.random() * .2; hiss('lowpass', 500, 60, .5, v, .06, 2.6); tone(75, 36, v * .6, .05, 1.8); hiss('lowpass', 900, 120, .5, v * .5, .02, .5, now() + .25); },
@@ -2946,16 +2953,17 @@ const SND = (() => {
     const p = prev || s, t = now(), dt = lim(t - lastT, 0, .1), cast = s.state !== 'idle', wet = cast && s.thr <= 0; prev = s; lastT = t;
     if (cast && p.state === 'idle') fire('cast');
     if (cast && p.thr > 0 && s.thr <= 0) fire('plop');
-    if (s.cue && !p.cue) fire('nibble');                    // a fish is nosing the lure
-    if (s.cue === 2 && p.cue !== 2) fire('ring');           // now is the moment to strike
+    if (s.cue && !p.cue) fire('nibble');                    // a fish is coming to look at the bait
+    if (s.cue === 2 && p.cue !== 2) fire('lunge');          // it goes for it
+    if (s.surge && p.fight && !p.surge) fire('run');        // the fish turns and runs: let go
     if (s.hooked > p.hooked) fire('hook');
     if (s.lost > p.lost) fire(Math.max(s.ten, p.ten) >= .97 ? 'snap' : 'slip');
     else if (p.fight && !s.fight && s.hooked) fire('beaten');
-    if (!cast && p.state !== 'idle') s.landed ? fire('land', s.rar, s.best > p.best, p.daily && !s.daily) : fire('blank');
-    if (s.coins < p.coins) fire('buy');
+    if (!cast && p.state !== 'idle') s.landed ? fire('land', s.rar, s.best > p.best, p.daily && !s.daily, s.fresh) : fire('blank');
+    if (s.coins < p.coins) fire('buy'); else if (s.coins > p.coins && !cast && p.state === 'idle') fire('sell');
     // The reel clicks while it is wound, faster with a fish on and faster still as the line tightens.
-    if (cast && s.held && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
-    const under = wet ? lim(s.depth / 6, 0, 1) : 0, tight = s.fight ? lim((s.ten - .5) / .5, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
+    if (cast && (s.held || s.auto) && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
+    const under = wet ? lim(s.depth / 6, 0, 1) : 0, tight = s.fight ? lim((s.ten - .64) / .36, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
     set(V.sea.gain, .2 - under * .1, .4); set(V.seaLP.frequency, 700 - under * 480, .4); set(V.wash.gain, .05 * (1 - under), .4);
     // The weather, once the game has some: rain on the water, a harder wind in a gale, and thunder now and then in a storm.
     const sky = s.sky, air = 1 - under * .85;
@@ -2964,6 +2972,9 @@ const SND = (() => {
     if (sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
     set(V.deep.gain, under * lim(.05 + s.depth / 600, 0, .16), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
+    // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
+    if (tight > 0 && s.held) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
+    if (tight > .5 && s.held) { tFray -= dt; if (tFray <= 0) { fire('fray'); tFray = .3 - tight * .2 + Math.random() * .1; } } else tFray = 0;
     set(V.whine.gain, tight * .05, .08); set(V.whineO.frequency, 240 + lim(s.ten, 0, 1.1) * 420, .08);
     set(V.drag.gain, s.fight && s.surge ? .07 : 0, .04);
     if (under < .3) { tGull -= dt; if (tGull <= 0) { fire('gull'); tGull = (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
@@ -2992,11 +3003,11 @@ const SND = (() => {
     window.addEventListener('fg-daily-done', () => { if (ctx && !muted) fire('fanfare'); }); // sent by the daily challenge when its result appears
     requestAnimationFrame(frame);
   }
-  window.fgSound = { played, mute, get muted() { return muted; }, get ctx() { return ctx; } };
+  window.fgSound = { played, mute, play: n => { if (ctx && !muted && ctx.state === 'running') fire(n); }, get muted() { return muted; }, get ctx() { return ctx; } };
   return { mute, played };
 })();
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
-function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.some(f => f.fresh), auto, coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
 // ───────── END OF SOUND ─────────
 const boot = d => {
   Object.assign(save, d, stored);
