@@ -9674,7 +9674,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 // or is added with fgSound.add(name, fn, secs, true), and stays clear. window.fgSound.played counts each sound by name, for tests.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
+  let blind = false, ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
   // The sounds that reach you through the water or down the line. All the rest come from above, through a lid that shuts as the hook goes under.
@@ -9795,12 +9795,12 @@ const SND = (() => {
   const frame = () => {
     requestAnimationFrame(frame);
     if (!ctx || muted || ctx.state !== 'running') { prev = null; return; }
-    let s; try { s = peek(); } catch (e) { return; }
+    let s; try { s = peek(); } catch (e) { if (!blind) { blind = true; setTimeout(() => { throw e; }); } return; } // said out loud once, so a test of the game sees it: something peek reads has been renamed or removed, and there is no sound until it is put right
     const p = prev || s, t = now(), dt = lim(t - lastT, 0, .1), cast = s.state !== 'idle', wet = cast && s.thr <= 0; prev = s; lastT = t;
     if (cast && p.state === 'idle') fire('cast');
     if (cast && p.thr > 0 && s.thr <= 0) fire('plop');
-    // The lid: shut once the hook is a couple of metres down, open again when the fish is up beside you.
-    const lidOn = wet && !s.side ? lim((s.depth - .3) / 1.7, 0, 1) : 0, was = p.state !== 'idle' && p.thr <= 0 && !p.side ? lim((p.depth - .3) / 1.7, 0, 1) : 0;
+    // The lid: shut once the hook is a couple of metres down, open again as the fish comes up.
+    const lidOn = wet ? lim((s.depth - .3) / 1.7, 0, 1) : 0, was = p.state !== 'idle' && p.thr <= 0 ? lim((p.depth - .3) / 1.7, 0, 1) : 0;
     set(lid.frequency, 20000 * Math.pow(.026, lidOn), lidOn ? .12 : .05); set(leak.gain, lidOn * .16, .12);
     if (lidOn >= .5 && was < .5 && s.state === 'down' && !s.hooked) fire('dive'); if (lidOn < .5 && was >= .5) fire('rise');
     if (s.cue && !p.cue) fire('nibble');                    // a fish is coming to look at the bait
@@ -9871,13 +9871,13 @@ const SND = (() => {
 // The nearest big fish that is close enough to hear and too far off to see, if there is one. What counts as big goes by the water.
 const HEFTY = { pond: 1.4, river: 7, north: 12, arctic: 5, tropic: 8, dino: 14 }, EARSHOT = 26;
 const looming = () => {
-  if (state !== 'down' && state !== 'up' || thr > 0 || depth < 2 || hooked.length || side || DREAD.kind || GHO.ph || KRA.ph || WHL.ph || sirenBusy()) return null;
+  if (state !== 'down' && state !== 'up' || thr > 0 || depth < 2 || hooked.length || DREAD.kind || GHO.ph || KRA.ph || WHL.ph || sirenBusy()) return null;
   const big = HEFTY[seaNow()] ?? 12, sees = 1.5 * (clearFor() || 20), sight = sees + (Math.min(sees, 16) - sees) * darkAt(depth); let hit = null, best = sight + EARSHOT;
   for (const f of fish) { if (f.kg < big && !f.boss) continue; const dx = (f.x + f.rows[0].length * f.s / 2 - hx) / M; if (Math.abs(dx) > best) continue; const d = Math.hypot(dx, (f.y + f.rows.length * f.s / 2) / M - depth, fz(f) - hz); if (d < best) { best = d; hit = { f, near: 1 - Math.max(0, d - sight) / EARSHOT, pan: .9 * GAZE.flip() * dx / (d || 1), heavy: Math.min(1, Math.log(1 + f.kg) / Math.log(400)), coming: f.seen || !!f.boss, d }; } }
   return best > sight ? hit : null; // the nearest one is in sight: that is the one to watch
 };
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
-function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, heft: fight?.z || 0, side: !!side, loom: looming(), surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, heft: fight?.z || 0, loom: looming(), surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
 // The deep. A low rumble is part of the sea (V.deep); these are the things in it. Far off ones come by themselves every so often below 150 m, the rest belong to the scares (DREAD).
 // Most of each is too low for a phone's speaker, so every one of them also has something higher up.
 { const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
