@@ -423,10 +423,9 @@ const STRAIGHT = ['Pike', 'Barracuda', 'Needlefish']; // eel-shaped, but they ru
 const wayOf = f => WAYS[STRAIGHT.includes(f.sp) ? 'dash' : { [EEL]: 'twist', [SHARK]: 'long', [RAY]: 'dive', [BILL]: 'leap', [SQUID]: 'ink', [JELLY]: 'drift' }[f.kind] || 'dash'];
 // Moments in a fight that have a sound of their own: leap, ink, steal, hookback. The line's creak and snap are heard from ten.
 const tell = what => window.fgSound?.play?.(what);
-// broke: the line has just snapped, { t, f, x, y, z } with the place it parted. The view stays on the fish as it goes, then the bare line comes in.
+// broke: the line has just snapped, { t, f, x, y, z } with the place it parted. The view goes up on deck, where the angler is knocked flat and the float tears off. part: how far in the last strand goes, for the sound.
 // A fish that snaps the line keeps the hook in its mouth and a red float on the end of the line. save.away keeps up to three of them; hooks: how many of yours it wears. Land it and each hook adds half its price.
-// SNAP: how the break is shown. 'ping': the line whips back and the fish bolts. 'slow': close on the line in slow motion as the last strands go. 'boat': up on deck, where the angler is knocked flat and the float tears off.
-let broke = null, SNAP = 'boat'; const BROKE = { ping: 2.7, slow: 4.1, boat: 3.4 }, PART = { ping: 0, slow: 1.5, boat: 0 }, AWAY = 3; // BROKE: how long it lasts. PART: when the last strand goes
+let broke = null; const BROKE = 3.4, AWAY = 3; // BROKE: how many seconds the break is shown
 const runaways = () => daily ? [] : (save.away ??= []).filter(r => r.sea === seaNow());
 const noteAway = f => { if (daily) return; f.hooks = Math.min(3, (f.hooks || 0) + 1); f.id ??= Date.now(); f.home = f.x; save.away = [...(save.away || []).filter(r => r.id !== f.id), { id: f.id, hooks: f.hooks, sea: f.sea, sp: f.sp, name: f.name, kind: f.kind, kg: f.kg, rar: f.rar, value: f.value, myth: !!f.myth, fi: FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue, x: f.x, y: f.y, dz: f.dz || 0 }];
   while (save.away.length > AWAY) { const old = save.away.shift(), o = fish.find(x => x.id === old.id); if (o) o.hooks = 0; } }; // the oldest shakes its hook out
@@ -1629,7 +1628,7 @@ function hud() {
   $('fg-fn').textContent = on ? (hunt ? hunt + ' · ' + Math.max(1, Math.round(raid.gap)) + ' m away' : (fight ? surge ? wayNow().now + ' · ' : '' : 'Beaten · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg') : 'Line tension';
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
   const st = cv.parentNode, idle = state === 'idle';
-  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : going ? 'Sailing to the market' : 'Tap the sea to cast') : thr > 0 ? '' : broke ? broke.t < broke.part ? 'It’s going…' : 'The line snapped' : fight ? (surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : going ? 'Sailing to the market' : 'Tap the sea to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
   $('fg-tip').className = surge ? held ? 'hot' : 'warn' : broke ? 'warn' : hunt && !held ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
@@ -1749,7 +1748,7 @@ function step(dt) {
   if (state !== 'idle' || dressing || kd + sail || kz + sailZ) going = false; // any other order ends the trip
   if (going) { const gap = MARKET.x - boatX / M, side = MARKET.z + 25 - boatZ; if (Math.abs(gap) > 9) kd = Math.sign(gap); if (Math.abs(side) > 2) kz = Math.sign(side); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); } }
   if (state === 'idle') { if (dressing) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * dt, 110, WW - 60); boatZ = clamp(boatZ + (kz + sailZ) * 28 * sp() * dt, -ZR, ZR); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
-  if (state === 'broke') { if ((broke.t += dt) > broke.part + .15) ten = 0; if (broke.t < broke.part) broke.f.gone = 0; if (broke.t > BROKE[SNAP] || broke.t > .7 && tap) land(); return; }
+  if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
     const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
     g.surge -= dt; g.next -= dt;
@@ -1775,7 +1774,7 @@ function step(dt) {
     const drop = () => { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); fight = null; fx('bad', [60, 40, 60]); };
     if (raid && !raid.out && raid.gap <= 0) { drop(); forget(g.f); g.f.hooks = 0; Object.assign(raid, { out: 'bite', t: 0, f: g.f }); shy = 3; state = 'down'; msg('The ' + raid.who.toLowerCase() + ' took your ' + g.f.sp + ' right off the hook.'); tell('steal'); }
     else if (g.t >= 1) {
-      const f = g.f, had = f.hooks; drop(); f.gone = 0; bolted.push(f); broke = { t: 0, part: PART[SNAP], f, x: hx / M, y: depth, z: hz }; state = 'broke'; if (raid) { raid.out ||= 'missed'; raid.t = 0; }
+      const f = g.f, had = f.hooks; drop(); f.gone = 0; bolted.push(f); broke = { t: 0, part: 0, f, x: hx / M, y: depth, z: hz }; state = 'broke'; if (raid) { raid.out ||= 'missed'; raid.t = 0; }
       Object.assign(f, { x: Math.max(minXAt(g.d0), hx - f.rows[0].length * f.s / 2), y: Math.max(4, g.d0) * M - f.rows.length * f.s / 2, dz: (f.dz || 0) + hz - fz(f) }); f.minX = Math.min(f.minX, f.x); noteAway(f);
       msg(daily ? 'The line snapped. The ' + f.sp + ' got away.' : 'The line snapped. The ' + f.sp + ' swam off wearing ' + (had ? 'another of your hooks' : 'your hook') + '. Look for the red float.');
     }
@@ -2607,13 +2606,13 @@ function make3d() {
   const floats = [...Array(AWAY)].map(() => { const g = new T.Group(), red = toy(0xf0402c), wht = toy(0xfff8e6), blk2 = toy(0x1d2126); blk(g, wht, 2.4, .9, 2.4, 0, .1); blk(g, red, 2.4, 1, 2.4, 0, 1.05); blk(g, red, 1.5, .5, 1.5, 0, 1.8); blk(g, blk2, .24, 4.4, .24, 0, 4.1); blk(g, red, 1.9, 1.2, .14, 1.05, 5.6); g.visible = false; scene.add(g); return g; });
   // The strands stand out round the line a few metres above the hook and shiver.
   const frayStep = (t, px, py, pz) => {
-    const last2 = broke && broke.t < broke.part, k = fight ? fight.fray : last2 ? 1 : 0, n = last2 ? 26 : Math.ceil(k * 26); strands.count = n; if (!n) return; const d = lp0.set(tip.x - px, tip.y - py, tip.z - pz).normalize();
-    for (let i = 0; i < n; i++) { const u = 5 + h2(i, 3) * 5, a = h2(i, 7) * 6.283 + Math.sin(t * 9 + i) * .15, L = (.5 + h2(i, 11) * 1.3) * (.5 + k * .7); dO.position.set(px + d.x * u + Math.cos(a) * L * .45, py + d.y * u + L * .2, pz + d.z * u + Math.sin(a) * L * .45); dO.rotation.set(Math.sin(a) * .9, 0, -Math.cos(a) * .9 + Math.sin(t * 31 + i * 2) * .12 * k); dO.scale.set(last2 ? .07 : .13, L, last2 ? .07 : .13); if (last2) { const go = clamp((broke.t / broke.part * 1.15 - i / 26) * 3, 0, 1); dO.position.y += (i % 2 ? 1 : -1) * go * 3; dO.position.x += Math.cos(a) * go * 2.5; dO.rotation.z += go * 5; } dO.updateMatrix(); strands.setMatrixAt(i, dO.matrix); }
+    const k = fight ? fight.fray : 0, n = Math.ceil(k * 26); strands.count = n; if (!n) return; const d = lp0.set(tip.x - px, tip.y - py, tip.z - pz).normalize();
+    for (let i = 0; i < n; i++) { const u = 5 + h2(i, 3) * 5, a = h2(i, 7) * 6.283 + Math.sin(t * 9 + i) * .15, L = (.5 + h2(i, 11) * 1.3) * (.5 + k * .7); dO.position.set(px + d.x * u + Math.cos(a) * L * .45, py + d.y * u + L * .2, pz + d.z * u + Math.sin(a) * L * .45); dO.rotation.set(Math.sin(a) * .9, 0, -Math.cos(a) * .9 + Math.sin(t * 31 + i * 2) * .12 * k); dO.scale.set(.13, L, .13); dO.updateMatrix(); strands.setMatrixAt(i, dO.matrix); }
     strands.instanceMatrix.needsUpdate = true;
   };
   // The hooks and loose line of the fish that got away, drawn on whichever of them is in sight, and their floats on the water.
   const lostStep = (t, bx) => {
-    let n = 0, i = 0; const worn = broke && broke.t >= broke.part ? [broke.f] : [];
+    let n = 0, i = 0; const worn = [];
     for (const f of fish) if (f.hooks) { worn.push(f); const o = floats[i++]; if (!o) break; const x = (f.x + f.rows[0].length * f.s / 2) * S, z = fz(f); o.visible = Math.abs(x - bx) < 700; o.scale.setScalar(1); o.position.set(x, heave(x, z) - .1, z); o.rotation.set(Math.sin(t * 1.4 + i) * .16, .5, Math.cos(t * 1.1 + i) * .18); }
     for (; i < AWAY; i++) floats[i].visible = false;
     lostHooks.forEach((g, j) => {
@@ -2960,7 +2959,7 @@ function make3d() {
     const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t;
     if (gear().boat !== boatLv) buildBoat(gear().boat);
-    const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air && !(broke && SNAP === 'boat'); // while the lure is in the air the view stays above the water
+    const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air && !broke; // while the lure is in the air the view stays above the water
     U.uT.value = t; const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
     boat.position.set(bx, (bow + stern + portS + starS) / 4 + .12, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.atan2(bow - stern, hl * 2) * .85; boat.rotation.x = Math.atan2(portS - starS, 3.2) * .45 + Math.sin(t * 1.3) * .02; boat.userData.l.intensity = .9 + Math.sin(t * 9) * .12;
     { const sp = dt ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
@@ -2983,9 +2982,8 @@ function make3d() {
     if (dressing) { const m = ud.man.position; camT.set(m.x + 2.9 + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + 1.72, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
     const up = trophy(); if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
-    // The break. In slow motion the view closes in on the strands and draws back as the fish goes. On deck it stands off the bow and watches the angler go over.
-    const deck = !!broke && SNAP === 'boat', close2 = !!broke && SNAP === 'slow' && broke.t < broke.part + .35;
-    if (close2) { const d = lp0.copy(tip).sub(lp1.set(broke.x, -broke.y, broke.z)).normalize(), D = cam.aspect < 1 ? 17 : 14; camT.set(broke.x + d.x * 7, -broke.y + d.y * 7, broke.z + d.z * 7); v.copy(camT); v.z += D; v.x += 2; cam.position.copy(camQ[2]).lerp(v, first ? 1 : 1 - Math.exp(-dt * 6)); cam.lookAt(camT.x, camT.y - 1.5, camT.z); }
+    // The break. The view stands off the bow and watches the angler go over.
+    const deck = !!broke;
     if (deck) { const m = ud.man.position, s2 = camSide2(), wide3 = cam.aspect > 1; camT.set(m.x + (wide3 ? 2 : 1), m.y + 2.6, (wide3 ? 11 : 15) * s2).applyMatrix4(boat.matrixWorld); if (was3.deck) cam.position.lerp(camT, 1); else cam.position.copy(camT); camT.set(m.x + (wide3 ? 2.4 : 1), m.y + 1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } was3.deck = deck;
     if ((dressing || up) !== camQ[3]) { camQ[3] = dressing || up; camQ[1] = first ? 1 : 0; } // turn smoothly between the two views
     if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * (up ? 2.2 : .9)); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
@@ -3010,11 +3008,10 @@ function make3d() {
       camT.set(f.rows[0].length * f.s * S * .47, f.kind === SEAHORSE ? -f.rows.length * f.s * S * .28 : 0, 0).applyEuler(turnE.set(0, p.yaw, p.roll)); camT.x += hxm - d.x * 3.7 * HK(); camT.y += hy - d.y * 3.7 * HK() - i * 1.8; camT.z += hz - d.z * 3.7 * HK(); if (p.from) camT.lerpVectors(p.from, camT, p.k * p.k * (3 - 2 * p.k));
       show(f, camT.x, camT.y, camT.z, p.yaw, 1, p.roll); if (p.spin) f.g.rotateX(p.spin); (p.at ??= new T.Vector3()).copy(camT);
     });
-    for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; if (broke?.f === f && !g) { show(f, q.at.x + Math.sin(t * 40) * .12, q.at.y + Math.sin(t * 33) * .1, q.at.z, q.yaw, 1, q.roll); continue; } q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
+    for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
-    { const gone2 = !!broke && broke.t >= broke.part; if (gone2 && !was3.gone) puff(broke.x, -broke.y + 6, broke.z, 34, 8); was3.gone = gone2; }
-    act(t, dt, bx); lostStep(t, bx); if (broke && SNAP === 'boat') knock(t); inkStep(t, dt, hooked[0]); catchView(t);
+    act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catchView(t);
     marketStep(t, dt, state !== 'idle');
     made = made.filter(f => f.g.userData.on === tick || raid?.f === f && raid.out || (scrap(f), false)); if (raid?.f?.g && raid.t >= 2.6) raid.f.g.visible = false;
     boat.updateMatrixWorld(); boat.userData.man.userData.rig.end.getWorldPosition(tip);
@@ -3024,8 +3021,8 @@ function make3d() {
     { const lp = line.geometry.attributes.position, sag = fight ? 1.4 * clamp(.5 - ten, 0, .5) : hooked.length ? 0 : 1.2, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - sag * 1.6, shiver = fight ? ten * .1 : 0; // one run from the rod tip to the lure
       const spot = (u, o) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return o.set(a * tip.x + b * mx + c * px, a * tip.y + b * my + c * py + Math.sin(Math.PI * u) * Math.sin(t * 90) * shiver, tip.z + (pz - tip.z) * u); };
       // Snapped: the end flies back up towards the rod in curls, which die down as it goes. Points are packed close near the end, where the curls are.
-      const B = broke && broke.t >= broke.part ? broke : null, bt = B ? B.t - B.part : 0, len = B ? tip.distanceTo(lp1.set(B.x, -B.y + 6, B.z)) : 0, back3 = B ? Math.min(1, (10 * bt + 60 * bt * bt) / Math.max(len, 1)) : 0, whip = (u, o) => { const near2 = Math.min(1, .5 * (1.36 ** (u * 24) - 1) / Math.max(len, 1)), k = u >= 1 ? 1 : near2, amp = 3.4 * Math.exp(-near2 * len / 14) * Math.min(1, bt * 9) * Math.exp(-bt * .7); o.set(B.x, -B.y + 6, B.z).lerp(tip, 1 - (1 - k) * (1 - back3)); o.x += Math.sin(u * 17 + bt * 22) * amp; o.y += Math.cos(u * 13 + bt * 19) * amp * .8; return o; }, at2 = B ? whip : spot;
-      for (let i = 0; i <= 24; i++) { at2(i / 24, lp0); at2(i / 24 + .02, lp1).sub(lp0); if (lp1.lengthSq() < 1e-8) lp1.set(0, 1, 0); lpc.copy(cam.position).sub(lp0); const w = lpc.length() * (B ? .0024 : broke && SNAP === 'slow' ? .0055 : .0014); lp1.cross(lpc).normalize().multiplyScalar(w); lp.setXYZ(i * 2, lp0.x + lp1.x, lp0.y + lp1.y, lp0.z + lp1.z); lp.setXYZ(i * 2 + 1, lp0.x - lp1.x, lp0.y - lp1.y, lp0.z - lp1.z); }
+      const B = broke, bt = B ? B.t : 0, len = B ? tip.distanceTo(lp1.set(B.x, -B.y + 6, B.z)) : 0, back3 = B ? Math.min(1, (10 * bt + 60 * bt * bt) / Math.max(len, 1)) : 0, whip = (u, o) => { const near2 = Math.min(1, .5 * (1.36 ** (u * 24) - 1) / Math.max(len, 1)), k = u >= 1 ? 1 : near2, amp = 3.4 * Math.exp(-near2 * len / 14) * Math.min(1, bt * 9) * Math.exp(-bt * .7); o.set(B.x, -B.y + 6, B.z).lerp(tip, 1 - (1 - k) * (1 - back3)); o.x += Math.sin(u * 17 + bt * 22) * amp; o.y += Math.cos(u * 13 + bt * 19) * amp * .8; return o; }, at2 = B ? whip : spot;
+      for (let i = 0; i <= 24; i++) { at2(i / 24, lp0); at2(i / 24 + .02, lp1).sub(lp0); if (lp1.lengthSq() < 1e-8) lp1.set(0, 1, 0); lpc.copy(cam.position).sub(lp0); const w = lpc.length() * (B ? .0024 : .0014); lp1.cross(lpc).normalize().multiplyScalar(w); lp.setXYZ(i * 2, lp0.x + lp1.x, lp0.y + lp1.y, lp0.z + lp1.z); lp.setXYZ(i * 2 + 1, lp0.x - lp1.x, lp0.y - lp1.y, lp0.z - lp1.z); }
       lp.needsUpdate = true; const h = fight ? clamp((ten - .55) / .4, 0, 1) * 2 : 0; line.material.color.copy(lineC[h > 1 ? 1 : 0]).lerp(lineC[h > 1 ? 2 : 1], h > 1 ? h - 1 : h); }
     lane.visible = cast && view === 'side' && !lureMode; lane.position.set(px, py, pz); { // With nothing on, the tackle hangs from the line, sways as it moves and turns slowly. With a fish on it lies along the line, with its bend in the mouth and the bait gone.
       const on = hooked.length > 0, B = lures.Spinner.userData.blade; tackle.visible = state !== 'idle' && !broke; tackle.position.set(px, py, pz); spin += dt * (held ? 22 : 5);
