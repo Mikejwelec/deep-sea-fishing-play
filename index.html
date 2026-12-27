@@ -481,7 +481,7 @@ let view = 'side', manual = false;
 const size = kg => clamp(Math.log(kg / .2) / Math.log(95 / .2), 0, 1);
 // One rule: hold to reel it in, let go while it runs. need: seconds of reeling to beat it. pull: where the tension settles while you reel.
 // snap: how fast the line tightens if you keep reeling while it runs. run: how many metres it runs. rest: the shortest gap between runs. slip: seconds you can leave it unreeled before it is off.
-const fightOf = kg => { const z = size(kg); return { z, need: 1.4 + 8.6 * z * z, pull: .46 + .16 * z, snap: .35 + .2 * z, run: 3 + 8 * z, rest: 2.4 - z, slip: 6 - 2 * z }; };
+const fightOf = kg => { const z = size(kg); return { z, need: 1.4 + 8.6 * z * z, pull: .46 + .16 * z, snap: .18 + .22 * z * z, run: 3 + 8 * z, rest: 2.4 - z, slip: 6 - 2 * z }; };
 // How each kind of fish runs, on top of its size. The rule never changes: reel, and let go while it runs. on, gap and far stretch how long a run lasts, the wait between runs and how far it goes;
 // sink: metres down for each metre out. now: the word on the bar. let: the prompt to let go. say: what is said as it is hooked.
 const WAYS = {
@@ -2137,7 +2137,7 @@ function huntStep(dt) {
     if (why) { snub = true; msg(b.name + ' looked at the lure and turned away. ' + why); }
   }
 }
-const bossFight = () => { const k = seaNow(), r = rankOf(k); return { z: 1, need: 11 + r, pull: .62, snap: .78 + r * .03, drain: .015, run: 14, rest: 1.7 - r * .08, slip: 3, p: bossRec(k).worn, move: 5, act: 0, round: 0 }; };
+const bossFight = () => { const k = seaNow(), r = rankOf(k); return { z: 1, need: 11 + r, pull: .62, snap: .5 + r * .015, drain: .015, run: 14, rest: 1.7 - r * .08, slip: 3, p: bossRec(k).worn, move: 5, act: 0, round: 0 }; };
 // Every boss warns you, then does its trick. It is always the same rule: hold to reel, let go while it runs.
 // Thrash: three short runs in a row. Ink: the bar goes dark and it runs in the middle, so watch the fish. Leap: two leaps in a row once it is near the top, two hard runs before that.
 const TRICKS = { thrash: ['About to thrash. Let go!', 2.2], ink: ['Ink coming. Watch the fish!', 2.6], leap: ['About to leap. Let go!', 2.55] };
@@ -2154,7 +2154,7 @@ function bossMoves(g, dt) {
     if (g.act <= 0) { g.move = (b.trick === 'leap' ? 7 : 5.5) - g.round * .9 + Math.random() * 2; g.surge = 0; }
   } else if ((g.move -= dt) < 1.1) { g.tell = b.trick === 'leap' && !g.leaps && depth >= 9 ? 'About to run. Let go!' : warn; g.surge = 0; g.leap = false; g.next = Math.max(g.next, 1.2); if (g.move <= 0) g.act = len; }
 }
-const bossOff = g => { const k = g.f.boss, s = bossRec(k), was = s.worn; s.worn = Math.max(was, Math.round(Math.min(.6, g.p * .7) * 100) / 100); s.away = spell() + 1; called = ''; msg((g.t >= 1 ? 'The line snapped. ' : 'Too slack, and it threw the hook. ') + BOSS[k].name + ' got away' + (s.worn > was ? ', but it is worn down and the next fight starts ' + Math.round(s.worn * 100) + '% done.' : '.')); };
+const bossOff = g => { const k = g.f.boss, s = bossRec(k), was = s.worn; s.worn = Math.max(was, Math.round(Math.min(.65, g.p * .85) * 100) / 100); s.away = spell() + 1; called = ''; msg((g.t >= 1 ? 'The line snapped. ' : 'Too slack, and it threw the hook. ') + BOSS[k].name + ' got away' + (s.worn > was ? ', but it is worn down and the next fight starts ' + Math.round(s.worn * 100) + '% done.' : '.')); };
 const bossDown = g => { const k = g.f.boss, s = bossRec(k); s.wins++; s.kg = Math.max(s.kg, g.f.kg); s.worn = 0; s.away = spell() + 8; };
 const clockOf = h => { const m = Math.floor((h % 24) * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 let huntWas = '';
