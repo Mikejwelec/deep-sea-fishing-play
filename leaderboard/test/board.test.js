@@ -1,6 +1,6 @@
 import { env, reset, applyD1Migrations, createScheduledController } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import worker, { openDays } from "../src/index.js";
+import worker, { openDays, openWeek, postCup } from "../src/index.js";
 
 const BASE = "https://board.test";
 const GAME = "https://mikejwelec.github.io";
@@ -360,5 +360,49 @@ describe("daily clean-up", () => {
     await worker.scheduled(createScheduledController(), env);
     const { results } = await env.DB.prepare("SELECT day FROM scores ORDER BY day").all();
     expect(results.map((r) => r.day)).toEqual([dayOffset(-60), dayOffset(-59), dayOffset(0)]);
+  });
+});
+
+describe("weekend contest", () => {
+  const sat = Date.UTC(2027, 0, 2, 10), week = "2027-01-02";
+  const cup = async (n, kg, over = {}, now = sat) => {
+    const req = new Request(BASE + "/cup", { method: "POST", body: JSON.stringify({ week, id: hex(n), name: [3, 7, 482], kg, ...over }), cf: { country: "AU" } });
+    return (await postCup(req, env, now)).json();
+  };
+
+  it("is open on Saturday and Sunday, and a little after", () => {
+    expect(openWeek(Date.UTC(2027, 0, 1, 23, 59))).toBe(null);
+    expect(openWeek(Date.UTC(2027, 0, 2))).toBe(week);
+    expect(openWeek(Date.UTC(2027, 0, 3, 23, 59))).toBe(week);
+    expect(openWeek(Date.UTC(2027, 0, 4, 0, 10))).toBe(week);
+    expect(openWeek(Date.UTC(2027, 0, 4, 0, 20))).toBe(null);
+  });
+  it("ranks by the heaviest fish and keeps each device's best", async () => {
+    expect(await cup(1, 14.2)).toMatchObject({ ok: true, rank: 1, total: 1 });
+    expect(await cup(2, 16.5)).toMatchObject({ ok: true, rank: 1, total: 2 });
+    expect(await cup(1, 9)).toMatchObject({ ok: true, rank: 2, best: { kg: 14.2 } });
+    const b = await board("day=c" + week + "&id=" + hex(1));
+    expect(b.top.map((e) => e.kg)).toEqual([16.5, 14.2]);
+    expect(b.me).toMatchObject({ rank: 2, kg: 14.2 });
+  });
+  it("stays off the daily board", async () => {
+    await cup(1, 14.2);
+    expect((await board("day=" + week)).total).toBe(0);
+  });
+  it("refuses the wrong weekend, a weekday and an impossible weight", async () => {
+    expect((await cup(1, 5, { week: "2026-12-26" })).error).toBe("week");
+    expect((await cup(1, 5, {}, Date.UTC(2027, 0, 6))).error).toBe("week");
+    for (const kg of [0, -1, 401, "9", null]) expect((await cup(1, kg)).error).toBe("kg");
+  });
+  it("is reachable at /cup", async () => {
+    const res = await call("/cup", { method: "POST", body: { week: "x" } });
+    expect(await res.json()).toEqual({ ok: false, error: "week" });
+  });
+  it("is cleaned up after 60 days, and not before", async () => {
+    const put = (day, n) => env.DB.prepare("INSERT INTO scores (day,id,a,b,n,cc,score,kg,tries,created,updated) VALUES (?,?,1,1,1,'AU',1,1,1,1,1)").bind(day, hex(n)).run();
+    await put("c" + dayOffset(-70), 1); await put("c" + dayOffset(-10), 2); await put(dayOffset(-70), 3); await put(today(), 4);
+    await worker.scheduled(createScheduledController(), env);
+    const { results } = await env.DB.prepare("SELECT day FROM scores ORDER BY day").all();
+    expect(results.map((r) => r.day)).toEqual([today(), "c" + dayOffset(-10)]);
   });
 });
