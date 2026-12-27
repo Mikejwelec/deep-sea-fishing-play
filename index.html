@@ -212,7 +212,8 @@ button:active{transform:translateY(1px)}
 #fg-rev{position:absolute;inset:0;pointer-events:none;--white:#fff8e6;z-index:2;background:none;font-family:var(--head);color:var(--white)}
 #fg-rev::after{content:'';position:absolute;inset:50% 0 0;z-index:-1;background:linear-gradient(transparent,rgba(5,9,13,.93) 42%)}
 #fg-rev.on-new::after{display:none}#fg-rev.on-tank::after{display:none}
-.showing .pad{z-index:3}.showing :is(.keys .sail,#fg-tip,#fg-way),.telling .keys{display:none}
+.showing .pad{z-index:3}.showing :is(.keys .sail,#fg-tip,#fg-way){display:none}
+#fg-rev .spin{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);text-align:center;text-shadow:0 1px 6px #000,0 0 14px #000}.telling canvas{cursor:grab}.telling canvas:active{cursor:grabbing}
 #fg-rev h2{margin:0;font-weight:700;font-size:clamp(34px,10.5vw,54px);line-height:1;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 #fg-rev p{position:static;margin:0;text-align:inherit;font:15px/1.35 var(--text);color:var(--white)}
 #fg-rev .gold{color:#ffd35c}.sr{position:absolute;opacity:0}
@@ -500,22 +501,22 @@ body *{text-transform:none!important;letter-spacing:0!important}
 .wood .bar{gap:10px;top:0;padding-top:calc(var(--top) + 14px);align-items:flex-start}.wood .bar>*{position:relative;overflow:visible;min-height:46px;background:var(--wood);color:#fff8e6;border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;text-shadow:0 2px 0 #4a2a0e;font-weight:600;font-size:17px;padding:0 14px}.wood .bar>*::before{content:'';position:absolute;left:12px;right:12px;top:-34px;height:30px;border:solid #d9c08a;border-width:0 4px;pointer-events:none}.wood .bar button:not(:disabled):hover{background:var(--wood);filter:brightness(1.12)}.wood .bar .full{width:46px;padding:0}.wood .bar .coin{color:#ffe07a}.wood #fg-mis b{color:#ffe07a}
 .wood #fg-goal{left:var(--misx,110px);top:calc(var(--top) + 62px);gap:10px;padding:14px!important;background:repeating-conic-gradient(#c99a63 0 25%,#c2925b 0 50%) 0 0/12px 12px!important;border:8px solid #6b4220;width:min(400px,calc(100vw - 2*var(--side)))}
 .wood .mc{background:#fff6dc;color:#2b2016;position:relative;padding:16px 12px 12px;box-shadow:5px 5px 0 rgba(60,30,8,.35)}.wood .mc::before{content:'';position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;background:#d8352a;box-shadow:inset -4px -4px 0 #9c1f18}.wood .mc.order{background:#dff0c4}.wood .mc.order::before{background:#3f9a4a;box-shadow:inset -4px -4px 0 #296b33}.wood .mc small{color:#6a563e}.wood .mc em,.wood .mi>b{color:#a3261d}.wood .mi{background:rgba(120,80,30,.13)}.wood .mi>i{background:#fff;box-shadow:inset 0 0 0 3px #8a6a44}.wood .mi.ok>i{background:#7fd06a}.wood .mi.ok>b,.wood .mi.ok>div{color:#2f6f2c}.wood .mtr{background:rgba(120,80,30,.25)}.wood .mtr i{background:#d8352a}.wood .mrow button{background:#8a5a32;color:#fff8e6}.wood .mrow button:hover{background:#a5703f}
-.wood:not(.showing) .keys{align-items:flex-end;gap:6px}.wood:not(.showing) .keys>:not([hidden]){position:static!important;border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;background:var(--wood);color:#fff8e6;text-shadow:0 2px 0 #4a2a0e}.wood:not(.showing) .keys #fg-go{background:repeating-linear-gradient(0deg,rgba(80,0,0,.22) 0 2px,transparent 2px 16px),#cf3a2c;border-color:#8a2018;border-right-color:#6e160f;border-bottom-color:#6e160f;min-width:190px;min-height:70px;font-size:25px;font-weight:700}.wood .keys .sail{min-height:54px}.wood .keys #fg-box{width:96px;margin-right:10px;padding:2px}.wood .keys #fg-box .pic{width:58px;height:58px}.wood .keys #fg-box small{color:#ffe07a}.wood .keys #fg-chum{margin-left:10px;width:96px;min-height:70px;padding:4px;line-height:1.25}.wood .keys #fg-chum b{display:block;color:#ffe07a}.wood #fg-tip{background:none;text-shadow:0 2px 0 #0b0e14,0 0 10px #000}.wood #fg-way{border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;background:var(--wood);text-shadow:0 2px 0 #4a2a0e}.wood #fg-way small{color:#ffe9b0}
+:not(.showing)>.wood .keys{align-items:flex-end;gap:6px}:not(.showing)>.wood .keys>:not([hidden]){position:static!important;border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;background:var(--wood);color:#fff8e6;text-shadow:0 2px 0 #4a2a0e}:not(.showing)>.wood .keys #fg-go{background:repeating-linear-gradient(0deg,rgba(80,0,0,.22) 0 2px,transparent 2px 16px),#cf3a2c;border-color:#8a2018;border-right-color:#6e160f;border-bottom-color:#6e160f;min-width:190px;min-height:70px;font-size:25px;font-weight:700}.wood .keys .sail{min-height:54px}.wood .keys #fg-box{width:96px;margin-right:10px;padding:2px}.wood .keys #fg-box .pic{width:58px;height:58px}.wood .keys #fg-box small{color:#ffe07a}.wood .keys #fg-chum{margin-left:10px;width:96px;min-height:70px;padding:4px;line-height:1.25}.wood .keys #fg-chum b{display:block;color:#ffe07a}.wood #fg-tip{background:none;text-shadow:0 2px 0 #0b0e14,0 0 10px #000}.wood #fg-way{border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;background:var(--wood);text-shadow:0 2px 0 #4a2a0e}.wood #fg-way small{color:#ffe9b0}
 @media (max-width:640px){
 .wood .bar #fg-wx{position:absolute;right:0;top:100%;min-height:0;margin-top:4px;padding:3px 8px!important;font-size:13px!important;line-height:1.3;max-width:62vw;border:0!important;background:rgba(15,26,32,.75)!important;text-shadow:none!important;pointer-events:auto}.wood .bar #fg-wx::before{display:none}.wood.mis .bar #fg-wx{display:none}
 .wood .bar{font-size:15px}.wood #fg-mis .bdg{width:22px;height:22px}.wood #fg-mis{gap:7px}
 .wood #fg-way{top:calc(var(--top) + 92px)}
 .wood .bar{gap:6px}.wood .bar>*{padding:0 8px;font-size:15px;min-height:44px}.wood .bar .full{width:40px}.wood #fg-mis>i{display:none}.wood #fg-goal{left:var(--side);right:var(--side);width:auto}
-.wood:not(.showing):not(.fishing) .keys{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:5px}.wood:not(.showing):not(.fishing) .keys #fg-go{grid-column:2/4;grid-row:1;min-width:0;padding:0;min-height:78px}.wood:not(.showing) .keys #fg-box{grid-column:1;grid-row:1;width:auto;margin:0;height:78px}.wood:not(.showing) .keys #fg-box .pic{width:44px;height:38px;object-fit:contain}.wood:not(.showing) .keys #fg-chum{grid-column:4;grid-row:1;width:auto;margin:0;height:78px}.wood:not(.showing) .keys .sail{width:auto;min-height:46px}.wood:not(.showing) .keys:not(:has(#fg-chum:not([hidden]))) #fg-go{grid-column:2/5!important}
+:not(.showing)>.wood:not(.fishing) .keys{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:5px}:not(.showing)>.wood:not(.fishing) .keys #fg-go{grid-column:2/4;grid-row:1;min-width:0;padding:0;min-height:78px}:not(.showing)>.wood .keys #fg-box{grid-column:1;grid-row:1;width:auto;margin:0;height:78px}:not(.showing)>.wood .keys #fg-box .pic{width:44px;height:38px;object-fit:contain}:not(.showing)>.wood .keys #fg-chum{grid-column:4;grid-row:1;width:auto;margin:0;height:78px}:not(.showing)>.wood .keys .sail{width:auto;min-height:46px}:not(.showing)>.wood .keys:not(:has(#fg-chum:not([hidden]))) #fg-go{grid-column:2/5!important}
 }
 .stage.mis.wood #fg-tip{visibility:hidden}
-.wood:not(.showing) .keys>#fg-box:not([hidden]),.wood:not(.showing) .keys>#fg-chum:not([hidden]){background:var(--wood)}
+:not(.showing)>.wood .keys>#fg-box:not([hidden]),:not(.showing)>.wood .keys>#fg-chum:not([hidden]){background:var(--wood)}
 .wood #fg-goal .mc .hd small{color:#6a563e}
 @media (max-width:640px){.stage.mis.wood :is(#fg-way,#fg-wx){display:none}.wood .bar{gap:4px}.wood .bar>*{padding:0 6px;border-width:3px}.wood #fg-mis{gap:5px}.wood .bar .full{width:36px}}
-@media (max-height:480px){.wood #fg-goal{max-height:calc(100% - var(--top) - 62px)}.wood:not(.showing) .keys #fg-go{min-height:54px}.wood .keys #fg-box .pic{width:40px;height:34px}.wood .keys #fg-chum{min-height:54px}}
+@media (max-height:480px){.wood #fg-goal{max-height:calc(100% - var(--top) - 62px)}:not(.showing)>.wood .keys #fg-go{min-height:54px}.wood .keys #fg-box .pic{width:40px;height:34px}.wood .keys #fg-chum{min-height:54px}}
 .wood .shops button{border-radius:0!important}.wood .shops button{border:4px solid rgba(0,0,0,.3)!important;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .wood #fg-way.sell{background:repeating-linear-gradient(0deg,rgba(120,60,0,.2) 0 2px,transparent 2px 16px),#f0b43a;color:#2b1a06;text-shadow:none}.wood #fg-way.sell small{color:#4a2f08}
-@media (max-width:640px){.wood .shops{gap:4px}.wood .shops button{padding:4px 8px!important;border-width:3px!important}}.wood:not(.showing) .keys>#fg-box:not([hidden]){background:#fff6dc;color:#2b2016;text-shadow:none}.wood:not(.showing) .keys>#fg-box small{color:#a3261d}.wood .keys>#fg-box:hover,.wood .keys>.sail:hover,.wood .keys>#fg-chum:hover{filter:brightness(1.08)}
+@media (max-width:640px){.wood .shops{gap:4px}.wood .shops button{padding:4px 8px!important;border-width:3px!important}}:not(.showing)>.wood .keys>#fg-box:not([hidden]){background:#fff6dc;color:#2b2016;text-shadow:none}:not(.showing)>.wood .keys>#fg-box small{color:#a3261d}.wood .keys>#fg-box:hover,.wood .keys>.sail:hover,.wood .keys>#fg-chum:hover{filter:brightness(1.08)}
 .mc.next>.mtr{margin:0}.wood .mc.next{background:#d9ecf5}.wood .mc.next::before{background:#2f7fb0;box-shadow:inset -4px -4px 0 #1f5a80}
 #fg-pin{top:calc(var(--top) + 72px)}.mis #fg-pin{visibility:hidden}@media (max-width:640px){#fg-pin{top:calc(var(--top) + 96px)}}
 .stage :is(#fg-orders,#fg-waters)>div{border:8px solid #6b4220}
@@ -523,7 +524,7 @@ body *{text-transform:none!important;letter-spacing:0!important}
 .wood #fg-pin .wait{border:4px solid #6b4220;background:var(--wood)}
 @media (max-width:640px){.wood .bar #fg-wx{color:#fff8e6}}
 .wood #fg-tip:not(.hot){background:rgba(15,26,32,.74);text-shadow:none}.wood.surge #fg-go{color:#fff8e6}
-@media (max-width:640px){.wood:not(.showing):not(.fishing) .keys .sail{grid-row:2}.wood:not(.showing):not(.fishing) .keys:has(#fg-box[hidden]) #fg-go{grid-column:1/4!important}.wood:not(.showing):not(.fishing) .keys:has(#fg-box[hidden]):not(:has(#fg-chum:not([hidden]))) #fg-go{grid-column:1/5!important}}
+@media (max-width:640px){:not(.showing)>.wood:not(.fishing) .keys .sail{grid-row:2}:not(.showing)>.wood:not(.fishing) .keys:has(#fg-box[hidden]) #fg-go{grid-column:1/4!important}:not(.showing)>.wood:not(.fishing) .keys:has(#fg-box[hidden]):not(:has(#fg-chum:not([hidden]))) #fg-go{grid-column:1/5!important}}
 .wood #fg-tip.hot{background:var(--red);font-size:24px;text-shadow:none}
 /* Ice fishing and the meal, in the same wood. */
 .wood :is(#fg-ikeys button,#fg-meal){border:4px solid #6b4220;border-right-color:#53310f;border-bottom-color:#53310f;border-radius:0;background:var(--wood);color:#fff8e6;text-shadow:0 2px 0 #4a2a0e}.wood #fg-meal b{color:#ffe07a}.wood #fg-ikeys #fg-icook{background:var(--wood)}.wood #fg-ikeys button:hover{filter:brightness(1.1)}
@@ -3094,12 +3095,12 @@ const byPond = () => seaNow() === 'pond', onPon = () => byPond() && !yard.open &
 const goingTo = place => (byPond() ? 'Walking to the ' + place + '. Tap the water' : 'Sailing to the ' + place + '. Tap the sea') + ' or an arrow to stop.';
 function begin() { if (byPond()) return PON.begin(PON.START); boatX = (fw()?.start || 40) * M; hx = aim = tr = boatX + 30; boatZ = hz = aimZ = 0; turn = 0; }
 // ---- The catch screen: what it says ----
-// part: 'new' a new species is announced, 'hold' the angler holds the fish up, 'tank' the record catches. prize: the record fish in the tank; tankSea: whose sea.
-let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0, restAt = -9; // restAt: the clock when it was put away; the boat has a quiet second before a tap can cast. landedAt: the clock when it came up; a tap in the half second after that was meant for the reel
+// part: 'new' a new species is announced and can be turned round by dragging it, until the player goes on; 'hold' the angler holds the fish up, 'tank' the record catches. prize: the record fish in the tank; tankSea: whose sea.
+let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0, spun = { a: 0 }, restAt = -9; // restAt: the clock when it was put away; the boat has a quiet second before a tap can cast. landedAt: the clock when it came up; a tap in the half second after that was meant for the reel. spun: how far round the new fish is; own once the player has turned it, v its speed after a flick, x where the finger is
 const spKey = f => f.sea + '|' + f.sp, bossNamed = sp => Object.keys(BOSS).find(k => BOSS[k].name === sp), seaFish = sea => [...[...SPECIES[sea], ...MYTHS[sea]].map(x => x[0]), ...(BOSS[sea] ? [BOSS[sea].name] : [])], nthOf = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // Called as a fish is landed, before it is counted: notes what is special about it, and keeps the heaviest of each species for the tank.
 const remember = f => {
-  const s = (save.log.sp ??= {})[spKey(f)] ??= { n: 0, kg: 0 }; f.fresh = !s.n; f.was = s.kg; f.nth = s.n + 1; f.pb = save.best > 0 && f.kg > save.best; part = f.fresh ? 'new' : 'hold'; landedAt = clock;
+  const s = (save.log.sp ??= {})[spKey(f)] ??= { n: 0, kg: 0 }; f.fresh = !s.n; f.was = s.kg; f.nth = s.n + 1; f.pb = save.best > 0 && f.kg > save.best; part = f.fresh ? 'new' : 'hold'; landedAt = clock; spun = { a: 0 };
   if (f.kg > s.kg) s.r = { rar: f.rar, value: f.value, fi: f.fi ?? FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue, at: Math.round(f.at || 0) };
 };
 // A fish as it looks in the collection before its own colours are known.
@@ -3117,7 +3118,7 @@ function catchWords() {
   for (const id of ['fg-prev', 'fg-nextf']) { $(id).hidden = !f || part !== 'tank'; $(id).disabled = caughtIn(tankSea).length < 2; }
   if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); onShelf(); return; }
   rev.textContent = ''; rev.className = 'on-' + part; if (!f) return; rev.dataset.sea = tankSea;
-  if (part === 'new') el('b', 'sr', 'New catch: ' + f.sp, rev);
+  if (part === 'new') { el('b', 'sr', 'New catch: ' + f.sp, rev); el('p', 'spin', 'Drag to turn it', rev); }
   if (part === 'hold') {
     const vs = f.versus, got = caughtIn(f.sea).length, best = !vs && !f.go && !f.fresh && f.kg > f.was; if (vs?.won) el('div', 'stamp', 'You beat it', rev); if (best) el('div', 'stamp', 'New best', rev);
     const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (tooBig(f) && !daily && !vs && !f.go) el('p', 'gold', 'Too big for the ice. Towed behind, so you sail slower.', p); if (stowed.length && !vs && !f.go) el('p', 'gold', stowTale(f), p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
@@ -3146,7 +3147,7 @@ const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '
 const openTank = (sea, sp) => { const all = caughtIn(sea).map(n => recordFish(sea, n)); part = 'tank'; if (prize?.sp !== sp || tankSea !== sea) prize = all.find(f => f.sp === sp) || all.sort((a, b) => b.kg - a.kg)[0] || null; tankSea = sea; };
 const flip = by => { const all = caughtIn(tankSea); if (all.length > 1) openTank(tankSea, all[(all.indexOf(prize.sp) + by + all.length) % all.length]); };
 // Leaves the part that is up: the letters and the tank go to the angler, the angler back to the sea.
-const stepBack = () => { if (CAT.busy()) return; if (CAT.fish && part === 'hold') return CAT.steal(); /* it is quicker than you */ if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
+const stepBack = () => { if (CAT.busy()) return; if (CAT.fish && part === 'hold') return CAT.steal(); /* it is quicker than you */ if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else { part = 'hold'; landedAt = clock; } prize = null; hud(); };
 // The message line. It comes up over the picture for as long as it takes to read. A quiet one only repeats what the prompt or the gauge already shows, so it is left for screen readers.
 let sayOff = 0;
 const say = () => { const l = $('fg-log'); l.classList.add('up'); clearTimeout(sayOff); sayOff = setTimeout(() => l.classList.remove('up'), clamp(1600 + l.textContent.length * 55, 2600, 11000)); };
@@ -3164,7 +3165,7 @@ function hud() {
   $('fg-day').hidden = !daily; 
   if (daily) $('fg-day').textContent = daily.cup ? (kg => kg ? daily.casts + (daily.casts === 1 ? ' cast · best ' : ' casts · best ') + kgs(kg) : 'Contest · ' + daily.casts + ' casts left')(cupRec(daily.cup.wk).kg) : daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
-  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : byPond() ? 'Back to fishing' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
+  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : part === 'new' ? 'Hold it up' : dcDue ? 'See result' : byPond() ? 'Back to fishing' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ hunt = fight && theft && !theft.out ? theft.who : '';
   $('fg-fight').className = (fight?.f.boss ? 'boss ' : '') + (fight?.ink ? 'ink ' : '') + (hunt ? 'hunt ' : '') + (fight?.fray > .12 && ten > .6 ? 'fray' : '');
   $('fg-fight').hidden = !fight; // the tension bar is only up while a fish is fighting
@@ -5659,7 +5660,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (key !== scened) { const same = scened?.slice(0, 4) === key.slice(0, 4); scened = key; if (!same) born = t; strike(bang); strike(tank); bang = tank = null; camSide = Math.cos(boat.rotation.y) < 0 ? -1 : 1; if (key && part === 'new') bang = makeBang(reveal[0]); if (key && part === 'tank') tank = makeTank(tankSea); }
     const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !COOK.on && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false; strand.visible = strand2.visible = false; if (R.rodG.scale.x !== 1) { R.rodG.position.copy(R.rodAt); R.rodG.rotation.set(0, 0, .75); R.rodG.scale.setScalar(1); }
     if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
-    if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
+    if (part === 'new') { const dt = clamp(t - swum, 0, .1); swum = t; if (!spun.own) spun.a = .32 + Math.sin(t * .9) * .38; else if (spun.x == null) { spun.a += spun.v * dt; spun.v *= Math.exp(-dt * 2.5); } const near = .7; /* the same picture from closer by, so a long fish turned end on stays clear of the letters */ const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D).multiplyScalar(near); stageG.localToWorld(v); pose(f, v, near * Math.min(vw * .68, vh * (tall ? .43 : .68)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), spun.a, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
     else if (up) holdUp(f, t, u, R);
     else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
@@ -6288,7 +6289,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       const c = Math.cos(boat.rotation.y), n = Math.sin(boat.rotation.y), x = this.cx - boat.position.x, z = this.cz - boat.position.z; kit.at.set(x * c - z * n, .85, x * n + z * c);
     } };
   const frame = () => {
-    pace(); PON.menu = !!(MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden); if (PON.menu) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (part === 'new' && reveal.length && scened && clock - born > 1.9) part = 'hold'; if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
+    pace(); PON.menu = !!(MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden); if (PON.menu) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
     const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t; was3.news = news;
     if (shipKey() !== built) buildBoat();
@@ -6849,7 +6850,7 @@ function showCol() {
 $('fg-rec').addEventListener('click', () => { if (reveal.length) { openTank(reveal[0].sea, reveal[0].sp); hud(); } });
 $('fg-shut').addEventListener('click', () => { stepBack(); cv.focus({ preventScroll: true }); });
 $('fg-prev').addEventListener('click', () => flip(-1)); $('fg-nextf').addEventListener('click', () => flip(1));
-globalThis.addEventListener?.('keydown', e => { if (!reveal.length || snap || !$('fg-menu').hidden) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') stepBack(); else if (part === 'tank' && by) flip(by); else return; e.preventDefault(); e.stopPropagation(); }, true);
+globalThis.addEventListener?.('keydown', e => { if (!reveal.length || snap || !$('fg-menu').hidden) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') stepBack(); else if (part === 'tank' && by) flip(by); else if (part === 'new' && by) { spun.own = true; spun.v = by * 3; } else return; e.preventDefault(); e.stopPropagation(); }, true);
 const busy = () => daily.cup ? 'Leave the contest first, from the menu.' : daily.duel ? 'Take your cast first.' : 'Finish the daily run first.';
 // Starts the daily fish-off, or gives it up.
 const fishOff = () => {
@@ -7011,8 +7012,11 @@ const point = e => {
 };
 cv.addEventListener('pointermove', point);
 // A click only casts: clicking while steering used to reel the line straight back in.
-cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle' && part === 'tank') { const r = cv.getBoundingClientRect(), sp = R?.record?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (sp) openTank(tankSea, sp); return; } if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
+cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle' && part === 'tank') { const r = cv.getBoundingClientRect(), sp = R?.record?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (sp) openTank(tankSea, sp); return; } if (reveal.length && state === 'idle' && part === 'new') return void (spun.x = e.clientX, spun.v = 0, spun.at = e.timeStamp); if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { held = false; if (ev === 'pointercancel') wind = null; });
+// Dragging the new fish turns it, and it glides on when let go; a tap that never moved goes on to the angler.
+cv.addEventListener('pointermove', e => { if (spun.x == null) return; if (spun.moved) { const d = (e.clientX - spun.x) * .011; spun.a += d; spun.v = clamp(d / Math.max(.008, (e.timeStamp - spun.at) / 1000), -9, 9); } else if (Math.abs(e.clientX - spun.x) < 8) return; spun.own = spun.moved = true; spun.x = e.clientX; spun.at = e.timeStamp; });
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (spun.x == null) return; const tap = ev === 'pointerup' && !spun.moved; if (e.timeStamp - spun.at > 80) spun.v = 0; spun.x = null; spun.moved = false; if (tap && part === 'new' && reveal.length && clock - landedAt >= .5) stepBack(); });
 // Turning the view: the right mouse button drags it, and the two signs at the sides turn it for as long as they are held. The left button stays with the rod.
 cv.addEventListener('pointerdown', e => { if (e.button !== 2 || !GAZE.can()) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} GAZE.drag = { x: e.clientX, a: GAZE.a }; kick(); });
 cv.addEventListener('pointermove', e => { if (GAZE.drag) GAZE.to(GAZE.drag.a + (e.clientX - GAZE.drag.x) / cv.clientWidth * 2.4); });
@@ -8307,12 +8311,20 @@ const SND = (() => {
     land(rar, record, over, fresh) {
       const t = now(), n = 3 + lim(rar, 0, 4) - (rar < 1 ? 1 : 0);
       hiss('lowpass', 2600, 380, .7, .26, .01, .55); tone(220, 80, .18, .004, .18); // it breaks the surface
-      for (let i = 0; i < n; i++) bell(NOTES[i], .1, i === n - 1 ? .9 : .3, t + .22 + i * .085);
-      let end = t + .22 + n * .085;
+      if (fresh) play.trumpets(t + .22); else for (let i = 0; i < n; i++) bell(NOTES[i], .1, i === n - 1 ? .9 : .3, t + .22 + i * .085);
+      let end = t + .22 + (fresh ? 1.6 : n * .085);
       if (rar >= 4) { for (let i = 0; i < 8; i++) bell(NOTES[2 + i % 4] * 2, .035, .35, end + i * .06); end += .5; } // a legendary shimmers
       if (fresh) { tone(120, 42, .4, .004, .3, 'sine', t + .12); hiss('lowpass', 1800, 200, .7, .2, .002, .2, t + .12); } // a species never caught before lands with a stamp
       if (record) { bell(1568, .09, .3, end + .12); bell(2093, .1, .9, end + .26); end += .45; }
       if (over) play.fanfare(end + .25);
+    },
+    // Two trumpets for a species never caught before: a run up, and the top note held.
+    trumpets(t = now()) {
+      for (const [f, at, len] of [[392, 0, .1], [523, .14, .1], [659, .28, .1], [784, .42, .2], [659, .68, .1], [784, .82, .75]]) for (const [m, v] of [[1, .075], [f === 784 ? 5 / 6 : f === 659 ? 4 / 5 : 3 / 4, .045]]) {
+        const a = t + at, g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.frequency.setValueAtTime(700, a); lp.frequency.linearRampToValueAtTime(3600, a + .05); lp.frequency.linearRampToValueAtTime(2200, a + len); // the brass brightens as the note is blown
+        g.gain.setValueAtTime(.0001, a); g.gain.linearRampToValueAtTime(v, a + .025); g.gain.setValueAtTime(v, a + len); g.gain.exponentialRampToValueAtTime(.0001, a + len + .12); lp.connect(g); g.connect(out); g.connect(echo);
+        for (const d of [-4, 4]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * m; o.detune.value = d; o.connect(lp); o.start(a); o.stop(a + len + .15); }
+      }
     },
     fanfare(t = now()) { if (t - tFan < 4) return; tFan = t; for (const [i, f] of [392, 523, 659, 784, 1047].entries()) bell(f, .09, 1.4, t + i * .13); }, // the fish-off is over
     thunder() { const v = .2 + Math.random() * .2; hiss('lowpass', 500, 60, .5, v, .06, 2.6); tone(75, 36, v * .6, .05, 1.8); hiss('lowpass', 900, 120, .5, v * .5, .02, .5, now() + .25); },
