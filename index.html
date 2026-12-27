@@ -926,6 +926,9 @@ const $ = id => document.getElementById(id), cv = $('fg-c'), W = 680, H = 380, W
 let R = null;
 const fit = () => R?.fit();
 const LINE = [25, 50, 90, 140, 200, 300, 480, 800, 1300, 2000, 3000];
+// The prehistoric sea has no floor, so past 3,000 m there is always a longer line: each is about a third longer than the last, and dearer. FLOORED: the last one that is any use where there is a bottom.
+// shortcut: 40 of them, down to some 400 million metres; add more if anyone ever gets there
+const FLOORED = LINE.length - 1; while (LINE.length < FLOORED + 41) { const d = LINE[LINE.length - 1] * 1.35, p = 10 ** (Math.floor(Math.log10(d)) - 1); LINE.push(Math.round(d / p) * p); }
 // The sinkers: how many times faster the lure drops with each.
 const WEIGHT = [.6, 1.4, 1.8, 2.3, 2.9, 3.6];
 const UP = {
@@ -934,6 +937,7 @@ const UP = {
   sinker: { cost: [50, 200, 800, 4000, 18000], name: 'Sinker', label: l => ['none', 'split shot', '2 oz lead', '8 oz lead', '2 lb lead', 'cannonball'][l] + (l ? ' · sinks ×' + (WEIGHT[l] / WEIGHT[0]).toFixed(1) : '') },
   torch: { cost: [150, 500, 2000, 8000, 25000], name: 'Torch', label: l => ['none', 'penlight', 'dive torch', 'floodlight', 'searchlight', 'deep sun'][l] },
 };
+for (let c = 180000; UP.line.cost.length < LINE.length - 1; c *= 1.3) { const p = 10 ** (Math.floor(Math.log10(c)) - 1); UP.line.cost.push(Math.round(c / p) * p); }
 const ZONES = [
   { to: 30, name: 'Shallows', col: '#3f6b6c', w: [80, 18, 2, 0, 0] },
   { to: 90, name: 'Kelp shelf', col: '#23454f', w: [55, 32, 12, 1, 0] },
@@ -946,7 +950,9 @@ const ZONES = [
   { to: 2100, name: 'The hadal', col: '#0b0718', w: [0, 3, 19, 42, 36] },
   { to: 3100, name: "World's end", col: '#03201c', w: [0, 2, 15, 43, 40] },
 ];
-const zones = () => FZONES[seaNow()] || ZONES, zoneAt = d => zones().find(z => d < z.to) || zones()[zones().length - 1];
+// Under the last sea. The names run out before the water does.
+const PIT = [[4200, 'The drop'], [5600, 'Below the drop'], [7600, 'The still'], [10500, 'Old dark'], [14000, 'Older dark'], [19000, 'Where sound stops'], [26000, 'No light has been here'], [35000, 'You should go back'], [1e12, 'No name']].map(([to, name]) => ({ to, name, col: '#000000', w: ZONES[ZONES.length - 1].w }));
+const zones = () => FZONES[seaNow()] || (bottomless() ? [...ZONES, ...PIT] : ZONES), zoneAt = d => zones().find(z => d < z.to) || zones()[zones().length - 1];
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
 // How big a fish is drawn (and how big it is to hook): it grows smoothly with weight, so two of a kind are never quite the same.
@@ -1203,10 +1209,12 @@ const hsl = (h, s, l) => `hsl(${h % 360},${s}%,${l}%)`, clamp = (v, a, b) => Mat
 const SHELF = 6000, DROPS = [[5600, 5900, 112], [6600, 6900, 317], [7500, 7850, 495], [8400, 8800, 693], [9300, 9750, 1000]];
 const seaBed = x => { let d = 18 + 344 * Math.min(x, SHELF) / SHELF + Math.max(0, x - SHELF) * .004 + Math.sin(x * .012) * 3; for (const [a, b, m] of DROPS) { const k = clamp((x - a) / (b - a), 0, 1); d += m * k * k * (3 - 2 * k); } return d; };
 // bedAt: how deep it is in the water being fished. The rest here is about the sea.
-const bedAt = x => fw() ? fw().bed(x / M) : seaBed(x);
+// EDGE: where the floor of the prehistoric sea ends (game units from the shore). Past it there is nothing underneath, only NOBED.
+const EDGE = 9850, NOBED = 1e9, bottomless = () => !daily && seaNow() === 'dino';
+const bedAt = x => fw() ? fw().bed(x / M) : bottomless() && x > EDGE ? NOBED : seaBed(x);
 // wallAt: the nearest to shore that the water is d metres deep, looked up from a list made once. minXAt: the nearest to shore that a fish keeps to at that depth.
 const WALL = (() => { const l = []; for (let x = 0; x < WW; x += 5) while (l.length <= seaBed(x)) l.push(x); return l; })();
-const wallAt = d => WALL[clamp(Math.ceil(d), 0, WALL.length - 1)];
+const wallAt = d => bottomless() && d > 2950 ? EDGE : WALL[clamp(Math.ceil(d), 0, WALL.length - 1)];
 const minXAt = d => d < 330 ? clamp((d - 10) / 344 * SHELF, 0, SHELF) : wallAt(d + 8);
 let save = { coins: 0, line: 0, lure: 0, boat: 0, torch: 0, sinker: 0, best: 0, bestName: '', hold: [], log: { n: 0, earned: 0, rar: [0, 0, 0, 0, 0], fin: {}, top: [] } };
 // shortcut: the chat can block saved data, so progress may reset on reload; move it to a real page to keep it
@@ -1411,7 +1419,7 @@ const spanAt = d => { const w = fw(), l = []; for (let x = 10; x < w.len - 10; x
 const across = (x, z, m) => { const w = fw(); return w ? clamp(z, w.far(x / M) + m, w.near(x / M) - m) : z; }; // keeps a boat or a lure off the banks
 const boatLane = z => { const w = fw(); return w ? across(boatX, clamp(z, ...w.lane), 9) : clamp(z, -ZR, ZR); };
 const boatEnd = () => wide() - (fw() ? 90 : 60);
-const maxD = () => Math.min(daily?.deep || (digging() ? Math.max(200, LINE[gear().line]) : LINE[gear().line]), fw()?.deep || 9999), reach = () => Math.min(maxD(), daily ? bedAt(hx) - 1 : floorAt(hx, hz) - REST), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][Math.min(4, casts())]; // one fish a cast now; the boat sizes are the old rule
+const maxD = () => Math.min(daily?.deep || (digging() ? Math.max(200, LINE[gear().line]) : LINE[gear().line]), fw()?.deep || (bottomless() ? NOBED : 9999)), reach = () => Math.min(maxD(), daily ? bedAt(hx) - 1 : floorAt(hx, hz) - REST), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][Math.min(4, casts())]; // one fish a cast now; the boat sizes are the old rule
 // How fast the boat sails and how far it casts, from the one you sail, or DAY.boat for everyone in the fish-off. rx is in game units, rz in metres.
 // Strength: every kilo of fish landed builds the arm, and at each of these totals (save.landed, in kg) it gains a point. A point throws 15% further. Nobody has any in the fish-off.
 const STRONG = [3, 12, 40, 100, 250, 600, 1500, 4000], arm = () => STRONG.filter(k => save.landed >= k).length, strong = () => daily ? 1 : 1 + arm() * .15;
@@ -3244,7 +3252,7 @@ function makeFish(d, as) {
   // The day's fish is a little more common than the rest in the fish-off, so five casts give a fair chance at it.
   const key = seaNow(), open = stocked(key, daily?.date).filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1]) && (daily || fw() || rar < 2 || !WEE.has(x[0]))), some = open.concat(daily ? [] : open.filter(x => sought().includes(x[0])), open.filter(x => NOCT.has(x[0])), open.filter(x => NOCT.has(x[0])), daily || fw() ? [] : open.filter(x => !WEE.has(x[0]))), [spName, kind] = as ? as.sp : daily?.sp && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
   // Every fish grew its own way: grow is about 0.6 for a runt to 1.7 for a whopper, most are near 1. That is pow; trueKg turns it into a weight of its own kind, and its length follows from that (see sizeOf).
-  const k = rnd(), grow = 1.7 ** (rnd() + rnd() - 1), pow = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * grow * (1 + Math.max(0, d - 500) / 2500) * 10) / 10, kg = trueKg(spName, pow);
+  const k = rnd(), grow = 1.7 ** (rnd() + rnd() - 1), pow = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * grow * (1 + Math.max(0, d - 500) / 2500) * 10) / 10, down = bottomless() ? Math.max(1, d / 3000) : 1, kg = grown(trueKg(spName, pow), down);
   let q = rnd() * FIN.reduce((a, b) => a + b.w, 0), fi = 0;
   while (fi < FIN.length - 1 && q >= FIN[fi].w) q -= FIN[fi++].w;
   const sea = SEA[seaNow()], drawn = as ? as.fin : FIN[fi], hue0 = as ? as.hue : Math.floor(sea.hue[0] + rnd() * sea.hue[1]) % 360, span = fw() && spanAt(d), minX = span ? span[0] * M : minXAt(d), maxX = span ? span[1] * M : WW, seed = as ? as.seed : Math.floor(rnd() * 1000);
@@ -3252,7 +3260,7 @@ function makeFish(d, as) {
   const fin = !as?.plain && (drawn.fixed || seed % 16 === 0) ? drawn : PLAIN, hue = tint(spName, hue0, fin === PLAIN);
   // Everything about the cut comes from the pattern number alone, so the same number always gives the same cut.
   const f = {
-    rar, kg, pow, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: priceOf(pow, rar, drawn.m),
+    rar, kg, pow, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: priceOf(pow, rar, drawn.m * down ** .7), // down: past 3,000 m in the last sea there is always a bigger one
     ...cut(seed),
     name: [RAR[rar], fin.fixed ? '' : spName === 'Giant squid' ? { ghost: 'Ghost', wrecker: 'Old wrecker' }[lookOf({ sp: spName, seed })] : fin === PLAIN ? '' : HUES[Math.floor(hue / 30)], fin === PLAIN || fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
     minX, maxX, x: minX + rnd() * (maxX - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
@@ -3263,15 +3271,22 @@ function makeFish(d, as) {
   else if (!as && d > 240 && rnd() < .04 + Math.max(0, d - 500) / 50000) {
     const m = MYTHS[key][Math.floor(rnd() * MYTHS[key].length)];
     const pow2 = Math.round((60 + rnd() * 80) * 10) / 10;
-    Object.assign(f, { myth: true, grow: 1, rar: 4, pow: pow2, kg: trueKg(m[0], pow2, true), kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] });
-    f.s = sizeOf(f.kg, f.sp); f.value = priceOf(pow2, 4, drawn.m * 2);
+    Object.assign(f, { myth: true, grow: 1, rar: 4, pow: pow2, kg: grown(trueKg(m[0], pow2, true), down), kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] });
+    f.s = sizeOf(f.kg, f.sp); f.value = priceOf(pow2, 4, drawn.m * 2 * down ** .7);
   }
   if (f.myth && fin === PLAIN) f.hue = tint(f.sp, hue0, true);
   return f;
 }
 // How far apart the fish live. At 1 about thirty were in the picture at once; now it is a handful, as in real water, and a crowd means a shoal or chum. The pond and the river are small, so they keep a few more.
 const SPARSE = 9;
-function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; for (let d = 4; d < (fw()?.deep || maxD() + 12); d += SPARSE * (fw() ? .6 * (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7))) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = caller = chum = null; for (const r of runaways()) fish.push(comeBack(r)); }
+// Past 3,000 m the water is too deep to fill, so fish are put in only round the lure, once it has nearly stopped, a band of PITS metres at a time. pit: the bands that are done.
+const PITS = 60, pit = new Set(), grown = (kg, down) => down > 1 ? weigh(kg * down ** .8) : kg;
+const pitStep = () => {
+  if (!bottomless() || depth < 2980 || state === 'idle' || vy > 60) return; const b = Math.floor(depth / PITS);
+  for (let i = b - 3; i <= b + 3; i++) if (!pit.has(i) && i * PITS >= 2980) { pit.add(i); for (let n = 0; n < 2; n++) { const f = makeFish((i + rnd()) * PITS); f.pit = i; fish.push(f); } }
+  if (pit.size > 40) { fish = fish.filter(f => f.pit === undefined || f.seen || Math.abs(f.pit - b) < 8); for (const i of pit) if (Math.abs(i - b) >= 8) pit.delete(i); }
+};
+function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; pit.clear(); for (let d = 4; d < (fw()?.deep || Math.min(maxD() + 12, 3012)); d += SPARSE * (fw() ? .6 * (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7))) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = caller = chum = null; for (const r of runaways()) fish.push(comeBack(r)); }
 // ---- Shoals ----
 // Small loose shoals of 6 to 10 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
 // The sea is cut into boxes, SPAN metres wide and one band of DEEPS deep, and salt decides which boxes hold a shoal, so the fish-off has the same ones for everyone. Only the shoals near the lure are live and swim.
@@ -3692,8 +3707,8 @@ const bedStep = (dt, reel, tap) => {
 };
 // The find comes aboard: a few coins for it, and it is counted.
 const keepFind = g => { const n = (save.finds ??= {})[g.k] = (save.finds[g.k] || 0) + 1, name = FINDS[g.k][0]; save.coins += g.v; save.log.earned += g.v; dugUp = { ...g, at: clock }; restAt = clock; const small = (g.v ? 'Worth £' + g.v.toLocaleString() : 'Back it goes') + (n > 1 ? ' · your ' + nthOf(n) : ' · first one'); banner(name, small); msg(name + '. ' + (g.v ? 'Worth £' + g.v.toLocaleString() + '.' : 'Back it goes.'), true); fx('hit', [20, 40, 20]); };
-const sinkBy = () => { if (GHO.ph) return 9; if (digging()) return 15; const v = 4.5 + Math.min(maxD(), 480) * .03 + (maxD() > 480 ? clamp((depth - 150) * .08, 0, 92) : 0); return Math.min(v * (daily ? 1 : WEIGHT[save.sinker || 0]) /* the fish-off keeps its own speed */, Math.max(v, maxD() / 2.5)); };
-const reelIn = () => BOT.ph === 'haul' ? 12 : BOT.ph === 'pull' ? 14 : digging() ? 45 : Math.min(260, (8 + Math.min(maxD(), 480) * .06) * (hooked.length || find ? 2.2 : 1) + (Math.max(0, depth - 300) * .25 + Math.max(0, Math.abs(hx - boatX) / M - 100) * .5) * (hooked.length || find ? 1 : clamp((heldT - 1.5) / 3, 0, 1)));
+const sinkBy = () => { if (GHO.ph) return 9; if (digging()) return 15; const v = 4.5 + Math.min(maxD(), 480) * .03 + (maxD() > 480 ? clamp((depth - 150) * .08, 0, 92) + Math.max(0, depth - 3000) * .06 : 0); return Math.min(v * (daily ? 1 : WEIGHT[save.sinker || 0]) /* the fish-off keeps its own speed */, Math.max(v, maxD() / 2.5)); };
+const reelIn = () => BOT.ph === 'haul' ? 12 : BOT.ph === 'pull' ? 14 : digging() ? 45 : Math.max(0, depth - 3000) * .25 + Math.min(260, (8 + Math.min(maxD(), 480) * .06) * (hooked.length || find ? 2.2 : 1) + (Math.max(0, depth - 300) * .25 + Math.max(0, Math.abs(hx - boatX) / M - 100) * .5) * (hooked.length || find ? 1 : clamp((heldT - 1.5) / 3, 0, 1)));
 // Out past the shelf the cliffs are sheer. A lure or a fish drawn towards the shore slides up the face of one, not through it.
 const offCliff = () => { if (depth > 380) { const x = wallAt(depth - (daily ? 0 : 8)); /* the drawn bed has hollows that go a little deeper than the slope */ if (hx < x) { hx = tr = x; aim = Math.max(aim, x); } } };
 // How fast a fish goes about its business, against the speed it was made with: in spurts, with a glide between. Jellyfish drift.
@@ -3718,7 +3733,7 @@ function step(dt) {
   let kz = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
   GAZE.step(dt); if (GAZE.a) { const [x, z] = GAZE.world(kd + sail, kz + sailZ); kd = x - sail; kz = z - sailZ; } // the arrows go by what you see
   let chaser = null;
-  const close = f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160, nearby = fish.filter(close); // the sea is big: only the fish round the lure or the boat can notice it. The rest still swim to and fro, or a spot that has been fished would never fill up again
+  pitStep(); const close = f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160, nearby = fish.filter(close); // the sea is big: only the fish round the lure or the boat can notice it. The rest still swim to and fro, or a spot that has been fished would never fill up again
   shy = Math.max(0, shy - dt);
   huntStep(dt); sirenTick(dt); botTick(dt); GHO.tick(dt); KRA.tick(dt); WHL.tick(dt); stalkTick(dt);
   still = state === 'down' && !held && thr <= 0 && !hooked.length && !shy && (reeled || depth >= reach() - .3) ? still + dt : 0;
@@ -3835,8 +3850,8 @@ function step(dt) {
   if (lureMode && vy < 0 && depth > 0) { const L = Math.max(1, Math.hypot((aim - boatX) / M, aimZ - boatZ, depth)), k = Math.min(1, -vy * dt / L); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; depth -= depth * k; if (depth < .3) depth = 0; }
   else depth = Math.max(0, depth + vy * dt);
   if (lureMode && !grounded) offCliff();
-  { const z = zoneAt(depth); if (state === 'down' && !reeled && z !== zone && ZONES.indexOf(z) > 5) msg(z.name + ' · ' + Math.round(depth).toLocaleString() + ' m down.', true); zone = z; }
-  if (depth >= reach() && !(grounded && !quietBed())) { depth = reach(); if (!lureMode) state = 'up'; }
+  { const z = zoneAt(depth); if (state === 'down' && !reeled && z !== zone && (PIT.includes(z) || ZONES.indexOf(z) > 5)) msg(z.name + ' · ' + Math.round(depth).toLocaleString() + ' m down.', true); zone = z; }
+  if (depth >= reach() && !(grounded && !quietBed())) { depth = reach(); if (bottomless()) vy = 0; if (!lureMode) state = 'up'; }
   bedStep(dt, reel, tap);
   if (hooked.length < cap()) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
@@ -4363,7 +4378,7 @@ function make3d() {
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, W / H, 1, 1400);
   const bg = new T.Color(0x2f6f70);
-  const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102], [500, 0x000000], [700, 0x020106], [1000, 0x0a0302], [1350, 0x0c0403], [1700, 0x050310], [2100, 0x060414], [2500, 0x01100e], [3000, 0x021a16]].map(([d, col]) => [d, new T.Color(col)]);
+  const STOPS = [[0, 0x35605f], [30, 0x23454f], [90, 0x122a38], [180, 0x0a141f], [280, 0x04060b], [362, 0x010102], [500, 0x000000], [700, 0x020106], [1000, 0x0a0302], [1350, 0x0c0403], [1700, 0x050310], [2100, 0x060414], [2500, 0x01100e], [3000, 0x021a16], [3250, 0x010b0a], [3600, 0x000000]].map(([d, col]) => [d, new T.Color(col)]);
   scene.background = bg; scene.fog = new T.Fog(0x5d636c, 80, 520);
   const amb = new T.AmbientLight(0xffffff, .55), sun = new T.DirectionalLight(0xdfe6f0, .7), lamp = new T.PointLight(0xffd9a0, 0, 90, 1.3);
   sun.position.set(80, 60, 30); scene.add(amb, sun, lamp); const hemi = new T.HemisphereLight(0xbfd0e0, 0x24413f, .6); scene.add(hemi);
@@ -4547,7 +4562,7 @@ function make3d() {
   const cubeOf = s => { const pos = [], nor = [], g = new T.BufferGeometry(); nub(s, s, s, s * .07, new T.Matrix4(), (p, n) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); }); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g; };
   const swaps = [], swap = (o, geo) => { swaps.push([o, o.geometry, geo]); return o; }, square = () => { for (const [o, a, b] of swaps) o.geometry = styleOf('land') === 'Blocky' ? b : a; };
   // Seabed: follows the same slope the game uses, rises into cliffs at the shore, and climbs at the back to close the view.
-  const bedC = x => { const w = fw(); return w ? w.bed(clamp(x, 0, w.len)) : bedM(x); }, bedM = x => x >= 0 ? seaBed(x * M) : Math.max(-34, 18 + x * .9), back = z => z < -130 ? (-130 - z) * .6 : 0;
+  const bedC = x => { const w = fw(); return w ? w.bed(clamp(x, 0, w.len)) : bedM(x); }, bedM = x => x * M > EDGE && bottomless() ? NOBED : x >= 0 ? seaBed(x * M) : Math.max(-34, 18 + x * .9), back = z => z < -130 ? (-130 - z) * .6 : 0;
   const bed = new T.PlaneGeometry(2800, 440, 280, 28); bed.rotateX(-Math.PI / 2); bed.translate(1100, 0, 0);
   { const p = bed.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, -bedM(x) + (h2(Math.round(x), Math.round(z)) - .5) * 2.4 + back(z)); } }
   bed.computeVertexNormals(); const bedMat = wet(new T.MeshPhongMaterial({ color: 0x4a443d, shininess: 0 }), 1), bedMesh = new T.Mesh(bed, bedMat); scene.add(bedMesh); const bedY = bed.attributes.position.array.slice();
@@ -4745,9 +4760,9 @@ function make3d() {
     const pick = (l, a, b) => l[Math.floor(h2(a * .31 + 3, b * .57) * l.length)], some = l => l[Math.floor(rr() * l.length)];
     // The upright faces are lit as if they leaned back a little, or the ones turned from the light look like black slots.
     // The floor: a step for every 3 m, with only the faces that can be seen. Sand near the shore gives way to bare rock further down.
-    for (let x = -30; x <= 2298; x += HX) for (let z = -222; z <= 114; z += HX) { const y = blockTop(x, z), deep = clamp((-y - 120) / 160, 0, 1), rocky = noise(x * .05, z * .05) < .22 + deep * .4, b = bin(x, false, true), a = HX / 2, top = rocky ? pick(PAL.low, x, z) : pick(PAL.sand, x, z);
+    for (let x = -30; x <= 2298; x += HX) for (let z = -222; z <= 114; z += HX) { const y = blockTop(x, z); if (y < -1e5) continue; const deep = clamp((-y - 120) / 160, 0, 1), rocky = noise(x * .05, z * .05) < .22 + deep * .4, b = bin(x, false, true), a = HX / 2, top = rocky ? pick(PAL.low, x, z) : pick(PAL.sand, x, z);
       quad(b, [[x - a, y, z + a], [x + a, y, z + a], [x + a, y, z - a], [x - a, y, z - a]], [0, 1, 0], top);
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (dz < 0) continue; const o = blockTop(x + dx * HX, z + dz * HX); const tall = y - o > 40 ? 14 : HX; for (let t = y, n = 0; t > o + .01; t -= tall, n++) { const l = Math.max(o, t - tall), X = x + dx * a, Z = z + dz * a, u = dz * a, w = -dx * a; quad(b, [[X - u, l, Z - w], [X + u, l, Z + w], [X + u, t, Z + w], [X - u, t, Z - w]], [dx * .75, .66, dz * .75], n || rocky ? pick(PAL.low, x + n * 5, z + dx) : pick(PAL.sand, x + 1, z + dx)); } } }
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (dz < 0) continue; const o = Math.max(-3400, blockTop(x + dx * HX, z + dz * HX)); const tall = y - o > 40 ? 14 : HX; for (let t = y, n = 0; t > o + .01; t -= tall, n++) { const l = Math.max(o, t - tall), X = x + dx * a, Z = z + dz * a, u = dz * a, w = -dx * a; quad(b, [[X - u, l, Z - w], [X + u, l, Z + w], [X + u, t, Z + w], [X - u, t, Z - w]], [dx * .75, .66, dz * .75], n || rocky ? pick(PAL.low, x + n * 5, z + dx) : pick(PAL.sand, x + 1, z + dx)); } } }
     // The plants and rocks. Each is given a spot on the floor.
     const T1 = 1.571, boulder = (x, y, z, s) => { const a = rr() * T1, c = pick(PAL.rock, x, z); box(c, 2 * s, 1.5 * s, 1.8 * s, x, y + .6 * s, z, a); box(pick(PAL.rock, z, x), 1.2 * s, 1.1 * s, 1.2 * s, x + s * .9, y + .4 * s, z + s * .5, a); box(pick(PAL.rock, z, x + 9), 1.1 * s, .9 * s, 1.2 * s, x - .2 * s, y + 1.6 * s, z - .1 * s, a); if (rr() < .55 && y > -170) box(PAL.moss, 1.3 * s, .22 * s, 1.35 * s, x - .2 * s, y + 2.12 * s, z - .1 * s, a); };
     const kelpAt = (x, y, z, h) => { const c = some(PAL.kelp), a = rr() * 6, n = Math.round(h / 2); for (let i = 0; i < n; i++) { const Y = y + (i + .5) * 2, k = 1 - i / n * .45; box(c, .95 * k, 2.05, .95 * k, x, Y, z, a, 0, 0, y); const b = a + i * 2.4, r = 1.7 * k; if (i) box(PAL.kelp[i % 3], 3 * k, .42, 1.4 * k, x + Math.cos(b) * r, Y + .5, z - Math.sin(b) * r, b, .4, 0, y); } box(PAL.kelp[1], 1.7, 1.2, 1.7, x, y + n * 2 + .3, z, a, 0, 0, y); box(pick(PAL.low, x, z), 1.5, .5, 1.5, x, y + .2, z, a); };
@@ -4784,7 +4799,7 @@ function make3d() {
     const bones = (X, Z, a) => set(X, Z, a, b => { const c = 0xe0dcc8; for (let i = 0; i < 12; i++) b(c, 1.1, .9, 1.1, -9 + i * 1.6, 1.4 - i * .06, 0); for (let i = 0; i < 7; i++) for (const s of [1, -1]) { const k = 1 - Math.abs(i - 2.5) * .13; b(c, .5, 4.4 * k, .5, -6.6 + i * 1.7, 2.6 * k + .8, s * 2.4 * k, 0, 0, s * .35); b(c, .5, .5, 2.2 * k, -6.6 + i * 1.7, 4.6 * k + .8, s * 1.9 * k); } b(c, 5, 2, 3, -13, 1.6, 0); b(c, 4, .7, 1, -16.6, .9, 1); b(c, 4, .7, 1, -16.6, .9, -1); for (const s of [1, -1]) b(0x2a2620, .8, .8, .3, -11.8, 2, s * 1.5); });
 if (sea !== 'dino') { wreck(95, -46, .35); chest(78, -30, .4); ruin(230, -52, -.25); anchor(165, -34, .8); bones(350, -44, .3); wreck(520, -50, -.5); chest(500, -30, -.3); ruin(690, -54, .3); bones(850, -46, -.4); anchor(430, -36, -.5); wreck(1010, -52, .4); chest(1000, -32, .2); }
     // The ledges below the shelf: boulders, chimneys of the old deep with an ember in the mouth, glowing crystals, and something lost on each.
-    const ledge = () => { const i = Math.floor(rr() * 5), a = DROPS[i][1] / M + 4, b = (DROPS[i + 1]?.[0] ?? WW) / M - 4, x = a + rr() * (b - a), z = (rr() - .5) * 170 - 12; return [x, blockTop(x, z), z]; };
+    const ledge = () => { const i = Math.floor(rr() * 5), a = DROPS[i][1] / M + 4, b = (DROPS[i + 1]?.[0] ?? (sea === 'dino' ? EDGE : WW)) / M - 4, x = a + rr() * (b - a), z = (rr() - .5) * 170 - 12; return [x, blockTop(x, z), z]; };
     for (let i = 0; i < 170; i++) { const [x, y, z] = ledge(); boulder(x, y - .2, z, .8 + rr() * 2.8); }
     for (let i = 0; i < 260; i++) { const [x, y, z] = ledge(), s = .8 + rr() * 1.6, c = some(GLOW);
       if (i % 5 === 0 && Math.abs(z) > 9) { const h = 8 + rr() * 20, n = Math.ceil(h / 3); for (let j = 0; j < n; j++) { const w = 4.2 - j / n * 2.4; box(pick(PAL.low, x + j, z), w, 3.1, w, x + (rr() - .5) * .8, y + j * 3 + 1.3, z + (rr() - .5) * .8, rr()); } box('#ff7a2a', 1.3, .7, 1.3, x, y + n * 3 + .1, z, .4); for (let j = 0; j < 4; j++) box('#c8401a', .5, .9, .4, x + (rr() - .5) * 2.4, y + 2 + rr() * h * .7, z + 1.7, rr()); }
@@ -5790,6 +5805,76 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       const back2 = ease01((s - 8.3) / 2.6), sh = clamp((s - 7.3) / 1, 0, 1), fit3 = clamp(cam.aspect * 1.05, .62, 1.15); put3(maw, 0, -9 - back2 * 62, 1 + back2 * 170); maw.rotation.y = face; maw.scale.set(fit3, 1, 1); mawTop.position.y = 1.5 - sh * 3.5 + Math.sin(s * 19) * .25 * (1 - back2); mawLow.position.y = -1.5 + sh * 3; dreadU.uRA.value = 74; eyeU.uGlow.value = (s > 6.7 ? clamp((11.9 - s) / .9, 0, 1) : 1) * D.amt;
     }
   };
+  // ---- Under the last sea, in the picture ----
+  // What waits there goes by how many lines past 3,000 m the hook is: the dead, then the eye, then the red light, and from there on the light with one of the others in front of it. All of it keeps growing.
+  // It is a picture and a noise, like the scares: it never touches the line, the fish or the money. Made the first time a line is long enough.
+  const pitMake = () => {
+  const pitG = new T.Group(); pitG.visible = false; scene.add(pitG); const pF = new T.Vector3(), pR = new T.Vector3(), aF = new T.Vector3(), aR = new T.Vector3(), aP = new T.Vector3(), pit3 = { t: 0, near: 60, face: 0, at: 0, seen: -1 };
+  // 1. The eye: slabs of iris round a slit, in a socket of hide, with two lids. About 20 across, drawn larger the deeper it is.
+  const eyeG = new T.Group(), pLid = [], pBall = new T.Group(); pitG.add(eyeG); eyeG.add(pBall);
+  pBall.add(bake3((b, l) => { for (let x = -13; x <= 13; x++) for (let y = -13; y <= 13; y++) { const r = Math.hypot(x, y) / 13; if (r > 1) continue; const a = Math.atan2(y, x), k = .5 + .5 * Math.sin(a * 17 + h2(Math.round(a * 9), 2) * 5), q = h2(x + 40, y + 40);
+    const col = r > .9 ? 0x140500 : r > .72 ? (k > .5 ? 0x6b2204 : 0x4a1602) : r > .42 ? (k + q * .5 > .75 ? 0xd8780e : 0xa04a06) : (q > .5 ? 0xffc23a : 0xf0a01e); l(col, .8, .8, .5 + q * .5, x * .77, y * .77, -r * r * 2.4); } }, eyeM));
+  const pPup = bake3((b, l) => { for (let i = -8; i <= 8; i++) { const w = 2.6 * Math.sqrt(1 - (i / 8.6) ** 2); l(0, w, 1.05, 1, 0, i, .9); } l(0xfff0c0, .8, .8, .2, 2.6, 5, 1.5); }, eyeM); pBall.add(pPup);
+  const PHIDE = [0x3a4348, 0x2c3438, 0x465056, 0x333b3a];
+  for (const s of [1, -1]) { const L = bake3(b => { for (let i = -7; i <= 7; i++) for (let j = 0; j < 6; j++) b(PHIDE[Math.floor(h2(i + 9, j + s * 3 + 5) * 4)], 2, 2.3, 2 + h2(i + 20, j) * 1.2, i * 1.9, s * (1 + j * 2.1 - (i / 7) ** 2 * .6), 2.4 - Math.abs(i) * .22 - j * .15); }); eyeG.add(L); pLid.push(L); }
+  eyeG.add(bake3(b => { for (let k = 0; k < 17; k++) for (let i = 0; i < 26 + k * 6; i++) { const a = i / (26 + k * 6) * 6.283 + k * .3, r = 12.2 + k * 2.7; b(PHIDE[Math.floor(h2(i, k + 7) * 4)], 3 + h2(i, k) * 1.6, 3.1, 3 + h2(k, i) * 2.6, Math.cos(a) * r * 1.12, Math.sin(a) * r * .96, 2.2 - k * .28 + (k < 2 ? 1.6 : 0) + (h2(i * 3, k) < .12 ? 1.8 : 0), a); } }));
+  // 2. The dead: a back as long as a street, ribs that close round the hook, and the skull it belonged to.
+  const boneG = new T.Group(), PBONE = [0xb9b096, 0xa89f86, 0x8f8872, 0xc4bca4], bn = (i, j) => PBONE[Math.floor(h2(i + 3, j + 11) * 4)]; pitG.add(boneG);
+  const ribs = bake3(b => { for (let i = -9; i <= 9; i++) { const X = i * 7; b(bn(i, 0), 5.6, 5, 5, X, 25, -4); b(bn(i, 1), 1.6, 7 + h2(i, 4) * 3, 1.6, X - .8, 30, -5, .25);
+      const k = 1 - Math.abs(i) * .035, snapped = i === 3 ? 7 : i === -5 ? 9 : 99; for (const s of [1, -1]) for (let j = 0; j < 15; j++) { if (s > 0 && j > (i % 2 ? 4 : 6) || j > snapped) continue; const a = .25 + j * .19, r = 24 * k, w = 2.3 - j * .085; b(bn(i, j), w, 5.1, w * 1.25, X + j * .35, 25 - r * (1 - Math.cos(a)) * 1.05, -4 + s * r * Math.sin(a) * .95, 0, 0, s * (a - 1.5708)); } }
+    for (let i = 0; i < 26; i++) b(0x5b6a5c, .5, 5 + h2(i, 6) * 9, .3, (h2(i, 1) - .5) * 120, 18 - h2(i, 2) * 14, -14 - h2(i, 3) * 10); });
+  // The skull, from the side: a long snout to the left, one socket, a hole behind it, and teeth that lock.
+  const skull = bake3(b => { const S = 2.1, top = x => x < -8 ? 3.2 + (x + 30) * .16 : 6.7 + 5.2 * Math.sin(clamp((x + 8) / 24, 0, 1) * 2.4), low = x => x < 4 ? -1.2 - (x + 30) * .03 : -2.2 - (x - 4) * .22, jaw = x => -9 - (x + 30) * -.12;
+    for (let x = -30; x <= 17; x++) { const thick = x < -8 ? 3 + (x + 30) * .13 : 6 + 2.5 * Math.sin((x + 8) / 25 * 3.1);
+      for (let y = Math.ceil(low(x)); y <= top(x); y++) { const eye = Math.hypot((x - 1) / 3.6, (y - 3.6) / 2.7), hole = Math.hypot((x - 10.5) / 2.9, (y - 2.4) / 3.2), nose = Math.hypot((x + 22) / 2.2, (y - 2.4) / .9); if (eye < 1 || hole < 1 || nose < 1) { b(0x050403, S, S, 1, x * S, y * S, -thick * S * .5); continue; }
+        const z = thick * Math.sqrt(Math.max(.1, 1 - ((y - (top(x) + low(x)) / 2) / (top(x) - low(x) + 1) * 1.7) ** 2)); b(bn(x, y), S + .1, S + .1, 2.4 + h2(x, y) * .8, x * S, y * S, z * S * .8 + (eye < 1.4 ? 1.5 : 0)); }
+      if (x < 14) { const c = jaw(x) + 1.2; for (let k = 0; k < (x > 2 ? 4 : 3); k++) b(bn(x, k + 20), S + .1, S + .1, 2.6, x * S, (c - k + (x > 6 ? (x - 6) * .5 : 0)) * S, thick * S * .62); }
+      if (x < 1 && x % 3 === 0) { const H = 5.5 + h2(x, 9) * 6.5, z = thick * S * .72; for (let j = 0; j < 5; j++) b(bn(x, j + 3), 2.4 - j * .42, H / 5 + .25, 2.2 - j * .4, x * S + j * j * .12, low(x) * S - 1 - (j + .5) * H / 5, z, .04 * j); const G = 4 + h2(x, 5) * 5; for (let j = 0; j < 5; j++) b(bn(x, j + 9), 2.2 - j * .4, G / 5 + .25, 2 - j * .36, x * S + 3.1 + j * j * .12, (jaw(x) + 1.8) * S + (j + .5) * G / 5, z - .8); } }
+    for (let i = 0; i < 9; i++) { b(bn(i, 40), 5.4, 5.4, 6, 41 + i * 6.6, 6 - i * i * .35, 1, -.05 * i); b(bn(i, 41), 1.6, 8, 1.6, 41 + i * 6.6, 12 - i * i * .35, 0, -.2 - .05 * i); } });
+  boneG.add(ribs, skull);
+  // 3. The red below: a light that is always further down, and what goes by between you and it.
+  const redU = { uK: { value: 0 }, uT: { value: 0 } }, redM = new T.Mesh(new T.SphereGeometry(300, 24, 16), new T.ShaderMaterial({ uniforms: redU, side: T.BackSide, depthWrite: false, depthTest: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform float uK, uT; varying vec3 vD; float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } void main() { vec3 d = normalize(vD); float a = -d.y; float s = a; float k = smoothstep(-.12, .75, s); k = k * k * (1.25 + .12 * sin(uT * .5) + .05 * sin(uT * 1.7)); vec3 c = mix(vec3(.55, .02, .01), vec3(1., .22, .04), clamp(k * uK * 1.1 - .25, 0., 1.)) * k * uK * 1.5; c += (hh(floor(d.xz * 90.) + floor(a * 90.)) - .5) * .012 * k; gl_FragColor = vec4(max(c, vec3(0.)), 1.); }' }));
+  redM.renderOrder = -5; redM.frustumCulled = false; pitG.add(redM);
+  const inkB = new T.MeshBasicMaterial({ color: 0x030101, fog: false });
+  // Each is one long body in thin slices, so it bends: 0 a reptile with four flippers and a long jaw, 1 something with arms, 2 an eel as long as a street.
+  const shades = [0, 1, 2].map(i => { const g = new T.Group(), P = [], N = 30, tall = u => i === 0 ? u < .2 ? 1 + u * 17 : u < .62 ? 4.4 + 5 * Math.sin((u - .2) / .42 * Math.PI) ** .7 : 4.4 - (u - .62) * 9 : i === 1 ? u < .42 ? 10 * Math.sin((u + .06) / .48 * Math.PI) ** .7 + 1 : 0 : 3.6 * Math.sin(Math.min(1, u * 5 + .35) * 1.57) * (1 - u * .7);
+    const step1 = i === 2 ? 4.6 : 2.4; for (let j = 0; j < N; j++) { const u = j / (N - 1), p = new T.Group(), h = Math.max(0, tall(u)); if (h) blk(p, inkB, step1 + .1, h, h * .9, 0, 0, 0);
+      if (i === 0) { if (j < 7) blk(p, inkB, step1 + .1, .8 + j * .16, 1.4 + j * .3, 0, -2.2 - (7 - j) * .34, 0); if (j === 10 || j === 18) for (const s of [1, -1]) for (let k = 0; k < 6; k++) blk(p, inkB, 4.4 - k * .5, 2, 2.4, 1 + k * 1.3, -3 - k * 1.5, s * (4 + k * 1.7)); if (j > 23) blk(p, inkB, step1 + .1, 2 + (j - 23) * 1.7, 1, 0, (j - 23) * .5, 0); }
+      if (i === 1 && u >= .42) for (let k = 0; k < 6; k++) { const a = k * 1.05, r = 3.2 + (u - .42) * 7; blk(p, inkB, step1 + .1, 1.5 - (u - .42) * 1.4, 1.5 - (u - .42) * 1.4, 0, Math.sin(a + u * 5) * r, Math.cos(a + u * 5) * r); } if (i === 1 && j < 5) blk(p, inkB, step1 + .1, 5 + j * 2.4, 1, 0, 0, 0);
+      if (i === 2) blk(p, inkB, step1 + .1, 1.6, .7, 0, h / 2 + .5, 0);
+      p.position.x = (j - N / 2) * step1; g.add(p); P.push(p); } g.traverse(o => { o.frustumCulled = false; }); pitG.add(g); return { g, P }; });
+  return (px, py, pz, t, dt) => {
+    const on = bottomless() && depth > 3050 && state !== 'idle' && !broke; pitG.visible = on; if (!on) { pit3.t = 0; return; }
+    const n = Math.log(depth / 3000) / Math.log(1.35), here = clamp((depth - 3050) / 700, 0, 1), scared = !!DREAD.kind;
+    pF.set(px - cam.position.x, 0, pz - cam.position.z); const near = pF.length(); pF.normalize(); pR.set(-pF.z, 0, pF.x); const half = (d, w = near) => .414 * cam.fov / 45 * (w + d);
+    // The red light goes with the view. It is always the same way off.
+    const red = here * clamp((n - 6.4) / 1.2, 0, 1); redM.visible = red > 0; for (const s of shades) s.g.visible = red > .3 && !scared;
+    if (red) { redM.position.copy(cam.position); redU.uT.value = t; redU.uK.value = red * Math.min(1, .5 + (n - 6) * .06) * (1 - .9 * DREAD.out);
+      if (red > .3) shades.forEach(({ g, P }, i) => { const z = Math.min(5, 1.2 + (n - 6) * .22) * [1, .7, 1.5][i], D = 30 + i * 26 + z * 14, w = half(D) * cam.aspect + 42 * z, T2 = 26 + i * 11 + z * 4, u = ((t / T2 + [.42, .1, .75][i]) % 1) * 2 - 1, dir = i % 2 ? 1 : -1, q = 1 / Math.sqrt(z);
+        g.position.set(px, py - half(D) * [.42, .3, .66][i], pz).addScaledVector(pR, u * w * -dir).addScaledVector(pF, D); g.rotation.y = Math.atan2(-pF.x, -pF.z); g.scale.set(z * dir, z, z); P.forEach((p, j) => { p.position.z = Math.sin(t * 1.1 * q - j * .3) * (.3 + j * .2); p.position.y = i === 1 ? Math.sin(t * 1.4 * q - j * .3) * Math.max(0, j - 12) * .12 : Math.sin(t * .7 * q - j * .25) * (.2 + j * .03); }); }); }
+    // The dead and the eye stay where they are. They are set down behind the hook when it stops, and left behind when it goes: a place more than 90 m off is a new one.
+    if (pit3.t && aP.distanceTo(eye) > 90) pit3.t = 0;
+    if (!pit3.t && Math.abs(vy) < 60 && !fight) { aP.set(px, py, pz); aF.copy(pF); aR.copy(pR); Object.assign(pit3, { near, face: Math.atan2(-pF.x, -pF.z), n, i: Math.floor(n + .02), at: t, seen: -1 }); }
+    if (pit3.t || !fight && Math.abs(vy) < 60) pit3.t += dt; eyeG.visible = boneG.visible = false; if (!pit3.t || scared) return;
+    const i = pit3.i, N = pit3.n, what = i < 4 ? 'bone' : i < 7 ? 'eye' : ['', 'bone', 'eye'][i % 3], put = (o, u, y, d) => { o.position.set(aP.x, aP.y + y, aP.z).addScaledVector(aR, u).addScaledVector(aF, d); o.rotation.y = pit3.face; }; if (!what) return;
+    dreadU.uA.value.set(px, py, pz).addScaledVector(pF, -3); dreadU.uCA.value.setHex(LIT[gear().torch || 0]); dreadU.uKA.value = 1.9 + (gear().torch || 0) * .14; dreadU.uRA.value = 84; eyes.forEach((g, i) => { if (i % 3) g.visible = false; }); WATCH.forEach(w => { w.g.visible = false; });
+    if (what === 'eye') {
+      // It opens a few seconds after the hook stops, looks at it, and shuts. Every time it is somewhere else. A lid that stays shut looks like rock.
+      const C = 17, u = pit3.t % C, turnN = Math.floor(pit3.t / C), size = Math.min(3.6, .55 + (N - 4) * .32) * clamp(cam.aspect * 1.1, .55, 1), D = 16 + size * 17, open = ease01((u - 3.2) / 1.6) * (1 - ease01((u - 13.5) / 1.1)) * (Math.abs(u - 9.4) < .16 ? .1 : 1), side = [-.42, .4, -.1, .5][turnN % 4] * Math.max(0, 1 - size * .22);
+      if (u > 3.2 && u < 5 && pit3.seen !== turnN) { pit3.seen = turnN; tell('deep-lid', { near: .5 + .15 * Math.min(3, size), pan: side }); }
+      put(eyeG, half(D, pit3.near) * cam.aspect * side, half(D, pit3.near) * [.12, -.1, .16][turnN % 3] * Math.max(0, 1 - size * .25), D); eyeG.scale.setScalar(size); eyeG.visible = true;
+      pLid.forEach((l, i) => { const s = i ? -1 : 1; l.position.y = s * open * 9.4; l.scale.y = 1 - .62 * open; }); eyeU.uGlow.value = .05 + .95 * open; pBall.scale.set(1.04, .98, 1); pBall.visible = open > .02;
+      pPup.position.set(-side * 5 + Math.sin(t * .6) * .4, Math.sin(t * .43) * .4, 0); pPup.scale.set(1.5 - .85 * ease01((u - 4.4) / 1.4), 1, 1);
+    } else {
+      const sk = i % 2 === 1, big = 1 + Math.max(0, N - 1) * .17, rise = (1 - ease01(pit3.t / 2.6)) * -70; ribs.visible = !sk; skull.visible = sk; boneG.visible = true; // it comes up out of the dark as the hook settles
+      if (pit3.seen < 0) { pit3.seen = 0; tell('deep-creak', { near: .6, pan: .3 }); }
+      if (sk) { const z = Math.min(3, big * .62) * clamp(cam.aspect * 1.2, .6, 1), D = 12 + z * 18; put(boneG, (cam.aspect < 1 ? .1 : .3) * half(D, pit3.near) * cam.aspect * Math.max(0, 1.5 - z), z * 7 + rise, D); boneG.scale.setScalar(z); boneG.rotation.y += .22 - z * .06; boneG.rotation.z = .05; dreadU.uRA.value = 60 + z * 34; dreadU.uKA.value *= 1.15; }
+      else { const z = Math.min(2.6, big * .92); put(boneG, Math.sin(i) * 6, -4 + rise, 6 + z * 3); boneG.scale.setScalar(z); boneG.rotation.y += .32; boneG.rotation.z = 0; dreadU.uRA.value = 62 + z * 30; }
+    }
+  };
+  };
+  let pitDraw = null; const pitLook = (...a) => { if (!pitDraw && !(bottomless() && save.line > FLOORED)) return; (pitDraw ??= pitMake())(...a); };
   // Sparks of living light in the black water. They wrap round the view, and each part of the deep has its own colour.
   const GN = 130, gl0 = [...Array(GN)].map(() => [rs() * 170, rs() * 100, -62 + rs() * 70, rs() * 6]), sparks = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(GN * 3), 3)), new T.PointsMaterial({ map: soft, color: 0x6ad8ff, size: 1.1, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })), SPARKC = [[300, 0x6ad8ff], [500, 0x5aa0ff], [850, 0xa078ff], [1100, 0xff8a3a], [1500, 0xff6a3a], [1800, 0xb46aff], [2200, 0x8a7aff], [2600, 0x3affc0]].map(([d, c]) => [d, new T.Color(c)]);
   sparks.frustumCulled = false; scene.add(sparks);
@@ -7367,7 +7452,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (!fol) was3.fov += (45 - was3.fov) * e; if (Math.abs(cam.fov - was3.fov) > .02) { cam.fov = was3.fov; cam.updateProjectionMatrix(); } // the view opens a little while a fish runs
     // Beside a cliff the view stays on the seaward side of the lure. On a long drop it keeps pace, so the lure is never left behind.
     if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 18); }
-    if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
+    if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; if (depth > 3000) shown.p.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, (off || chase || fol && cam.position.y > -4) && !cutTo ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13 * (fol && was3.near || 1) * (1 - .55 * was3.low)) - (was3.lift ?? 13)) * e; if (!fol) { was3.high = false; side3.back = 0; side3.to = 0; } if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
     if (round && ra) { swing(ra); cam.quaternion.premultiply(lookQ.setFromAxisAngle(lookY, ra)); }
@@ -7471,7 +7556,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
-    dreadStep(px, py, pz, t, dt); squallStep(t, dt, px, py, pz, cast); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
+    dreadStep(px, py, pz, t, dt); pitLook(px, py, pz, t, dt); squallStep(t, dt, px, py, pz, cast); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, inset = petting || (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
@@ -8309,7 +8394,7 @@ const action = () => {
   hud();
 };
 // Why an upgrade would do nothing in this water, or '' if it would help. Fresh water is never dark enough for a torch, nor deeper than a short line.
-const idleHere = k => !fw() ? '' : k === 'torch' ? seaNow() === 'pond' ? '' : 'Never dark enough here for a torch' : k === 'line' && LINE[save.line] >= fw().deep ? 'Yours reaches the bottom here' : '';
+const idleHere = k => !fw() ? k === 'line' && save.line >= FLOORED && !bottomless() ? 'Yours reaches the bottom here' : '' : k === 'torch' ? seaNow() === 'pond' ? '' : 'Never dark enough here for a torch' : k === 'line' && LINE[save.line] >= fw().deep ? 'Yours reaches the bottom here' : '';
 const buy = k => {
   const u = UP[k], cost = u.cost[save[k]];
   if (state !== 'idle') msg('Reel in first.');
