@@ -4570,7 +4570,9 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       if (!cube) { a(ORB, body, .15, .15, .15, ...sh); a(ORB, body, .12, .12, .12, ...el); } limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.66)); limb(skin, .085, at(.66), h); b(skin, .2, .18, .2, ...h); }
     into = stand; stand.visible = false; for (const s of [1, -1]) { const w = armR.position.z, sh = [.02, SHOULDER, s * w], el = [0, 1.36, s * (w + .07)], h = [.1, .98, s * (w + .08)], at = k => el.map((v, i) => v + (h[i] - v) * k), cuff = CT?.cuff ? k0(CT.cuff) : body; limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.7)); limb(skin, .085, at(.7), h); b(skin, .19, .18, .19, ...h); }
     // Arms for the photo: each pose is [side, elbow, hand] twice.
-    const poses = {}; for (const [n, l] of Object.entries({ Cuddle: w => [[1, [.34, 1.3, w + .1], [.62, 1.2, .3]], [-1, [.34, 1.3, -w - .1], [.62, 1.2, -.3]]], 'Side by side': w => [[1, [-.02, 1.38, w + .34], [.2, 1.08, w + .04]], [-1, [.12, 1.72, -w - .24], [.3, 1.9, -w - .46]]], Kiss: w => [[1, [.52, 1.52, .16], [.46, 1.72, -.5]], [-1, [.3, 1.5, -w - .22], [.42, 1.72, -w - .42]]] })) {
+    const poses = {}; for (const [n, l] of Object.entries({ Cuddle: w => [[1, [.34, 1.3, w + .1], [.62, 1.2, .3]], [-1, [.34, 1.3, -w - .1], [.62, 1.2, -.3]]], 'Side by side': w => [[1, [-.02, 1.38, w + .34], [.2, 1.08, w + .04]], [-1, [.12, 1.72, -w - .24], [.3, 1.9, -w - .46]]], Kiss: w => [[1, [.52, 1.52, .16], [.46, 1.72, -.5]], [-1, [.3, 1.5, -w - .22], [.42, 1.72, -w - .42]]],
+      // How a catch is held up, by its size (see stanceOf): off the rod with the line in the other hand, by the lip, and out across both hands.
+      Dangle: w => [[1, [.16, 1.96, w + .26], [.44, 2.14, .94]], [-1, [.1, 1.4, -w - .26], [.44, 1.32, -.64]]], 'By the lip': w => [[1, [.2, 1.86, w + .3], [.34, 2.42, .86]], [-1, [-.06, 1.42, -w - .32], [.18, 1.06, -w - .02]]], 'Both hands': w => [[1, [.34, 1.24, w + .1], [.82, 1.26, .4]], [-1, [.34, 1.24, -w - .1], [.82, 1.26, -.4]]] })) {
       into = poses[n] = joint(0, HIP, 0, upper); into.visible = false; const w = armR.position.z, cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body;
       for (const [s, el, h] of l(w)) { const sh = [.02, SHOULDER, s * w], at = k => el.map((v, i) => v + (h[i] - v) * k); limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.7)); limb(skin, .085, at(.7), h); b(skin, .2, .18, .2, ...h); }
     }
@@ -4615,13 +4617,13 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       if (me.hat === 'Captain') { a(CYL, dark, .3, .13, .295, 0, H + .07, 0); a(ORB, plain, .39, .1, .37, -.01, H + .2, 0); a(PEAK, dark, .2, .025, .24, .22, H + .02, 0).rotation.set(0, 0, -.25); a(ORB, brass, .025, .06, .06, .31, H + .1, 0); a(RIM, hc, .302, .12, .297, 0, H + .1, 0); }
     }
     // The rod: eight sections, each hinged on the last, so it can bend. Cork grip, reel with a turning handle.
-    rodG.rotation.z = .75; const RD = RODS[rodNow()], cane = sm(RD.col, { shininess: 90, specular: 0x777777, bumpMap: null }), wrap = sm(RD.wrap, { bumpMap: null }), cork = sm(0xc79a62), rods = []; let at = rodG;
+    rodG.rotation.z = .75; const rodAt = rodG.position.clone(), RD = RODS[rodNow()], cane = sm(RD.col, { shininess: 90, specular: 0x777777, bumpMap: null }), wrap = sm(RD.wrap, { bumpMap: null }), cork = sm(0xc79a62), rods = []; let at = rodG;
     const bit = (geo, m, sx, sy, sz, x, y, z, parent) => put(geo, m, sx, sy, sz, x, y, z, parent);
     bit(CYL, cork, .052, .75, .052, .05, 0, 0, rodG).rotation.z = Math.PI / 2; bit(CYL, dark, .06, .07, .06, -.34, 0, 0, rodG).rotation.z = Math.PI / 2;
     for (let i = 0; i < 8; i++) { const o = new T.Group(); o.position.x = i ? .75 : 0; at.add(o); at = o; rods.push(o); const w = (.036 - i * .0032) * RD.w; bit(CYL, cane, w, .76, w, .375, 0, 0, o).rotation.z = Math.PI / 2; bit(CYL, wrap, w * 1.35, .05, w * 1.35, .72, 0, 0, o).rotation.z = Math.PI / 2; if (i) bit(TYRE, steelM, .1, .1, .1, .7, -.055, 0, o).rotation.y = Math.PI / 2; }
     const end = new T.Object3D(); end.position.x = .75; at.add(end);
     bit(CYL, steelM, .1, .13, .1, .24, -.13, 0, rodG).rotation.x = Math.PI / 2; bit(CYL, wrap, .105, .03, .105, .24, -.13, .06, rodG).rotation.x = Math.PI / 2; const crank = new T.Group(); crank.position.set(.24, -.13, .1); rodG.add(crank); bit(BOX, steelM, .2, .03, .02, .06, 0, 0, crank); bit(ROUND, dark, .035, .035, .05, .15, 0, .03, crank);
-    g.userData.rig = { poses, stand, upper, hd, armR, armL, hold, rodG, rods, end, crank, lean: 0, bend: .05, yaw: 0, nod: 0, turn: 0, wave: 0, party: 0, sad: 0, pop: 0, seen: reveal, ...(kept ? { lean: kept.lean, bend: kept.bend, yaw: kept.yaw, seen: kept.seen, pop: 1 } : {}) };
+    g.userData.rig = { poses, rodAt, stand, upper, hd, armR, armL, hold, rodG, rods, end, crank, lean: 0, bend: .05, yaw: 0, nod: 0, turn: 0, wave: 0, party: 0, sad: 0, pop: 0, seen: reveal, ...(kept ? { lean: kept.lean, bend: kept.bend, yaw: kept.yaw, seen: kept.seen, pop: 1 } : {}) };
   };
   const steelM = mat(0x9aa3a8, { flatShading: false, shininess: 90, specular: 0x777777 }); steelM.dispose = () => {}; // shared by every rod
   // The angler comes to life: turns to the cast, whips the rod, cranks the reel, leans into a fight, and jumps for joy over a catch.
@@ -5245,7 +5247,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     // The angler stands on the ledge outside, to measure the fish by.
     const ledge = bx(0x1b252c, 1, 1, 1, 0, 0, .1, {}, g), src = boat.userData.man, kept = []; src.traverse(o => { kept.push([o, o.userData]); o.userData = {}; }); const me = src.clone(); for (const [o, u] of kept) o.userData = u;
     const R = src.userData.rig, twin = o => { const path = []; for (let u = o; u !== src; u = u.parent) path.unshift(u.parent.children.indexOf(u)); return path.reduce((u, i) => u.children[i], me); };
-    twin(R.hold).visible = twin(R.rodG).visible = false; twin(R.armL).visible = twin(R.armR).visible = true; twin(R.upper).rotation.set(0, 0, 0);
+    for (const n in R.poses) twin(R.poses[n]).visible = false; twin(R.hold).visible = twin(R.rodG).visible = false; twin(R.armL).visible = twin(R.armR).visible = true; twin(R.upper).rotation.set(0, 0, 0);
     me.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); m.fog = false; if (m.emissive) m.emissive.copy(m.color).multiplyScalar(.3); } }); me.position.set(0, 0, 0); me.rotation.set(0, 0, 0); me.scale.setScalar(1); me.updateMatrixWorld(true);
     const foot = box3.setFromObject(me).min.y, tall = box3.max.y - foot; g.add(me); let k = 0, picked;
     const dim = (f, on) => { const m = f.g.userData.skin, e = m.map ? on ? .52 : .2 : .1; m.color.setScalar(on ? 1 : .55); m.emissive.setScalar(e); };
@@ -5275,7 +5277,29 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (!f.fit || !f.g) { show(f, 0, 0, 0, 0, 1); f.g.updateMatrixWorld(true); box3.setFromObject(f.g); f.fit = [box3.getSize(new T.Vector3()), box3.getCenter(new T.Vector3())]; const m = f.g.userData.skin; if (m.map) { m.emissiveMap = m.map; m.needsUpdate = true; } m.emissive.setScalar(m.map ? .52 : .1); m.color.setScalar(1); }
     const [size2, mid] = f.fit, k = Math.max(1e-5, long / Math.max(size2.x, size2.y, size2.z)); show(f, p.x - (mid.x * Math.cos(yaw)) * k, p.y + (stand ? size2.y * .34 : 0) * k - mid.y * k, p.z + mid.x * Math.sin(yaw) * k, yaw, k, roll, .5);
   };
-  const inOneHand = f => clamp((1.15 - longOf(f)) / .3, 0, 1); // too short to reach across both hands: it sits in the one nearer the middle of the picture, and the view comes closer
+  const nearer = f => clamp((1.6 - longOf(f)) / .75, 0, 1); // how much closer the view comes for a small catch
+  // The bigger the catch, the more of the angler it takes: small ones dangle from the rod, then by the lip in one hand, out across both hands, up over the head, and the giants are nearly too much.
+  const stanceOf = f => { const L = longOf(f); return L < .95 ? 'Dangle' : L < 1.5 ? 'By the lip' : L < 2.45 && !(f.fit && f.fit[0].y * L > 1.05 * Math.max(...f.fit[0].toArray())) ? 'Both hands' : L < 4.2 ? 'Overhead' : 'Struggle'; };
+  const strand = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0xf4f1ea, fog: false })), rodDir = new T.Vector3(.1, .96, .2).normalize(), rodUp = new T.Vector3(), rodSide = new T.Vector3(), rodM = new T.Matrix4(), rodDir2 = new T.Vector3(0, 1, 0), strand2 = strand.clone(); strand.visible = strand2.visible = false; scene.add(strand, strand2);
+  // The catch in the angler's hands. u: seconds since it came up.
+  const holdUp = (f, t, u, R) => {
+    if (!f.fit) pose(f, v.set(0, -500, 0), 1, 0, 0); // measures it; one too tall to see over goes overhead
+    const g = boat.userData.man, how = CAT.has ? '' : stanceOf(f), giant = how === 'Struggle', k = Math.max(.001, outBack((u - .1) / .5)), sway = Math.sin(t * .8), shake = giant ? Math.sin(t * 23) * .012 + Math.sin(t * 31) * .008 : 0, sag = giant ? Math.max(0, Math.sin(t * 1.3)) ** 3 : 0; // sag: every few seconds the knees nearly go
+    for (const n in R.poses) R.poses[n].visible = n === how; R.hold.visible = giant || how === 'Overhead';
+    g.position.y = .87 + (u < 1.05 && !giant ? Math.abs(Math.sin(u * 9)) * .16 : 0) - sag * .1 + shake; g.rotation.y = camSide * -Math.PI / 2 + (how === 'Dangle' || how === 'By the lip' ? .12 : .3) + sway * .08; R.upper.rotation.set(giant ? Math.sin(t * 1.3) * .12 : 0, 0, how === 'Both hands' ? .1 : giant ? .13 - sag * .1 : -.04);
+    R.hd.rotation.set(giant ? shake * 4 : 0, how === 'Dangle' || how === 'By the lip' ? -.42 + Math.sin(t * .9) * .14 : Math.sin(t * .9) * .1, how === 'Dangle' ? -.05 : giant ? .16 : .06);
+    if (how === 'Dangle') { const o = R.rodG; o.visible = true; o.scale.setScalar(.5); o.position.set(.46, 1.38 - HIP, -.64); rodSide.set(0, 1, 0).cross(rodDir).normalize().negate(); rodUp.crossVectors(rodSide, rodDir); o.quaternion.setFromRotationMatrix(rodM.makeBasis(rodDir, rodUp, rodSide)); }
+    boat.updateMatrixWorld();
+    if (CAT.has) return carry(f);
+    const L = longOf(f) * k, q = L / Math.max(...f.fit[0].toArray()), [len, tall] = f.fit[0].toArray().map(n => n * q), face = boat.rotation.y + (camSide < 0 ? Math.PI : 0);
+    if (how === 'Dangle' || how === 'By the lip') { // nose up, unless it is taller than it is long, like a seahorse
+      const up = tall > len * 1.1, drop = up ? tall : len, line2 = how === 'Dangle', swing = line2 ? Math.sin(t * 2.6) * .16 + Math.sin(t * 9) * .05 * Math.max(0, 1 - u / 4) : Math.sin(t * 1.7) * .05;
+      v.set(.44, line2 ? 2.08 : 2.4, line2 ? .94 : .86); g.localToWorld(v); if (line2) { R.end.getWorldPosition(rodUp); rodSide.copy(rodUp).sub(v); strand.visible = true; strand.position.copy(v).addScaledVector(rodSide, .5); strand.quaternion.setFromUnitVectors(rodDir2, rodSide.normalize()); strand.scale.set(.014, rodUp.distanceTo(v), .014); }
+      const low = line2 ? .3 : 0, a = face + (line2 ? Math.sin(t * .7) * .5 : .25 + sway * .16); if (line2) { strand2.visible = true; strand2.position.copy(v).add(camT.set(Math.sin(swing) * low * .5 * Math.cos(face), -low * .5, 0)); strand2.scale.set(.014, low + .04, .014); }
+      show(f, 0, 0, 0, a, q, up ? swing : -Math.PI / 2 + swing); f.g.position.copy(v).sub(camT.copy(f.fit[1]).multiplyScalar(q).applyEuler(f.g.rotation)); f.g.position.y -= low + drop * .5 * Math.cos(swing); f.g.position.addScaledVector(camT.set(Math.cos(face), 0, -Math.sin(face)), Math.sin(swing) * (low + drop * .5));
+    } else if (how === 'Both hands') { const y = clamp(1.98 - .84 * tall, 1.12, 1.36); /* low enough to see the face over it */ R.poses[how].position.y = y - 1.36; v.set(.84, y - (1 - k) * 1.4, 0); R.upper.localToWorld(v.sub(camT.set(0, HIP, 0))); pose(f, v, L, face + .12 + sway * .1, Math.sin(t * 2.1) * .04, true); }
+    else { v.set(.2, 2.79 - HIP - (1 - k) * 2.6 + (giant ? tall * .15 : 0), 0); R.upper.localToWorld(v); pose(f, v, L, face + .22 + sway * .16, giant ? Math.sin(t * 1.3) * .13 + shake * 2 : Math.sin(t * 2.1) * .04, true); }
+  };
   const trophy = () => reveal.length > 0 && part === 'hold';
   // The photo's poses, in the angler's own metres: x is towards the camera, y up from the boards, z towards the left of the picture. Each gives where the middle of the fish goes and which way it lies; the view then takes in all of it.
   // Overhead it rests on both hands. Cuddled it lies across the chest, or behind the angler if it is too tall to see over. Side by side it stands on its tail with an arm round it. For the kiss its nose is at the angler's lips.
@@ -5296,12 +5320,11 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const catchView = t => {
     const f = part === 'tank' ? prize : reveal[0], key = reveal.length ? part + (part === 'tank' ? tankSea : '') + cam.aspect.toFixed(2) : '';
     if (key !== scened) { const same = scened?.slice(0, 4) === key.slice(0, 4); scened = key; if (!same) born = t; strike(bang); strike(tank); bang = tank = null; camSide = Math.cos(boat.rotation.y) < 0 ? -1 : 1; if (key && part === 'new') bang = makeBang(reveal[0]); if (key && part === 'tank') tank = makeTank(tankSea); }
-    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false;
+    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false; strand.visible = strand2.visible = false; if (R.rodG.scale.x !== 1) { R.rodG.position.copy(R.rodAt); R.rodG.rotation.set(0, 0, .75); R.rodG.scale.setScalar(1); }
     if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
     if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
-    else if (up) { const g = boat.userData.man, hop = u < 1.05 ? Math.abs(Math.sin(u * 9)) * .16 : 0; g.position.y = .87 + hop; g.rotation.y = camSide * -Math.PI / 2 + .3 + Math.sin(t * .8) * .08; R.upper.rotation.set(0, 0, -.04); R.hd.rotation.set(0, Math.sin(t * .9) * .1, .06); boat.updateMatrixWorld();
-      const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, .55 * inOneHand(f)); R.upper.localToWorld(v); if (CAT.has) carry(f); else pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
+    else if (up) holdUp(f, t, u, R);
     else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
   };
   let swum = 0;
@@ -5818,7 +5841,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       camT.set(1 + Math.sin(q) * D * .97, tall ? 4 + D * .44 : 3 + D * .2, Math.cos(q) * D * .97 * camSide2()).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(.8, 2.6, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : D * f * cam.aspect * .44, tall ? -D * f * .52 : 0]; }
     else if (HUT.open) yardCam(t, dt); else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
-    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max((wide2 ? 5.6 : 7.4) * (1 - .24 * inOneHand(reveal[0])), long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
+    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max((wide2 ? 5.6 : 7.4) * (1 - (wide2 ? .24 : .06) * nearer(reveal[0])), long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     sirenCam(dt); botCam(dt); ghoCam(dt); kraCam(dt); stealCam(dt); catCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
@@ -5979,7 +6002,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   };
   // A copy of the angler as they are dressed, with their arms down and no rod.
   const hutMan = () => {
-    if (hut.man) hutS.remove(hut.man); const m = boat.userData.man, r = m.userData.rig, off = [r.armL, r.armR, r.rodG, r.hold], kept = []; m.traverse(o => { kept.push([o, o.userData, o.name]); o.userData = {}; }); for (const o of off) o.name = 'away'; r.hd.name = 'head'; r.stand.name = 'arms';
+    if (hut.man) hutS.remove(hut.man); const m = boat.userData.man, r = m.userData.rig, off = [r.armL, r.armR, r.rodG, r.hold, ...Object.values(r.poses)], kept = []; m.traverse(o => { kept.push([o, o.userData, o.name]); o.userData = {}; }); for (const o of off) o.name = 'away'; r.hd.name = 'head'; r.stand.name = 'arms';
     const o = hut.man = m.clone(true); for (const [q, data, name] of kept) { q.userData = data; q.name = name; } for (let q; q = o.getObjectByName('away');) q.parent.remove(q); o.getObjectByName('arms').visible = true; hut.head = o.getObjectByName('head');
     o.traverse(q => { if (q.isMesh) q.castShadow = true; }); o.position.set(.75, 0, 1.2); o.rotation.set(0, -Math.PI / 2 - .35, 0); hutS.add(o); hut.who = r;
   };
