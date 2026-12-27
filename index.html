@@ -1455,7 +1455,7 @@ const hatch = () => !daily && step1() > 5 && (isOpen('cave') || isOpen('lake') |
 const knocks = () => { if (!hatch() || isOpen('cave') || save.knock) return ''; save.knock = 1; store(); return KNOCK; };
 // From the third on they start in another way, because the game says each of its everyday lines only twice (CHAT).
 const DUSKFALL = [, 'It is dark. Something else is feeding now.', 'It is dark. Someone has lit a lantern across the water.', 'Dark again. Not everything down there is a fish.', 'Dark again. Throw some blood in, and see what comes.', 'Dark again. Black Annis is awake, and she knows you are here.', 'Dark again, and cold. Light a fire, and you can cook what you catch.', 'Dark again. The market has started asking for certain fish.', undefined, undefined, 'Dark again. Someone has left a spade in the ground by your cabin.'];
-DUSKFALL[11] = 'Another evening. If one of them asks to go home, you could let it.';
+DUSKFALL[13] = 'Another evening. If one of them asks to go home, you could let it.';
 // Night falls at the pond. Counted once a night, however often you leave and come back.
 const nightfall = () => { const n = Math.floor((now() + 12) / 24); if (save.nights === undefined || save.nightAt === n) return; save.nightAt = n; save.nights++; if (save.nights === 2) RIV.due = true; store(); return DUSKFALL[save.nights]; };
 // The first thing a new player sees: the pontoon and its light from the bed of the pond, through the eyes of something that lives there. It opens its eyes, comes up, and shuts them; then you are the one on the pontoon.
@@ -3745,7 +3745,7 @@ const BEG = { ODDS: .22, THANKS: 4, call: 0, calls: 0, loud: 9, off: -1, reply: 
   // Called with what was landed. Never a boss, a first of its kind, one that was won back or has a tale of its own.
   landed(list) {
     if (!daily && list.length && this.thanked()) save.thank--;
-    const f = list[0], m = this.mem(); if (daily || list.length !== 1 || seaNow() !== 'pond' || step1() < 6 || save.log.n < 12 || !came(11) || dcDue || stowed.length || m.at === this.night() || f.boss || f.myth || f.gold || f.fresh || f.won || f.beat || f.had || f.riddle || f.back || f.kind === JELLY || CRAWL.has(f.sp) || !this.held(f) || Math.random() > (m.n ? this.ODDS : .5)) return;
+    const f = list[0], m = this.mem(); if (daily || list.length !== 1 || seaNow() !== 'pond' || step1() < 6 || save.log.n < 12 || !came(13) || dcDue || stowed.length || m.at === this.night() || f.boss || f.myth || f.gold || f.fresh || f.won || f.beat || f.had || f.riddle || f.back || f.kind === JELLY || CRAWL.has(f.sp) || !this.held(f) || Math.random() > (m.n ? this.ODDS : .5)) return;
     m.at = this.night(); f.beg = this.held(f).beg = 1 + m.n++ % this.SAYS.length; part = 'hold'; this.call = 1.4; this.calls = 0; this.off = -1;
   },
   keep() { if (clock - landedAt < 2 || this.off >= 0) return; reveal[0].beg = 0; stepBack(); },
