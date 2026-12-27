@@ -9588,17 +9588,20 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 // tap or key press, so the engine starts on that. The Sound button (or the M key) turns it off, and the choice is kept in localStorage 'fg-sound'.
 // To add one: a line in `play`, or fgSound.add(name, (to, at, where, kit) => ...) from anywhere: connect to `to`, start at time `at`, and use kit.tone,
 // kit.hiss, kit.bell or kit.ctx. tell(name, { near, pan }) has then already set how loud it is and which side it is on. fgSound.hush(seconds) drops the
-// sea to near silence for a while. window.fgSound.played counts each sound by name, for tests.
+// sea to near silence for a while. While the hook is under, everything in the air is muffled; a sound that is made in the water has its name in IN_WATER,
+// or is added with fgSound.add(name, fn, secs, true), and stays clear. window.fgSound.played counts each sound by name, for tests.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
+  let ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
+  // The sounds that reach you through the water or down the line. All the rest come from above, through a lid that shuts as the hook goes under.
+  const IN_WATER = new Set(['dive', 'loom', 'strain', 'creak', 'fray', 'snap', 'nibble', 'lunge', 'hook', 'run', 'ink', 'zap', 'steal', 'slip', 'bubble', 'omen', 'found', 'yes', 'no', 'fx-twitch', 'fx-turned', 'fx-thud', 'fx-raid', 'kraken']);
   // The building blocks. env is a volume that jumps up and dies away; tone is a note that can slide; hiss is filtered noise; bell is a soft chime with an echo.
-  const env = (v, a, d, t, to = out) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(to); return g; };
-  const tone = (f0, f1, v, a, d, type = 'sine', t = now(), to = out) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(env(v, a, d, t, to)); o.start(t); o.stop(t + a + d + .05); };
-  const hiss = (kind, f0, f1, q, v, a, d, t = now(), to = out) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); s.connect(f); f.connect(env(v, a, d, t, to)); s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05); };
-  const bell = (f, v, d, t = now()) => { for (const to of [out, echo]) { tone(f, f, v, .004, d, 'sine', t, to); tone(f * 2, f * 2, v * .28, .004, d * .6, 'sine', t, to); tone(f * 3.01, f * 3.01, v * .1, .004, d * .3, 'sine', t, to); } };
+  const env = (v, a, d, t, to = dest) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(to); return g; };
+  const tone = (f0, f1, v, a, d, type = 'sine', t = now(), to = dest) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(env(v, a, d, t, to)); o.start(t); o.stop(t + a + d + .05); };
+  const hiss = (kind, f0, f1, q, v, a, d, t = now(), to = dest) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); s.connect(f); f.connect(env(v, a, d, t, to)); s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05); };
+  const bell = (f, v, d, t = now()) => { for (const to of [dest, echo]) { tone(f, f, v, .004, d, 'sine', t, to); tone(f * 2, f * 2, v * .28, .004, d * .6, 'sine', t, to); tone(f * 3.01, f * 3.01, v * .1, .004, d * .3, 'sine', t, to); } };
   const NOTES = [523, 659, 784, 1047, 1319, 1568]; // a rising run; the rarer the fish, the further up it goes
   const play = {
     tick() { tone(900, 640, .05, .002, .04); },
@@ -9607,6 +9610,11 @@ const SND = (() => {
     click(t = now(), v = .085) { hiss('bandpass', 3300, 2900, 5, v, .001, .017, t); tone(1900, 1500, v * .2, .001, .01, 'square', t); },
     nibble() { tone(480, 230, .11, .004, .07); tone(520, 250, .09, .004, .07, 'sine', now() + .12); },
     lunge() { hiss('bandpass', 350, 1700, 1.4, .15, .12, .12); tone(140, 260, .12, .08, .1); }, // it goes for the bait
+    dive() { const t = now(); tone(150, 38, .3, .02, .7, 'sine', t); hiss('lowpass', 1500, 130, .8, .26, .03, 1.1, t); for (let i = 0; i < 6; i++) { const f = 260 + Math.random() * 380; tone(f, f * 1.9, .03, .008, .07, 'sine', t + .25 + i * .09 + Math.random() * .05); } }, // the water shuts over the hook
+    rise() { hiss('bandpass', 420, 3000, .8, .16, .1, .4); }, // and lets it go again
+    strain(k = .3, w = .5) { let t = now(); const f = 62 + k * 46 + Math.random() * 10; for (let i = 0; i < 9; i++) { t += .035 + Math.random() * .05; tone(f * (1 + i * .035), f * .82, (.05 + k * .1) * (.45 + .55 * w), .006, .06, 'sawtooth', t); hiss('bandpass', 330 + i * 26, 260, 8, (.07 + k * .12) * (.45 + .55 * w), .004, .05, t); } }, // the rod and line take the weight: a slow wooden groan
+    // Something big that you cannot see yet: one beat of its tail, water shoved aside. o: near, pan, and how heavy it is, 0 to 1.
+    loom(o) { const to = spot(o, 5), t = now(), k = o.heavy, d = .55 + k * .7; hiss('lowpass', 90, 420 - k * 150, 1.6, .75, d * .55, d, t, to); hiss('bandpass', 170, 330 - k * 90, 1.4, .4, d * .6, d * .9, t, to); tone(74 - k * 26, 40 - k * 9, .42, d * .5, d, 'sine', t, to); tone(148 - k * 50, 84 - k * 18, .12, d * .5, d * .8, 'triangle', t, to); },
     creak(k = .5) { const t = now(), f = 95 + k * 120 + Math.random() * 25; for (let i = 0; i < 5; i++) tone(f * (1 + i * .05), f * .8, .05 + k * .07, .004, .035, 'sawtooth', t + i * (.045 - k * .015)); hiss('bandpass', 700 + k * 900, 500, 7, .06 + k * .08, .03, .16); }, // the line groans as it stretches
     zap() { const t = now(); for (let i = 0; i < 9; i++) { const a = t + i * .05 + Math.random() * .03; hiss('highpass', 2600 + Math.random() * 2600, 5200, 1.2, .07, .001, .03, a); tone(120 + Math.random() * 50, 95, .05, .002, .035, 'sawtooth', a); } }, // the electric eel lets go
     fray() { hiss('highpass', 3600, 6000, 1, .13, .001, .03); tone(2400 + Math.random() * 900, 1300, .06, .001, .05, 'triangle'); }, // one strand goes
@@ -9674,16 +9682,18 @@ const SND = (() => {
     bird() { const t = now(), n = 3 + Math.floor(Math.random() * 4), f = 2300 + Math.random() * 1300; for (let i = 0; i < n; i++) tone(f * (1 + Math.random() * .3), f * (.85 + Math.random() * .5), .04, .015, .07, 'sine', t + i * .13, echo); }, // a small bird on the bank
     bubble() { const f = 500 + Math.random() * 500; tone(f, f * 2.2, .035, .005, .07); },
   };
-  const fire = (name, ...a) => { if (typeof play[name] !== 'function') return; played[name] = (played[name] || 0) + 1; try { play[name](...a); } catch (e) {} };
+  const fire = (name, ...a) => { if (typeof play[name] !== 'function') return; played[name] = (played[name] || 0) + 1; dest = IN_WATER.has(name) ? sub : out; try { play[name](...a); } catch (e) {} dest = out; };
   // A sound that is near or far, and to one side: everything it makes goes through its own volume and left-right balance, with a tail of echo.
-  const spot = (o, secs = 12) => { const g = ctx.createGain(), n = lim(o?.near ?? .7, 0, 1), side = ctx.createStereoPanner?.(); g.gain.value = .15 + .85 * n; if (side) { side.pan.value = lim(o?.pan || 0, -1, 1); g.connect(side); } const end = side || g, wet = ctx.createGain(); wet.gain.value = 1 - n * .6; end.connect(out); end.connect(wet); wet.connect(echo); setTimeout(() => { end.disconnect(); wet.disconnect(); }, secs * 1000); return g; };
-  const added = new Set(), add = (name, fn, secs) => { added.add(name); play[name] = o => { const to = spot(o, secs); fn(to, now(), o || {}, { ctx, noise, tone, hiss, bell, env }); }; };
+  const spot = (o, secs = 12) => { const g = ctx.createGain(), n = lim(o?.near ?? .7, 0, 1), side = ctx.createStereoPanner?.(); g.gain.value = .15 + .85 * n; if (side) { side.pan.value = lim(o?.pan || 0, -1, 1); g.connect(side); } const end = side || g, wet = ctx.createGain(); wet.gain.value = 1 - n * .6; end.connect(dest); end.connect(wet); wet.connect(echo); setTimeout(() => { end.disconnect(); wet.disconnect(); }, secs * 1000); return g; };
+  const added = new Set(), add = (name, fn, secs, water) => { added.add(name); if (water || name.startsWith('deep-')) IN_WATER.add(name); play[name] = o => { const to = spot(o, secs); fn(to, now(), o || {}, { ctx, noise, tone, hiss, bell, env }); }; };
   const hush = (secs = 4) => { if (ctx) hushTo = now() + secs; };
   // The sounds that never stop, only get louder and quieter: the sea, the wind, the deep, the boat's engine, the whine of a tight line and the drag giving line.
   const build = () => {
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; noise = buf;
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
-    out = ctx.createGain(); out.gain.value = 0; out.connect(comp); amb = ctx.createGain(); amb.connect(out);
+    vol = ctx.createGain(); vol.gain.value = 0; vol.connect(comp); sub = ctx.createGain(); sub.connect(vol);
+    // out goes through the lid. A little gets past it, so the reel can still be heard clicking up there.
+    out = ctx.createGain(); dest = out; lid = ctx.createBiquadFilter(); lid.type = 'lowpass'; lid.Q.value = .5; lid.frequency.value = 20000; leak = ctx.createGain(); leak.gain.value = 0; out.connect(lid); lid.connect(vol); out.connect(leak); leak.connect(vol); amb = ctx.createGain(); amb.connect(out);
     echo = ctx.createGain(); echo.gain.value = .3; const del = ctx.createDelay(.5), fb = ctx.createGain(), damp = ctx.createBiquadFilter(); del.delayTime.value = .21; fb.gain.value = .34; damp.frequency.value = 2400; echo.connect(del); del.connect(damp); damp.connect(fb); fb.connect(del); damp.connect(out);
     const gain = (v, to = amb) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
     const osc = (type, f, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o; };
@@ -9694,8 +9704,8 @@ const SND = (() => {
     const wind = gain(0), windF = filt('bandpass', 520, 4, wind); src(windF, 1.1); osc('sine', .07, gain(180, windF.frequency));
     const deep = gain(0); osc('sine', 92, deep); osc('sine', 138.6, gain(.5, deep)); src(filt('lowpass', 240, .5, gain(.9, deep)), .3);
     const eng = gain(0), chug = gain(.6, filt('lowpass', 210, 1, eng)); osc('sawtooth', 54, chug); osc('square', 9, gain(.4, chug.gain));
-    const whine = gain(0), whineO = osc('triangle', 300, filt('bandpass', 900, 1.2, whine)); osc('sine', 6.5, gain(7, whineO.frequency));
-    const drag = gain(0), rasp = gain(.5, filt('bandpass', 2900, 6, drag)); src(rasp, .5); osc('square', 58, gain(.5, rasp.gain));
+    const whine = gain(0, sub), whineO = osc('triangle', 300, filt('bandpass', 900, 1.2, whine)); osc('sine', 6.5, gain(7, whineO.frequency));
+    const drag = gain(0, sub), rasp = gain(.5, filt('bandpass', 2900, 6, drag)); src(rasp, .5); osc('square', 58, gain(.5, rasp.gain));
     const rain = gain(0); src(filt('highpass', 3800, .5, rain), 1.4); src(filt('bandpass', 1400, .8, gain(.35, rain)), .9);
     V = { sea, seaLP, wash, wind, deep, eng, whine, whineO, drag, rain };
   };
@@ -9708,6 +9718,10 @@ const SND = (() => {
     const p = prev || s, t = now(), dt = lim(t - lastT, 0, .1), cast = s.state !== 'idle', wet = cast && s.thr <= 0; prev = s; lastT = t;
     if (cast && p.state === 'idle') fire('cast');
     if (cast && p.thr > 0 && s.thr <= 0) fire('plop');
+    // The lid: shut once the hook is a couple of metres down, open again when the fish is up beside you.
+    const lidOn = wet && !s.side ? lim((s.depth - .3) / 1.7, 0, 1) : 0, was = p.state !== 'idle' && p.thr <= 0 && !p.side ? lim((p.depth - .3) / 1.7, 0, 1) : 0;
+    set(lid.frequency, 20000 * Math.pow(.026, lidOn), lidOn ? .12 : .05); set(leak.gain, lidOn * .16, .12);
+    if (lidOn >= .5 && was < .5 && s.state === 'down' && !s.hooked) fire('dive'); if (lidOn < .5 && was >= .5) fire('rise');
     if (s.cue && !p.cue) fire('nibble');                    // a fish is coming to look at the bait
     if (s.cue === 2 && p.cue !== 2) fire('lunge');          // it goes for it
     if (s.surge && p.fight && !p.surge) fire('run');        // the fish turns and runs: let go
@@ -9732,22 +9746,30 @@ const SND = (() => {
     set(V.deep.gain, under * (lim(.05 + s.depth / 600, 0, .16) + .16 * lim((s.depth - 150) / 450, 0, 1)), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
     // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
-    if (tight > 0) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
+    // Well before that the weight can be heard on the line: slow groans, closer together as it builds. A tiddler is too light to make any.
+    const load = s.fight && !s.broke && s.heft > .08 ? lim((s.ten - .3) / .34, 0, 1) : 0;
+    if (tight > 0) { tCreak = Math.min(tCreak, .42); tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } }
+    else if (load > 0) { tCreak -= dt; if (tCreak <= 0) { fire('strain', load, s.heft); tCreak = 2.6 - load * 1.7 + Math.random() * .5; } } else tCreak = .3;
     if (tight > 0) { tFray -= dt; if (tFray <= 0) { fire('fray'); tFray = .5 - tight * .4 + Math.random() * .1; } } else tFray = 0;
     set(V.whine.gain, tight * .05, .08); set(V.whineO.frequency, 240 + lim(s.ten, 0, 1.1) * 420, .08);
     set(V.drag.gain, s.fight && s.surge ? .07 : 0, .04);
+    // Something big, out past where the water is clear: slow beats of a tail, on the side it is on, louder as it comes. They stop when it comes into sight.
+    // One that only hangs about is heard for a few beats and then left alone, until it comes a good bit closer. The rest of the pond goes quiet for it.
+    const lo = s.loom; tLoom -= dt; if (lo && lo.f !== loomBy) { loomBy = lo.f; loomN = 0; loomAt = lo.near; }
+    if (lo && lo.near > loomAt + .3) { loomN = 0; loomAt = lo.near; }
+    if (lo && tLoom <= 0 && (loomN < 6 || lo.coming)) { fire('loom', lo); loomN++; tLoom = (1.25 + lo.heavy * 1.1) * (1.15 - lo.near * .35); if (lo.near > .35) hush(2.2); }
     if (under < .3) { tGull -= dt; if (tGull <= 0) { fire(still && (s.hour >= 20 || s.hour < 6) ? Math.random() < .65 ? 'frog' : 'owl' : still && s.hour >= 17.5 && Math.random() < .35 ? 'diver' : still || river ? 'bird' : s.sea === 'dino' ? 'screech' : 'gull'); tGull = still || river ? 4 + Math.random() * 9 : (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
-    else { tBub -= dt; if (tBub <= 0) { fire('bubble'); tBub = .6 + Math.random() * 3.5; } }
+    else if (t >= hushTo) { tBub -= dt; if (tBub <= 0) { fire('bubble'); tBub = .6 + Math.random() * 3.5; } }
   };
   // Start on the first tap or key press, and wake again after the phone or the tab has been away.
   const wake = () => {
     if (muted || !AC) return;
-    try { if (!ctx) { ctx = new AC(); build(); } if (ctx.state !== 'running') ctx.resume(); out.gain.setTargetAtTime(.9, now(), .25); } catch (e) {}
+    try { if (!ctx) { ctx = new AC(); build(); } if (ctx.state !== 'running') ctx.resume(); vol.gain.setTargetAtTime(.9, now(), .25); } catch (e) {}
   };
   const show = () => { if (!btn) return; const word = muted ? 'Sound off' : 'Sound on'; if (icon) { btn.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 6.5v5h3l4 3.5V3l-4 3.5z"/><path d="' + (muted ? 'M11.5 6.5l5 5M16.5 6.5l-5 5' : 'M11.5 6.5c1.4 1.4 1.4 3.6 0 5M14 4c2.8 2.8 2.8 7.2 0 10') + '"/></svg>'; btn.setAttribute('aria-label', 'Sound'); } else btn.textContent = word; btn.setAttribute('aria-pressed', String(!muted)); };
   const mute = on => {
     muted = on; try { localStorage.setItem('fg-sound', on ? 'off' : 'on'); } catch (e) {}
-    show(); if (!on) { wake(); fire('tick'); } else if (ctx) { try { out.gain.setTargetAtTime(0, now(), .03); const c = ctx; setTimeout(() => { if (muted) c.suspend(); }, 200); } catch (e) {} }
+    show(); if (!on) { wake(); fire('tick'); } else if (ctx) { try { vol.gain.setTargetAtTime(0, now(), .03); const c = ctx; setTimeout(() => { if (muted) c.suspend(); }, 200); } catch (e) {} }
   };
   if (typeof document !== 'undefined') {
     // The Sound button sits in the top bar with the others. It is made here so the block stays in one piece.
@@ -9762,11 +9784,19 @@ const SND = (() => {
     window.addEventListener('fg-daily-done', () => { if (ctx && !muted) fire('fanfare'); }); // sent by the daily challenge when its result appears
     requestAnimationFrame(frame);
   }
-  window.fgSound = { played, mute, play: (n, where) => { if (ctx && !muted && ctx.state === 'running') added.has(n) ? fire(n, where) : fire(n); }, add, hush, get muted() { return muted; }, get ctx() { return ctx; } };
+  window.fgSound = { played, mute, play: (n, where) => { if (ctx && !muted && ctx.state === 'running') added.has(n) || typeof where === 'number' ? fire(n, where) : fire(n); }, add, hush, get muted() { return muted; }, get ctx() { return ctx; } };
   return { mute, played };
 })();
+// The nearest big fish that is close enough to hear and too far off to see, if there is one. What counts as big goes by the water.
+const HEFTY = { pond: 1.4, river: 7, north: 12, arctic: 5, tropic: 8, dino: 14 }, EARSHOT = 26;
+const looming = () => {
+  if (state !== 'down' && state !== 'up' || thr > 0 || depth < 2 || hooked.length || side || DREAD.kind || GHO.ph || KRA.ph || WHL.ph || sirenBusy()) return null;
+  const big = HEFTY[seaNow()] ?? 12, sees = 1.5 * (clearFor() || 20), sight = sees + (Math.min(sees, 16) - sees) * darkAt(depth); let hit = null, best = sight + EARSHOT;
+  for (const f of fish) { if (f.kg < big && !f.boss) continue; const dx = (f.x + f.rows[0].length * f.s / 2 - hx) / M; if (Math.abs(dx) > best) continue; const d = Math.hypot(dx, (f.y + f.rows.length * f.s / 2) / M - depth, fz(f) - hz); if (d < best) { best = d; hit = { f, near: 1 - Math.max(0, d - sight) / EARSHOT, pan: .9 * GAZE.flip() * dx / (d || 1), heavy: Math.min(1, Math.log(1 + f.kg) / Math.log(400)), coming: f.seen || !!f.boss, d }; } }
+  return best > sight ? hit : null; // the nearest one is in sight: that is the one to watch
+};
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
-function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, heft: fight?.z || 0, side: !!side, loom: looming(), surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
 // The deep. A low rumble is part of the sea (V.deep); these are the things in it. Far off ones come by themselves every so often below 150 m, the rest belong to the scares (DREAD).
 // Most of each is too low for a phone's speaker, so every one of them also has something higher up.
 { const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
