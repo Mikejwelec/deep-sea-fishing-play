@@ -3593,13 +3593,13 @@ const READ = { list: [], at: null, dry: 0, near: 8,
     this.list = this.list.filter(s => (s.t < s.life || s === this.at && !idle) && Math.abs(s.x - bx) < rx() / M + 3 && !inRange({ x: s.x * M, z: s.z }).far);
     if (idle && this.at) { this.list = this.list.filter(s => s !== this.at); this.at = null; } // a spot that has been fished goes quiet
     if (idle && !going && Math.abs(knots[0]) < .3 && this.list.length < 3) this.put();
-    if (idle || !lureMode || this.good() || state !== 'down' || hooked.length || cue || !reeled && depth < reach() - .3) { if (idle) this.dry = 0; return; }
+    if (idle || !lureMode || this.good() || state !== 'down' || hooked.length || cue || EAR.heard || !reeled && depth < reach() - .3) { if (idle) this.dry = 0; return; }
     if ((this.dry += dt) > 6 && this.dry - dt <= 6) msg((save.dry = (save.dry || 0) + 1) < 4 ? 'Nothing moves down here. Reel in and look for rings, bubbles or a wake.' : 'Nothing moves down here.');
   },
   cast(x, z) { this.dry = 0; RE.seen = false; this.at = this.list.filter(s => Math.hypot(s.x - x, s.z - z) < this.near + (s.k === 'wake' ? 2 : 0)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null; this.drawn = false; },
   // The button and the space bar throw to the sign on the side you face, if there is one.
   ahead(p) { if (daily) return p; const side = Math.sign(Math.cos(turn)) || 1, s = this.list.filter(s => (s.x - boatX / M) * side > -1).sort((a, b) => Math.hypot(a.x - p.x / M, a.z - p.z) - Math.hypot(b.x - p.x / M, b.z - p.z))[0]; return s ? inRange({ x: s.x * M, z: s.z }) : p; },
-  good() { return !!(daily || easy() || this.at || chum || quiet || RE.seen || BOT.gold || bossOut() && !BOSS[seaNow()].steals || nearAway() || GHO.ph); },
+  good() { return !!(daily || easy() || this.at || chum || quiet || RE.seen || EAR.calls() || BOT.gold || bossOut() && !BOSS[seaNow()].steals || nearAway() || GHO.ph); },
   // A sign never lies: if nothing that lives near by would take the bait, one comes in from further off, once. A wake is a big one, the best of six.
   draw() { if (!this.at || this.drawn) return; const wake = this.at.k === 'wake'; if (!wake && caller) return; this.drawn = true; const l = [...Array(wake ? 6 : 4)].map(() => makeFish(clamp(depth, 3, 1e4))).filter(f => takes(f) && !f.myth).sort((a, b) => b.kg - a.kg), f = l[0]; if (!f) return; f.guest = true; putAt(f, clamp(hx / M + (Math.random() < .5 ? -1 : 1) * 24, 6, wide() / M - 6), depth, across(hx, hz - 12, 4)); fish.push(f); caller = f; } };
 // ---- A quick recast ----
@@ -3607,8 +3607,8 @@ const READ = { list: [], at: null, dry: 0, near: 8,
 const RE = { SPAN: 6, to: 0, seen: false,
   can: () => lureMode && !daily && step1() > 2 && state === 'down' && thr <= 0 && splash <= 0 && !hooked.length && !bite && !cue && !find && !auto && !stalk && !quiet && !noBites() && !digging(),
   go(x, z, d) { const p = inRange({ x, z }); this.to = clamp(d, 3, Math.max(3, Math.min(maxD(), floorAt(p.x, p.z) - REST) - .2)); hx = aim = tr = p.x; hz = aimZ = p.z; depth = vy = 0; heldT = still = 0; reeled = grounded = held = pressed = false; caller = null; thr = thrT = .5; READ.cast(p.x / M, p.z); this.seen = fish.some(f => takes(f) && Math.hypot(midX(f) - p.x / M, midD(f) - this.to, fz(f) - p.z) < 16); fx('twitch', [12]); hud(); return true; },
-  tap() { if (!this.can() || !mouse) return false; const p = R?.deep?.(mouse[0], mouse[1]); return !!p && Math.hypot(p.x / M - hx / M, p.z - hz) > this.SPAN && this.go(p.x, p.z, p.d); },
-  hop(way) { return this.can() && this.go(hx + way * 9 * M, hz, Math.max(4, depth)); },
+  tap() { if (!this.can() || !mouse) return false; const p = R?.deep?.(mouse[0], mouse[1]); return !!p && Math.hypot(p.x / M - hx / M, p.z - hz) > this.SPAN && (EAR.toward(Math.sign(mouse[0] - .5)) || this.go(p.x, p.z, p.d)); },
+  hop(way) { return this.can() && (EAR.toward(way * GAZE.flip()) || this.go(hx + way * 9 * M, hz, Math.max(4, depth))); },
   step() { if (this.to && thr <= 0 && (state !== 'down' || reeled || depth >= this.to - .3)) { if (state === 'down') reeled = true; this.to = 0; } } };
 // Less chatter: these are said twice, ever, and after that the picture has to say it.
 const CHAT = /^(Here comes|Something (big|rare) looked|A shoal of|On the bottom|A shark! The shoal|It is dark|First light|Blood in|The blood has|The fish have gone|Nothing moves|Nothing took|The line snapped|Too slack|Sold |That is not a fish)/;
@@ -3664,6 +3664,35 @@ const DUSK1 = { t: -1, lead: 0, LEN: 9.5, /* lead: seconds the cat has been star
     if (save.eyed || daily || nightK() < .55 || state !== 'idle' || WK.ashore() || PON.still < 1.5 || reveal.length || dressing || wind || HUT.open || WAIT.on || NOTCH.t >= 0 || !$('fg-menu').hidden || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2) { this.lead = 0; return; }
     if ((this.lead += dt) < 5) return; this.lead = 0; this.t = 0; save.eyed = 1; FEAR.took('eyes'); store(); tell('deep-creak', { near: .1 });
   } };
+// ---- Listening down the line ----
+// Stop the lure, keep still, and what is near it in the murk can be heard: which kind by the noise it makes, which side it is on, and how near. Nothing is made up: every sound is a fish that would take the bait, where it really is.
+// Any press covers it up. In water that showed no sign, WAITS seconds of keeping still brings in one that is heard close by, and a click towards the sound recasts to it at once (RE).
+// The pond only so far; for another water add it to SEAS. open: how far the ear has opened, 0 to 1. heard: { f, kind, pan, d }, the last thing heard while still. FAR: metres.
+const EAR = { SEAS: ['pond'], FAR: 22, WAITS: 8, open: 0, next: 0, heard: null,
+  WORDS: { flick: 'Something small', chew: 'Something chewing', slide: 'Something sliding past', claw: 'Something with claws', tail: 'Something fast', breath: 'Something breathing' },
+  on: () => EAR.SEAS.includes(seaNow()) && lureMode && !daily && state === 'down' && thr <= 0 && depth > 1.5 && still > 0 && !find && !bite?.lunge && !DREAD.kind && !stalk && !noBites() && WORSE.t < 0,
+  big: f => f.kg >= HEFTY[seaNow()] || !!f.boss,
+  kind: f => EAR.big(f) ? FEAR.k() > .15 ? 'breath' : 'tail' : /* the breathing is for after dark, and heavier towards midnight */ CRAWL.has(f.sp) ? 'claw' : f.kind === EEL || SLIDES.has(f.sp) ? 'slide' : CHEWS.has(f.sp) || f.low ? 'chew' : TASTE[f.sp]?.move === 'reel' && f.kg > .3 ? 'tail' : 'flick',
+  near() { const lx = hx / M; return fish.filter(f => takes(f) || f.boss).map(f => { const dx = midX(f) - lx; return { f, dx, d: Math.hypot(dx, midD(f) - depth, fz(f) - hz) }; }).filter(o => o.d < 5 + (this.FAR - 5) * this.open && (!this.big(o.f) || o.d < 9)).sort((a, b) => a.d - b.d); }, // a big one further off is a slow tail (looming); close to, it is heard here
+  step(dt) {
+    if (!this.on()) { this.open = 0; this.next = .7; this.heard = null; return; }
+    this.open = Math.min(1, this.open + dt / 3); if ((this.next -= dt) > 0) return;
+    const l = this.near(), o = l[1] && !this.big(l[0].f) && Math.random() < .3 ? l[1] : l[0]; if (!o) { this.heard = null; this.next = .4; return; } // the rest go quiet round a big one
+    const kind = this.kind(o.f), near = .2 + .8 * Math.max(0, 1 - o.d / this.FAR), pan = clamp(GAZE.flip() * o.dx / Math.max(o.d, 4), -1, 1) * .95;
+    this.heard = { f: o.f, kind, pan, d: o.d }; tell('ear-' + kind, { near, pan, heavy: size(o.f.kg) * (kind === 'breath' ? .4 + .6 * FEAR.k() : 1) }); window.fgSound?.hush?.(2.5);
+    this.next = (kind === 'breath' ? 3.4 : 1.4 + Math.random() * 1.1) * (1.25 - near * .4);
+    if (step1() < 3 || save.ear > 1 || $('fg-log').classList.contains('up')) return;
+    if (!save.ear) { save.ear = 1; msg('Keep still, and listen.'); } else if (Math.abs(pan) > .5 && o.d > 9 && RE.can()) { save.ear = 2; msg('It is over to the ' + (pan < 0 ? 'left' : 'right') + '. Click that way to throw to it.'); } else return;
+    store();
+  },
+  calls() { return still > this.WAITS && !!this.heard && this.heard.d < 12; },
+  // A throw to the side it is heard on lands just short of it: you can hear which way, not how far. side: -1 left on the screen, 1 right.
+  toward(side) { const h = this.heard; if (!h || h.pan * side < .3 || !fish.includes(h.f)) return false; const x = midX(h.f), z = fz(h.f); return RE.go((x - Math.sign(x - hx / M) * 3) * M, z, midD(h.f)); },
+  slow: () => EAR.SEAS.includes(seaNow()) && !daily && !easy() && !held, // how a fish comes to a still lure: slowly enough to be heard, the big ones slowest
+  // With the sound off, or for someone who cannot hear it, the same thing in words.
+  words() { const h = this.heard; return !h || !window.fgSound?.muted ? '' : h.pan < -.35 ? '\u25C0 ' + this.WORDS[h.kind] : h.pan > .35 ? this.WORDS[h.kind] + ' \u25B6' : this.WORDS[h.kind] + ', close'; },
+};
+const CHEWS = new Set(['Carp', 'Koi', 'Bream', 'Tench', 'Goldfish', 'Pumpkinseed']), SLIDES = new Set(['Weather loach', 'Axolotl', 'Hellbender', 'Olm', 'Burbot', 'Brown bullhead']);
 // ---- Few fish, and chum ----
 // With so few about, one that would like the bait smells it from well out of sight and comes over, so the wait stays short. caller: the fish on its way.
 // Which one comes follows from where the fish are and nothing else, so the fish-off is the same for everyone.
@@ -3677,7 +3706,7 @@ const callStep = (dt, chaser) => {
   if (!on) { if (chaser || grounded || state === 'idle' || hooked.length) caller = null; return; }
   const fits = f => !f.shoal && !f.boss && !f.low && !f.gold && !f.gho && !(f.flee > 0) && takes(f);
   if (READ.at?.k === 'wake') READ.draw(); if (!caller || !fits(caller) || !fish.includes(caller)) { let near = 1e9; caller = null; for (const f of fish) { const dx = Math.abs(midX(f) - lx), dd = Math.abs(midD(f) - depth); if (dx > 420 || dd > 70 || !fits(f)) continue; const far = Math.hypot(dx, dd * 3, fz(f) - hz) / keen(f); if (far < near) { near = far; caller = f; } } if (!caller) READ.draw(); }
-  if (caller) { const f = caller, far = Math.hypot(midX(f) - lx, midD(f) - depth); paddle(f, lx, depth, hz, far > 75 ? 45 : 12, dt); } // it hurries only while it is too far off to be seen
+  if (caller) { const f = caller, far = Math.hypot(midX(f) - lx, midD(f) - depth); paddle(f, lx, depth, hz, far > 75 ? 45 : far < EAR.FAR + 4 && EAR.slow() ? 5 : 12, dt); } // it hurries only while it is too far off to be seen
 };
 // Chum: a bucket of chopped fish over the side. For LINGER seconds the fish from all round come to it, a few bigger than usual among them, and they stay for cast after cast. There is none in the fish-off.
 // chum: x, z where it went in (m), t how long ago, next when the next fish turns up. A fish that came for it has fed, its own place in the crowd; guest means it came from further off and leaves again.
@@ -3870,7 +3899,7 @@ function hud() {
   const st = cv.parentNode, idle = state === 'idle', lv = step1(), free1 = idle && !reveal.length && !sale && !dressing && $('fg-menu').hidden && $('fg-waters').hidden;
   if (st.dataset.first !== '' + lv) st.dataset.first = lv; // the page hides what has not come up yet
   if (lesson && free1 && $('fg-won').hidden) { msg(lesson); lesson = ''; }
-  const tip = UNDER.ph ? UNDER.tip : LMP.ph ? LMP.tip : WHL.ph ? WHL.tip : KRA.ph ? KRA.tip : GHO.tip || GHO.ph === 'end' ? GHO.tip : stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : TAKEN4.t >= 0 ? TAKEN4.tip : TAKEN4.up ? 'Bitten through' : RIV.tip() ? RIV.tip() : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : crispNow() ? 'Now! · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? byPond() ? '' : 'Sailing to the market' : lv === 3 && save.hold.length ? atBuyers() ? 'Tap sell' : 'Tap fish market' : !lv ? 'Tap the water by the rings' : SIREN.here && !SIREN.ph ? GAZE.right(SIREN.x) ? 'Singing in the dark ▶' : '◀ Singing in the dark' : WHL.here ? GAZE.right(WHL.x0) ? 'The sea is turning ▶' : '◀ The sea is turning' : GHO.here ? GAZE.right(GHO.x) ? 'A bell in the mist ▶' : '◀ A bell in the mist' : save.log.n < 8 ? 'Tap or hold to cast' : '') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.rest2 > 0 ? 'Tap to lift' : fight.cover && !fight.cover.out && !fight.cover.snag && fight.t > .8 && fight.pulling ? 'Ease off' : surge ? !help ? '' : fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? !help ? '' : lv ? 'Reeling it in' : 'Keep holding' : lv ? 'Hold to reel' : 'Press and hold to reel') : auto && on ? 'Got it!' : bite && !lv ? bite.lunge ? '' : 'Tap now' : cue || bite ? '' : find ? '' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : save.log.n < 16 ? 'Tap to drag, hold to reel' : '' : !lv && state === 'down' && !on ? 'Wait for a fish' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : save.log.n < 10 ? 'Tap to stop the lure' : '' : on ? 'Hold to reel it up' : READ.dry > 6 ? 'Hold to reel in' : '';
+  const tip = UNDER.ph ? UNDER.tip : LMP.ph ? LMP.tip : WHL.ph ? WHL.tip : KRA.ph ? KRA.tip : GHO.tip || GHO.ph === 'end' ? GHO.tip : stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : TAKEN4.t >= 0 ? TAKEN4.tip : TAKEN4.up ? 'Bitten through' : RIV.tip() ? RIV.tip() : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : crispNow() ? 'Now! · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? byPond() ? '' : 'Sailing to the market' : lv === 3 && save.hold.length ? atBuyers() ? 'Tap sell' : 'Tap fish market' : !lv ? 'Tap the water by the rings' : SIREN.here && !SIREN.ph ? GAZE.right(SIREN.x) ? 'Singing in the dark ▶' : '◀ Singing in the dark' : WHL.here ? GAZE.right(WHL.x0) ? 'The sea is turning ▶' : '◀ The sea is turning' : GHO.here ? GAZE.right(GHO.x) ? 'A bell in the mist ▶' : '◀ A bell in the mist' : save.log.n < 8 ? 'Tap or hold to cast' : '') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.rest2 > 0 ? 'Tap to lift' : fight.cover && !fight.cover.out && !fight.cover.snag && fight.t > .8 && fight.pulling ? 'Ease off' : surge ? !help ? '' : fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? !help ? '' : lv ? 'Reeling it in' : 'Keep holding' : lv ? 'Hold to reel' : 'Press and hold to reel') : auto && on ? 'Got it!' : bite && !lv ? bite.lunge ? '' : 'Tap now' : EAR.words() ? EAR.words() : cue || bite ? '' : find ? '' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : save.log.n < 16 ? 'Tap to drag, hold to reel' : '' : !lv && state === 'down' && !on ? 'Wait for a fish' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : save.log.n < 10 ? 'Tap to stop the lure' : '' : on ? 'Hold to reel it up' : READ.dry > 6 ? 'Hold to reel in' : '';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
   cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); cv.parentNode.classList.toggle('under', !!UNDER.ph); $('fg-tip').className = UNDER.ph ? 'warn' : LMP.ph ? LMP.cls : WHL.ph ? WHL.cls : KRA.ph ? KRA.cls : wind && crispNow() ? 'good' : GHO.tip ? GHO.cls : stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : fight?.rest2 > 0 ? 'good' : surge ? fight.good ? 'good' : 'hot' : bite && !lv ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
   { const b = $('fg-chum'), left = chum && Math.ceil(LINGER - chum.t), can = canChum(), k = noBites() ? '' : left ? 'c' + left : can ? 'b' + CHUM[seaNow()] : ''; if (b.dataset.k !== k) { b.dataset.k = k; b.hidden = !k; b.disabled = !!left; b.innerHTML = left ? 'Blood <b>' + left + ' s</b>' : 'Blood <b>£' + CHUM[seaNow()] + '</b>'; } }
@@ -4064,12 +4093,12 @@ function step(dt) {
       if (best < 12 && !f.told) { f.told = 1; msg('Here comes one.', true); }
       biteStep(f, best, dt, tap, hunter, quick);
       cue = f.strike || bite?.lunge ? 2 : best < 12 ? 1 : 0;
-      const k = bite ? clamp((best - standOff()) * 9 * dt / (best || 1), -.2, 1) : Math.min(1, (f.strike ? Math.max(28, 8 - vy) : hunter && held || quick ? Math.max(13, 4 - vy) : clamp((best - 6.5 - Math.sin((f.nose || 0) * 4)) * 2.5, -3, f.boss ? 12 : easy() ? 18 : 10)) * dt / (best || 1));
+      const k = bite ? clamp((best - standOff()) * 9 * dt / (best || 1), -.2, 1) : Math.min(1, (f.strike ? Math.max(28, 8 - vy) : hunter && held || quick ? Math.max(13, 4 - vy) : clamp((best - 6.5 - Math.sin((f.nose || 0) * 4)) * 2.5, -3, f.boss ? 12 : easy() ? 18 : EAR.slow() ? 4.4 - 2 * size(f.kg) : 10)) * dt / (best || 1));
       f.x += dx * k * M; f.y += dy * k * M; f.dz = (f.dz || 0) + dz * k; if (Math.abs(dx) > .5) f.vx = Math.abs(f.vx) * Math.sign(dx);
     }
   }
   if (!chaser) bite = null;
-  READ.step(dt); KIN.step(dt); callStep(dt, chaser); chumStep(dt); WORSE.step(dt);
+  READ.step(dt); KIN.step(dt); EAR.step(dt); callStep(dt, chaser); chumStep(dt); WORSE.step(dt);
   if (cue !== cue0) hud();
   const scare = bossClose() || !!hooked[0]?.boss || !!stalk;
   for (const f of fish) {
@@ -11108,6 +11137,15 @@ function peek() { return { dive: !!seaAt, hour: now() % 24, state, held, depth, 
   add('deep-breath', (to, at, o, { hiss }) => { hiss('bandpass', 360, 520, 1.4, .6, .8, .8, at, to); hiss('bandpass', 420, 220, 1.6, .7, .5, 1.4, at + 1.8, to); });
   add('deep-jaws', (to, at, o, kit) => { throat(to, at, 1.7, { ctx: kit.ctx, env: (v, a, d, t, q) => kit.env(v, .012, 1.65, t, q) }, 'sawtooth', [[1, .5], [1.06, .5], [1.41, .3], [.5, .5]], [[0, 150], [.2, 96], [1, 31]], [[0, 1100], [1, 300]], .5); kit.hiss('lowpass', 900, 200, .6, .5, .006, .85, at, to); kit.tone(82, 27, .6, .004, 1.15, 'sine', at, to); });
   let far = 6, last = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(1, (t - last) / 1000); last = t; const k = DREAD.dark(); if (k <= 0 || DREAD.kind || document.hidden || (far -= dt) > 0) return; far = any(12, 26) - 5 * k; tell(['deep-call', 'deep-knock', 'deep-creak', 'deep-groan'][Math.floor(Math.random() * 4)], { near: .05 + .2 * k, pan: any(-.9, .9) }); }, 500); }
+// What is near the hook while you keep still (EAR). Close, dry and small, each with something above 300 Hz so that a phone or a laptop can play it.
+{ const add = (n, fn) => fgSound.add(n, fn, 6, true), any = (a, b) => a + Math.random() * (b - a);
+  add('ear-flick', (to, at, o, { tone, hiss }) => { for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { hiss('bandpass', 480, i % 2 ? 1500 : 1150, 1.6, .95, .03, .05, at, to); tone(230, 150, .07, .012, .05, 'sine', at, to); at += any(.08, .12); } }); // a small tail
+  add('ear-chew', (to, at, o, { tone, hiss }) => { hiss('bandpass', 260, 1300, 2.2, 1, .16, .07, at, to); at += .3; for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { for (let j = 0; j < 3; j++) hiss('bandpass', any(700, 1500), 420, 4, 1.3, .003, .035, at + j * any(.018, .03), to); tone(any(150, 190), 85, .2, .004, .06, 'triangle', at, to); at += any(.2, .34); } }); // a mouthful sucked in, then ground up
+  add('ear-slide', (to, at, o, { hiss, tone }) => { for (let i = 0; i < 9; i++) { const k = Math.sin(Math.PI * (i + 1) / 10); hiss('bandpass', 420 + 620 * k, 380 + 500 * k, 2.6, 1.1 * k, .07, .11, at + i * .13, to); } tone(96, 70, .08, .5, .8, 'sine', at, to); }); // a long body going by
+  add('ear-claw', (to, at, o, { tone, hiss }) => { for (let i = 0, n = 4 + Math.floor(Math.random() * 4); i < n; i++) { hiss('bandpass', any(2100, 3000), 1700, 7, .7, .001, .02, at, to); tone(any(620, 760), 480, .09, .001, .025, 'triangle', at, to); at += any(.05, .17); } }); // hard little feet
+  add('ear-tail', (to, at, o, { tone, hiss }) => { hiss('bandpass', 180, 900, 1.1, 1, .12, .28, at, to); tone(120, 58, .2, .05, .28, 'sine', at, to); hiss('bandpass', 1400, 500, 1.5, .4, .02, .4, at + .16, to); }); // one shove, and gone
+  add('ear-breath', (to, at, o, { tone, hiss }) => { const d = 1 + .5 * (o.heavy || 0), v = any(.94, 1.06); hiss('bandpass', 300 * v, 720 * v, 2, 1.1, d * .7, d * .35, at, to); hiss('bandpass', 1500, 2300, 1.2, .16, d * .7, d * .25, at, to); at += d * 1.25; hiss('bandpass', 560 * v, 210 * v, 1.8, 1.4, d * .25, d * 1.1, at, to); tone(66, 48, .1 + .2 * (o.heavy || 0), d * .3, d, 'sine', at, to); }); // drawn in, held, let go
+}
 // On the ice: the drill, and the fire, which crackles by itself while the camp is up.
 { const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
   add('ice-drill', (to, at, o, { tone, hiss }) => { hiss('bandpass', any(900, 1500), 700, 2.5, .3, .01, .08, at, to); tone(any(120, 150), 90, .1, .005, .07, 'sawtooth', at, to); }, 1);
