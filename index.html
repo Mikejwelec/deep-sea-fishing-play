@@ -1130,6 +1130,15 @@ for (const n of `Roach,Koi,Zander,Pumpkinseed,Weather loach,Axolotl,Paradise fis
 // Night on the pond. NOCT come up only after dark, and take nothing once it is light. nightK: how dark the pond is, 0 by day to 1; it closes in from 20:00 to 21:00 and lifts from 6:00 to 7:00.
 const NOCT = new Set(['Brown bullhead', 'Bowfin', 'Burbot', 'Hellbender', 'Olm']), afterDark = () => !daily && seaNow() === 'pond' && step1() > 5 && partOf(spell()) === 'Night';
 const nightK = () => { if (daily || seaAt || seaNow() !== 'pond') return 0; const h = now() % 24; return clamp(h >= 20 ? h - 20 : 7 - h, 0, 1); };
+// How the fear builds each night, in every water. FEAR.k() is 0 by day and at dusk, climbs from 20:00 to 1 at midnight, stays there until 2:00 and is back to 0 at 5:00, so dawn is quiet. Always 0 in the fish-off.
+// Small things (eyes, mist, trees) only follow k. Anything that happens to you asks FEAR.may(name, least) before it starts and says FEAR.took(name) when it does: least is how far the night must have come (0 any time, .15 dark, .3 late, .5 near midnight), and two different things never come close together. The gap is 70 seconds early on and 25 at midnight. Your cabin is safe at any hour.
+// Something on a timer runs the timer at FEAR.rate(): slower by day, fastest at midnight.
+const FEAR = { last: -99, who: '',
+  at(h) { h = (h + 12) % 24; const u = clamp(h < 14 ? (h - 8) / 4 : (17 - h) / 3, 0, 1); return u * u * (3 - 2 * u); }, // h now counts from noon
+  k() { return daily ? 0 : this.at(now() % 24); },
+  rate() { return .7 + 1.4 * this.k(); },
+  may(who, least) { const k = this.k(); return !HUT.open && k >= least && (who === this.who || clock - this.last > 70 - 45 * k); },
+  took(who) { this.who = who; this.last = clock; } };
 const stocked = (sea, date) => SPECIES[sea].filter(x => !CRAWL.has(x[0]) && (!date || !(date < JOINS[x[0]])) && (sea !== 'pond' || !NOCT.has(x[0]) || afterDark()));
 const TASTE = {}; for (const list of [...Object.values(SPECIES), ...Object.values(MYTHS)]) for (const [n, kind, bait, move, tall] of list) TASTE[n] = { kind, bait, move, tall: tall || 1 };
 const tallOf = f => TASTE[f.sp]?.tall || 1;
@@ -1355,14 +1364,14 @@ const GULP = { t: -1, IN: 1.3, SHUT: 1.55, OUT: 2.1, x: 0, big: null, // t: seco
   make(sp, kg) { const f = RIV.make({ sea: seaNow(), sp, kg, pow: kg }, 1); delete f.riv; f.pow = Math.min(f.pow, f.kg); return f; },
   // Settled when the small fish is hooked, so that the cat can know before you do.
   due(g) { const f = g.f, s = save.gulp; if (daily || !BT.on() || step1() < 6 || save.log.n < 9 || !g.wee || f.boss || f.gold || f.gho || f.riv || f.hooks || f.myth || f.kg > 2.5 || [JELLY, SHARK].includes(f.kind) || hooked.length > 1 || depth < 5) return false;
-    if (!s) save.gulp = { at: save.log.n + Math.floor(Math.random() * 4), n: 0 }; return save.log.n >= save.gulp.at; },
+    if (!s) save.gulp = { at: save.log.n + Math.floor(Math.random() * 4), n: 0 }; return save.log.n >= save.gulp.at && FEAR.may('gulp', 0); },
   near: () => !!fight?.gulp && GULP.t < GULP.OUT,
   // True while it has the picture: nothing else in the fight moves then.
   step(g, dt) {
     g.gulp ??= this.due(g); if (!g.gulp) return false;
     if (this.t < 0) {
       if (theft || stalk || GHO.ph || WORSE.t >= 0 || (g.held = (g.held || 0) + (g.p >= .77 ? dt : 0)) > 5) { g.gulp = false; return false; } g.p = Math.min(g.p, .85); /* it is not landed while a run holds the mouth up */ if (g.p < .77 || g.surge > 0 || g.leap || depth < 2.2) return false;
-      const big = this.pick(g.f); if (!big) { g.gulp = false; return false; } this.big = big; this.t = 0; tell('deep-breath', { near: .9 }); tell('omen'); return true; }
+      const big = this.pick(g.f); if (!big) { g.gulp = false; return false; } this.big = big; this.t = 0; FEAR.took('gulp'); tell('deep-breath', { near: .9 }); tell('omen'); return true; }
     const was = this.t, f = g.f; this.t += dt; g.slack = 0; ten = g.t = Math.min(g.t, .3); const at = x => was < x && this.t >= x;
     if (at(this.SHUT)) { tell('steal'); tell('fx-thud'); fx('raid', [90, 30, 140]); }
     if (this.t > this.SHUT + .1) { const to = Math.max(depth, Math.min(reach() - 1, floorAt(hx, hz) - 2, 7)); depth += (to - depth) * (1 - Math.exp(-dt * 5)); } // it goes down with the line
@@ -1399,7 +1408,7 @@ const nightfall = () => { const n = Math.floor((now() + 12) / 24); if (save.nigh
 const TAKEN4 = { t: -1, tip: '',
   due: g => !daily && step1() === 4 && !save.bitten && !g.f.boss && g.p > .4,
   step(g, dt) {
-    if (this.t < 0) { if (!this.due(g)) return false; this.t = 0; g.surge = 0; this.d = depth; tell('omen'); fx('run', [40, 60, 90]); }
+    if (this.t < 0) { if (!this.due(g)) return false; this.t = 0; g.surge = 0; this.d = depth; FEAR.took('taken'); tell('omen'); fx('run', [40, 60, 90]); }
     this.t += dt; const k = clamp(this.t / 1.5, 0, 1); g.p = Math.min(g.p, .45); g.t = .35 + k * .5; g.slack = 0; depth = Math.min(reach() - 1, this.d + k * k * 9); this.tip = 'Something has hold of it';
     return this.t > 1.5;
   },
@@ -3610,16 +3619,17 @@ const KIN = { due: false, t: 0, LIST: [
   ['kboot', 'A left boot', 'Your size, still laced. You have already found this one.'],
   ['kpage', 'A page in a jar', '“Do not answer it.” The writing is on your notes too. The date is next week.']],
   left() { return seaNow() === 'pond' && !daily && (save.kin || 0) < this.LIST.length; },
-  cast() { this.t = 0; this.due = false; if (!this.left() || step1() < 6 || !came(3) || digging() || bossOut() || save.log.n < 9) return; save.kinWait = (save.kinWait ?? 99) + 1; this.due = save.kinWait > 6 && Math.random() < (save.kin ? .22 : .5); },
-  hook() { this.due = false; save.kinWait = 0; find = { k: this.LIST[save.kin || 0][0], v: 0, kin: save.kin || 0 }; foundAt = clock; auto = true; reeled = true; msg('That is not a fish.'); fx('hit', [20, 40, 20]); },
+  cast() { this.t = 0; this.due = false; if (!this.left() || step1() < 6 || !came(3) || digging() || bossOut() || save.log.n < 9) return; save.kinWait = (save.kinWait ?? 99) + 1; this.due = save.kinWait > 6 && FEAR.may('kin', .15) && Math.random() < (save.kin ? .15 : .4) + .4 * FEAR.k(); },
+  hook() { this.due = false; FEAR.took('kin'); save.kinWait = 0; find = { k: this.LIST[save.kin || 0][0], v: 0, kin: save.kin || 0 }; foundAt = clock; auto = true; reeled = true; msg('That is not a fish.'); fx('hit', [20, 40, 20]); },
   step(dt) { if (this.due && state === 'down' && thr <= 0 && !hooked.length && !bite && !cue && !find && !noBites() && depth > 3 && reeled && (this.t += dt) > 1.4) this.hook(); },
   keep(g) { const [, name, line] = this.LIST[g.kin]; save.kin = g.kin + 1; dugUp = { ...g, at: clock + 3 }; restAt = clock; msg(name + '. ' + line); fx('hit', [20, 40, 20]); store(); } };
 // ---- What the blood calls ----
-// About one bucket in three brings something the other fish are afraid of. They scatter first, then it goes by. A fish on the line when it passes is gone.
+// Now and then by day, and about two buckets in three at midnight, it brings something the other fish are afraid of. They scatter first, then it goes by. A fish on the line when it passes is gone.
 const WORSE = { t: -1, at: 0, side: 1, x: 0, z: 0, d: 0, LEN: 9,
-  throw() { this.at = Math.random() < .34 ? 20 + Math.random() * 45 : 0; },
+  throw() { this.at = Math.random() < .12 + .55 * FEAR.k() ? 20 + Math.random() * 45 : 0; },
   step(dt) {
-    if (this.t < 0) { if (!this.at || !chum || chum.t < this.at || state === 'broke' || hooked[0]?.boss || theft) return; this.at = 0; this.t = 0; this.gone = false; this.side = Math.random() < .5 ? 1 : -1; const c = chum.now || chum; this.x = c.x; this.z = c.z; this.d = c.d ?? 8; chum.t = Math.max(chum.t, LINGER - 9); for (const f of fish) { f.fed = null; f.flee = 9; if (f.shoal) f.shoal.scare = 1; } caller = null; tell('deep-groan'); msg('The fish have gone.'); return hud(); }
+    if (this.t < 0 && this.at && chum && chum.t > this.at - 5.5 && !FEAR.may('blood', 0)) this.at = chum.t > LINGER - 12 ? 0 : chum.t + 6; // something else has just been: it holds back, before the cat has seen it
+    if (this.t < 0) { if (!this.at || !chum || chum.t < this.at || state === 'broke' || hooked[0]?.boss || theft) return; FEAR.took('blood'); this.at = 0; this.t = 0; this.gone = false; this.side = Math.random() < .5 ? 1 : -1; const c = chum.now || chum; this.x = c.x; this.z = c.z; this.d = c.d ?? 8; chum.t = Math.max(chum.t, LINGER - 9); for (const f of fish) { f.fed = null; f.flee = 9; if (f.shoal) f.shoal.scare = 1; } caller = null; tell('deep-groan'); msg('The fish have gone.'); return hud(); }
     this.t += dt; if (daily) this.t = -1; if (state !== 'idle') { shy = Math.max(shy, .5); this.x += (hx / M - this.x) * Math.min(1, dt); this.d += (depth - this.d) * Math.min(1, dt); this.z = hz; }
     if (!this.gone && this.t > 4.6) { this.gone = true; const f = hooked[0]; tell('deep-pass'); fx('run', [80, 40, 120]);
       if (f && fight && !f.boss) { hooked.shift(); lost.push(f); f.hooks = 0; fight = null; auto = false; state = lureMode ? 'down' : 'up'; shy = 4; tell('steal'); msg('Something took your ' + f.sp + '. You never saw where it ended.'); hud(); } }
@@ -3636,8 +3646,8 @@ const WAIT = { on: false, from: 0, to: 0, t: 0, len: 0, word: '',
 const DUSK1 = { t: -1, lead: 0, LEN: 9.5, /* lead: seconds the cat has been staring at where they will come up */ calm: () => !save.eyed && save.log.n < 40,
   step(dt) {
     if (this.t >= 0) { this.t += dt; if (state !== 'idle' && this.t < 7.6) this.t = 7.6; /* a splash sends them down */ if (this.t > this.LEN) this.t = -1; return; }
-    if (save.eyed || daily || nightK() < .55 || state !== 'idle' || WK.ashore() || PON.still < 1.5 || reveal.length || dressing || wind || WAIT.on || NOTCH.t >= 0 || !$('fg-menu').hidden || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2) { this.lead = 0; return; }
-    if ((this.lead += dt) < 5) return; this.lead = 0; this.t = 0; save.eyed = 1; store(); tell('deep-creak', { near: .1 });
+    if (save.eyed || daily || nightK() < .55 || state !== 'idle' || WK.ashore() || PON.still < 1.5 || reveal.length || dressing || wind || HUT.open || WAIT.on || NOTCH.t >= 0 || !$('fg-menu').hidden || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2) { this.lead = 0; return; }
+    if ((this.lead += dt) < 5) return; this.lead = 0; this.t = 0; save.eyed = 1; FEAR.took('eyes'); store(); tell('deep-creak', { near: .1 });
   } };
 // ---- Few fish, and chum ----
 // With so few about, one that would like the bait smells it from well out of sight and comes over, so the wait stays short. caller: the fish on its way.
@@ -3978,7 +3988,7 @@ const tugBed = () => {
   if (floorAt(aim + dx * k * M, aimZ + dz * k) < floorAt(aim, aimZ) - 8) return shout('Rock wall'); // the foot of a cliff
   aim += dx * k * M; aimZ += dz * k; stir = 5; lain += .8; tugs++; sand += 26; nudge.vy = 9; fx('twitch', [12]);
   if (bossClose() || Math.random() > .11 * (clock - foundAt < 45 ? .3 : 1)) return;
-  if (KIN.left() && step1() > 5 && Math.random() < .5) return KIN.hook();
+  if (KIN.left() && step1() > 5 && came(3) && FEAR.may('kin', .15) && Math.random() < .5) return KIN.hook();
   const l = findsHere(); let q = Math.random() * l.reduce((a, k2) => a + FINDS[k2][1], 0), i = 0; while (i < l.length - 1 && q >= FINDS[l[i]][1]) q -= FINDS[l[i++]][1];
   find = { k: l[i], v: Math.round(FINDS[l[i]][2] * DEAR[seaNow()] * (.7 + Math.random() * .6)) }; if (FINDS[l[i]][2]) find.v = Math.max(1, find.v); foundAt = clock; auto = true; sand += 60; msg('Something is on the hook, and it is not a fish.'); fx('hit', [20, 40, 20]);
 };
@@ -4172,8 +4182,8 @@ const partOf = n => { const h = n * SPELL % 24; return h === 6 ? 'Dawn' : h === 
 const skyWord = (k, sea = seaNow()) => ({ clear: 'Clear', cloudy: 'Cloudy', gale: 'Gale', rain: sea === 'arctic' ? 'Snow' : 'Rain', storm: sea === 'arctic' ? 'Blizzard' : 'Storm' }[k]);
 // Weather under water. While it storms the water is black and lightning shows outlines; once the rain stops it turns brown.
 // silt: how muddy the water is, 0 to 1. It builds up while it rains and settles over the three hours after. Snow washes nothing in, and the open sea takes less of it than fresh water.
-// lurks: about three storms in five have something in them, only near the top, once the first steps are done, and never on top of another visitor.
-const STORM = { bolts: 0, lurks: () => !daily && step1() > 5 && depth > 1 && depth < 60 && seeded(spell() * 4801 + 7)() < .6 && !noBites() && !bossClose() && !theft && !stalk, silt() { const sea = seaNow(); if (daily || sea === 'arctic') return 0; const n = spell(), u = now() / SPELL - n, wash = i => { const k = SKIES[skyOf(i)].rain; return k === 1 ? 1 : k * .6; }; return Math.max(wash(n) * Math.min(1, u * 3), wash(n - 1) * (1 - u)) * (fw() ? 1 : .55); } };
+// lurks: about one storm in four by day has something in it, and nearly every one at midnight, only near the top, once the first steps are done, and never on top of another visitor.
+const STORM = { bolts: 0, lurks: () => !daily && step1() > 5 && depth > 1 && depth < 60 && seeded(spell() * 4801 + 7)() < .25 + .7 * FEAR.k() && FEAR.may('storm', 0) && !noBites() && !bossClose() && !theft && !stalk, silt() { const sea = seaNow(); if (daily || sea === 'arctic') return 0; const n = spell(), u = now() / SPELL - n, wash = i => { const k = SKIES[skyOf(i)].rain; return k === 1 ? 1 : k * .6; }; return Math.max(wash(n) * Math.min(1, u * 3), wash(n - 1) * (1 - u)) * (fw() ? 1 : .55); } };
 const windWord = k => SKIES[k].wind > .8 ? 'strong wind' : SKIES[k].wind > .3 ? 'breeze' : 'calm';
 // pay: what it sells for the first time, a little more after every defeat. out: metres from shore. dep: how deep it hunts. line and lure: the upgrades it takes. sky and part: when it comes. trick: what it does in the fight.
 // steals: takes no lure, only a fish that is already hooked. rare: the chance that it shows at all on a night that suits it. parts: how many nights it takes to land. sign: said when it turns up.
@@ -4222,7 +4232,7 @@ const ANNIS = { rush: 0, wait: 0, told: -1,
     if (!byPond()) return; const n = spell(), f = bossOut(), s = bossRec('pond');
     if (partOf(n) === 'Dusk' && this.told !== n && state === 'idle' && !reveal.length && $('fg-menu').hidden) { this.told = n; if (suits(BOSS.pond, n + 1) && n + 1 >= s.away) msg(s.hooks ? 'Black Annis will be back tonight, with ' + (s.hooks > 1 ? s.hooks + ' of your hooks' : 'your hook') + ' in her lip. She will know you.' : this.WHISPER[Math.floor(n / 8) % 3]); }
     const g = f && !(f.flee > 0) && fight && !fight.f.boss ? fight : null; if (!g) { if (this.rush && f) f.flee = 3; this.rush = this.wait = 0; return; }
-    if (!this.rush) { this.wait += dt; if (this.wait > 1.3 && depth > 2.5 && Math.abs(hx - f.x) / M < 90) { this.rush = 1.9; msg('Something long and black is coming up under your fish.'); fx('raid', [60, 40, 60]); tell('omen'); } return; }
+    if (!this.rush) { this.wait += dt; if (this.wait > 1.3 && depth > 2.5 && Math.abs(hx - f.x) / M < 90 && FEAR.may('annis', .5)) { FEAR.took('annis'); this.rush = 1.9; msg('Something long and black is coming up under your fish.'); fx('raid', [60, 40, 60]); tell('omen'); } return; }
     g.p = Math.min(g.p, .9); // a small fish must not be landed before she gets to it
     const w = f.rows[0].length * f.s, h = f.rows.length * f.s, k = Math.min(1, dt / this.rush * 1.6), dx = hx - w / 2 - f.x; f.x += dx * k; f.y += (depth * M - h / 2 - f.y) * k; f.dz += (hz - fz(f)) * k; if (Math.abs(dx) > 20) f.vx = Math.abs(f.vx) * Math.sign(dx);
     if ((this.rush -= dt) > 0) return;
@@ -4242,11 +4252,11 @@ function huntStep(dt) {
   if (daily) { called = ''; bossSpell = -1; return; }
   if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph) save.t = now() + dt / HOUR;
   watchChange(); const k = seaNow(), b = BOSS[k], out = bossOut(), n = spell(); if (!b) { called = ''; return; } quiet = !GHO.ph && !!out && bossBites(out) && Math.abs(hx - out.x) / M < 80; ANNIS.tick(dt);
-  const up = suits(b, n) && n >= bossRec(k).away;
+  const up = suits(b, n) && n >= bossRec(k).away && (!b.steals || FEAR.k() > .15); if (GHO.ph || KRA.ph || WHL.ph || fight?.f.boss) FEAR.took('big');
   if (up && !out && !hooked.some(f => f.boss)) { fish.push(makeBoss(k)); if ((bossSpell < n - 1 || called !== k) && !duskWord) msg(b.sign || b.name + ' is hunting, about ' + Math.round(spotOf(k, n) / M) + ' m out. Look for the circling gulls.'); called = k; }
   if (up) bossSpell = n;
   // Once a line is down it stays to the end of the cast, even if the weather turns.
-  if (!up && out && state === 'idle') { fish.splice(fish.indexOf(out), 1); msg(b.steals ? 'It is getting light. ' + b.name + ' has gone.' : b.name + ' has gone back down. Check the forecast for its next visit.'); }
+  if (!up && out && state === 'idle') { fish.splice(fish.indexOf(out), 1); msg(b.steals ? 'The small fish are moving again. ' + b.name + ' has gone.' : b.name + ' has gone back down. Check the forecast for its next visit.'); }
   if (out && state === 'down' && !snub && !hooked.length && Math.abs(hx - out.x) / M < 60 && depth > b.dep[0]) {
     const why = b.steals ? '' : !geared(b) ? 'Your gear is not good enough yet.' : bait() !== b.bait && !wears(out) ? 'It wants ' + b.bait.toLowerCase() + '.' : '';
     if (why) { snub = true; msg(b.name + ' looked at the lure and turned away. ' + why); }
@@ -4491,8 +4501,8 @@ const RIV = {
   like() { return this.mem().like || 0; },
   closer() { const m = this.mem(); if (this.like() < Math.min(6, WATERS.filter(isOpen).length - 1)) m.like = this.like() + 1; },
   free() { return state === 'idle' && !reveal.length && !dressing && !going && !sale && !dcDue && !broke && !wind && !kit.open && !HUT.open && !yard.open && !stall.open && !GAZE.scene() && !sirenBusy() && !botBusy() && !WK.ashore() && ['fg-menu', 'fg-waters', 'fg-orders', 'fg-won'].every(id => $(id).hidden); },
-  // He is out there while something happens, and on about half of the dark or wet spells just watching.
-  here() { if (!this.on() || GHO.here || GHO.ph) return false; const n = spell(); return !!this.ph || this.lead > 0 || (partOf(n) !== 'Day' || !['clear', 'cloud'].includes(skyOf(n))) && h2(n, 71) < .5; },
+  // He is out there while something happens, on about half of the dark or wet spells just watching, and always on a night he is about to take something. He only takes a record by night.
+  here() { if (!this.on() || GHO.here || GHO.ph) return false; const n = spell(), dark = FEAR.k() > .15; return !!this.ph || this.lead > 0 || dark && this.due || (dark || partOf(n) === 'Day' && !['clear', 'cloudy'].includes(skyOf(n))) && h2(n, 71) < .5; },
   // The strength a fish of this kind needs to weigh kg, or 0 if they never get that heavy.
   powFor(sp, kg) { for (let p = .2; p < 400; p *= 1.04) if (trueKg(sp, p) >= kg) return p; return 0; },
   // One of your heaviest fish here that can still be beaten with a bait you own.
@@ -4503,7 +4513,7 @@ const RIV = {
   make(m, k) { const sp = SPECIES[m.sea].find(x => x[0] === m.sp), pow = this.powFor(m.sp, m.kg * k) || m.pow, rar = [0, 1, 2, 3, 4].filter(r => fitsRar(sp[1], r) && (KG[r][0] <= pow || r < 2)).pop() ?? 3, f = makeFish(8, { sp, w: [0, 0, 0, 0, 0].map((_, r) => +(r === rar)), fin: PLAIN, plain: true, hue: Math.floor(Math.random() * 360), seed: Math.floor(Math.random() * 1000) }); return Object.assign(f, { pow, kg: trueKg(m.sp, pow), value: weighed(trueKg(m.sp, pow), rar), riv: true, s: sizeOf(trueKg(m.sp, pow), m.sp) }); },
   tick(dt) {
     const m = this.mem(); if (!this.on()) { this.ph = ''; this.lead = 0; return; } if (!this.free()) { this.lead = 0; return; }
-    if (!this.ph) { if (this.due && !m.note && clock - restAt > 1.5) { if (!this.out && (this.lead += dt) < this.LEAD) return; this.lead = 0; this.due = false; let p; for (let i = 0; i < 12 && !p; i++) p = this.pick(); /* the weight is a draw: one can come out too heavy for your bait */ if (!p) { m.wait = 0; return; } this.mark = p; this.fish = this.make(p, 1); this.go('hook'); tell('stranger'); } return; }
+    if (!this.ph) { if (this.due && !m.note && clock - restAt > 1.5 && FEAR.may('rival', .3)) { if (!this.out && (this.lead += dt) < this.LEAD) return; this.lead = 0; this.due = false; let p; for (let i = 0; i < 12 && !p; i++) p = this.pick(); /* the weight is a draw: one can come out too heavy for your bait */ if (!p) { m.wait = 0; return; } this.mark = p; this.fish = this.make(p, 1); FEAR.took('rival'); this.go('hook'); tell('stranger'); } return; }
     if (this.mark.sea !== seaNow()) { this.go(''); this.due = true; return; } // you left for another water
     this.t += dt; if (this.t < this.LONG[this.ph]) return;
     if (this.ph === 'hook') { this.go('lift'); tell('leap'); } else if (this.ph === 'lift') { this.go('gone'); m.mark = this.mark; m.sp = m.mark.sp; const k = this.like(), l = m.told !== k && LIKE[k]; m.told = k; m.note = this.words(l || TAKEN[m.n % TAKEN.length], m.mark); m.n++; goalKey = ''; store(); } else { this.go(''); this.closer(); }
@@ -5477,11 +5487,11 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (const s of this.mist) { const q = s.userData; s.position.x = q.x + ((t * q.v + q.o) % 260) - 130; const e = ((t * q.v + q.o) % 260) / 260; s.material.opacity = q.a * Math.sin(e * Math.PI) * (.75 + .6 * bell((wthr.el - .1) / .35)); s.material.color.setRGB(Math.sqrt(hor.x), Math.sqrt(hor.y), Math.sqrt(hor.z)); }
     for (const s of this.still) s.material.color.setRGB(Math.sqrt(hor.x) * .95, Math.sqrt(hor.y) * .95, Math.sqrt(hor.z) * .95);
     this.birds.forEach((b, i) => { const u = (t * 7 + 60) % 620 - 230; b.position.set(u - Math.abs(i - 3) * 5, 46 + Math.abs(i - 3) * .8 + Math.sin(t * .5 + i) * 1.2, -190 + (i - 3) * 6); b.children.forEach((w, j) => { w.rotation.x = (j ? 1 : -1) * (.15 + Math.sin(t * 5 + i * 1.3) * .5); }); });
-    // One pair at a time, 25 to 70 seconds apart, somewhere you are looking. They stay for three or four seconds, blink, and go. The cat knows where every other pair will open, EYELEAD seconds before.
-    { const nk = nightK(); // after dark a mist lies on the water, and there is more than one of them in the wood
-      for (const s of this.low) { const q = s.userData, u = ((t * q.v + q.o) % 130) / 130; s.position.x = 55 + u * 130; s.material.opacity = nk * NIGHT.mist * q.a * Math.sin(u * Math.PI); s.visible = s.material.opacity > .01; s.material.color.setRGB(Math.sqrt(hor.x), Math.sqrt(hor.y), Math.sqrt(hor.z)); }
-      this.pack.forEach((g2, i) => { const q = g2.userData, a = (t + q.o) % q.every; if (i >= NIGHT.eyes || nk < .5 || a > 7) { g2.visible = false; q.set = false; return; } if (!q.set) { const l = this.lairs[Math.floor(Math.random() * this.lairs.length)]; if (!l) return; g2.position.set(...l); g2.scale.setScalar(.8 + Math.random() * .5); q.k = g2.scale.x; q.set = true; } const open = Math.min(1, a * 2, (7 - a) * 5) * (Math.abs(a - 2.6) < .08 || Math.abs(a - 5) < .08 ? .1 : 1); g2.visible = open > 0; g2.scale.y = q.k * open; g2.rotation.y = Math.atan2(cam.position.x - g2.position.x, cam.position.z - g2.position.z); }); }
-    const e = this.eyes, q = e.userData; if (DUSK1.calm()) { e.visible = false; for (const g2 of this.pack) g2.visible = false; q.next = t + 25; } q.next ??= t + 15 + Math.random() * 20; if (t > q.next) { cam.getWorldDirection(airD); const seen = this.lairs.filter(([x, , z]) => { const X = x - cam.position.x, Z = z - cam.position.z; return (X * airD.x + Z * airD.z) / Math.hypot(X, Z) / Math.hypot(airD.x, airD.z) > .93; }); if (seen.length) e.position.set(...seen[Math.floor(Math.random() * seen.length)]); if (seen.length) q.n = (q.n || 0) + 1; q.known = !!seen.length && q.n % 2 === 1 && !daily; q.t = seen.length ? t + (q.known ? EYELEAD : 0) : -99; q.next = t + 25 + Math.random() * 45; }
+    // One pair at a time, somewhere you are looking: a minute or two apart by day, half a minute at midnight. They stay for three or four seconds, blink, and go. The cat knows where every other pair will open, EYELEAD seconds before.
+    { const nk = nightK(), fk = FEAR.k(); // after dark a mist lies on the water, and there is more than one of them in the wood: both grow until midnight
+      for (const s of this.low) { const q = s.userData, u = ((t * q.v + q.o) % 130) / 130; s.position.x = 55 + u * 130; s.material.opacity = nk * NIGHT.mist * (.4 + 1.6 * fk) * q.a * Math.sin(u * Math.PI); s.visible = s.material.opacity > .01; s.material.color.setRGB(Math.sqrt(hor.x), Math.sqrt(hor.y), Math.sqrt(hor.z)); }
+      this.pack.forEach((g2, i) => { const q = g2.userData, a = (t + q.o) % q.every; if (i >= Math.round(NIGHT.eyes * fk) || nk < .5 || a > 7) { g2.visible = false; q.set = false; return; } if (!q.set) { const l = this.lairs[Math.floor(Math.random() * this.lairs.length)]; if (!l) return; g2.position.set(...l); g2.scale.setScalar(.8 + Math.random() * .5); q.k = g2.scale.x; q.set = true; } const open = Math.min(1, a * 2, (7 - a) * 5) * (Math.abs(a - 2.6) < .08 || Math.abs(a - 5) < .08 ? .1 : 1); g2.visible = open > 0; g2.scale.y = q.k * open; g2.rotation.y = Math.atan2(cam.position.x - g2.position.x, cam.position.z - g2.position.z); }); }
+    const e = this.eyes, q = e.userData; if (DUSK1.calm()) { e.visible = false; for (const g2 of this.pack) g2.visible = false; q.next = t + 25; } q.next ??= t + 15 + Math.random() * 20; if (t > q.next) { cam.getWorldDirection(airD); const seen = this.lairs.filter(([x, , z]) => { const X = x - cam.position.x, Z = z - cam.position.z; return (X * airD.x + Z * airD.z) / Math.hypot(X, Z) / Math.hypot(airD.x, airD.z) > .93; }); if (seen.length) e.position.set(...seen[Math.floor(Math.random() * seen.length)]); if (seen.length) q.n = (q.n || 0) + 1; q.known = !!seen.length && q.n % 2 === 1 && !daily; q.t = seen.length ? t + (q.known ? EYELEAD : 0) : -99; q.next = t + (25 + Math.random() * 45) / (.5 + 1.1 * FEAR.k()); }
     const age = t - q.t, open = age < 3.6 && age >= 0 ? Math.min(1, age * 3, (3.6 - age) * 6) * (Math.abs(age - 2) < .09 ? .1 : 1) : 0; e.visible = open > 0; if (open) { e.scale.set(1, open, 1); e.rotation.y = Math.atan2(cam.position.x - e.position.x, cam.position.z - e.position.z); }
     const p = this.flies.geometry.attributes.position; this.flies.visible = dark > .05; this.flies.material.opacity = dark; if (dark > .05) { for (let i = 0; i < p.count; i++) { const q = this.at[i]; p.setXYZ(i, q[0] + Math.sin(t * .4 + q[3]) * 3, q[1] + Math.sin(t * .7 + q[3] * 2) * .9 - (Math.sin(t * 1.3 + q[3] * 5) < -.2 ? 99 : 0), q[2] + Math.cos(t * .33 + q[3]) * 2); } p.needsUpdate = true; }
   }, build(lake) {
@@ -5498,14 +5508,14 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   }, shade(cells, w) {
     const im = this.dark = new T.InstancedMesh(BOX, new T.MeshBasicMaterial({ color: 0x050a10, transparent: true, depthWrite: false }), cells.length), d = new T.Object3D(); cells.forEach(([x, z], i) => { d.position.set(x, .8, z); d.scale.set(w, .02, w); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; im.renderOrder = 2; this.g.add(im);
   }, clear() { if (!this.g) return; scene.remove(this.g); this.g.traverse(o => { o.material?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== BOX && !o.isSprite) o.geometry.dispose(); }); this.g = null; } };
-  // The wood creeps. A tree by the pond takes a step towards the pontoon now and then, but only when neither the tree nor the spot it steps to has been in sight for a while. The first time it is out of sight after dawn it goes back to where it grew. On the far side the last steps take it into the shallows.
+  // The wood creeps. A tree by the pond takes a step towards the pontoon now and then, but only when neither the tree nor the spot it steps to has been in sight for a while, and only by night, soonest around midnight. The first time it is out of sight after dawn it goes back to where it grew. On the far side the last steps take it into the shallows.
   const CREEP = { hide: 1.5, step: [1.6, 3.4], wait: [25, 90], edge: 1.2, wade: 4, most: 26, old: 7 };
   const creep = { l: [], im: null, day: 0, f: new T.Frustum(), m: new T.Matrix4(), ball: new T.Sphere(), hid(w, x, z) { return this.deep || !this.f.intersectsSphere(this.ball.set(airD.set(x, w.y + w.H / 2, z), w.H * .62 + 3)); }, step(t) {
-    if (!this.im) return; this.f.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const day = Math.floor((now() - 6) / 24); this.deep = cam.position.y < -3 && cam.getWorldDirection(airD).y < .05; // looking up through the water you can still make them out
+    if (!this.im) return; this.f.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const day = Math.floor((now() - 6) / 24), fk = FEAR.k(); this.deep = cam.position.y < -3 && cam.getWorldDirection(airD).y < .05; // looking up through the water you can still make them out
     for (const w of this.l) {
       if (!this.hid(w, w.x, w.z)) { w.seen = t; continue; } if (t - (w.seen ??= t) < CREEP.hide) continue;
       if (w.day !== day) { if (this.hid(w, ...w.home)) { this.put(w, ...w.home); w.day = day; w.next = t + CREEP.wait[0] + Math.random() * CREEP.wait[0]; } continue; }
-      if (t < (w.next ??= t + Math.random() * CREEP.wait[0])) continue; w.next = t + CREEP.wait[0] + Math.random() * (CREEP.wait[1] - CREEP.wait[0]);
+      if (!fk) { w.next = t + Math.random() * CREEP.wait[1]; continue; } if (t < (w.next ??= t + Math.random() * CREEP.wait[0])) continue; w.next = t + (CREEP.wait[0] + Math.random() * (CREEP.wait[1] - CREEP.wait[0])) / (.3 + 2.7 * fk);
       const X = 141 - w.x, Z = -17 - w.z, L = Math.hypot(X, Z), n = CREEP.step[0] + Math.random() * (CREEP.step[1] - CREEP.step[0]), side = Math.sign(X) * n;
       for (const [x, z] of [[w.x + X / L * n, w.z + Z / L * n], [w.x + side, w.z], [w.x + side * .8, w.z - Math.sign(Z) * n * .5]]) if (Math.hypot(x - w.home[0], z - w.home[1]) < (w.old ? CREEP.old : CREEP.most) && Math.abs(x - 141) < Math.abs(X) && this.free(w, x, z) && this.hid(w, x, z)) { this.put(w, x, z); break; } // straight on, or along the bank
     }
@@ -7107,7 +7117,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const squallStep = (t, dt, px, py, pz, cast) => {
     const silt = cast ? STORM.silt() * Math.exp(-depth / 70) : 0, on = cast && silt > .04, k = wthr.strike, flood = 1 - Math.min(1, wthr.rain), a0 = .3 + .32 * flood; pelt.visible = cast && wthr.rain > .02 && !wthr.snow && !daily && cam.position.y > -45;
     for (const o of mud) { o.visible = on; if (!on) continue; const u = o.userData, w = ((u.x + t * u.v) % 110 + 110) % 110; o.position.set(px - 55 + w, Math.min(-3, py + 14 - u.y * 34), pz + 14 - u.z * 46); o.scale.setScalar(u.s); const edge = Math.min(1, w / 16, (110 - w) / 16), dist = o.position.distanceTo(cam.position); o.material.opacity = silt * a0 * edge * clamp((dist - 9) / 14, 0, 1) * (1 - .35 * k); o.material.color.copy(bg).multiplyScalar(.8 + .45 * flood); }
-    if (STORM.bolts !== seenBolt) { seenBolt = STORM.bolts; { const a = Math.atan2(px - cam.position.x, pz - cam.position.z) + (Math.random() - .5) * .9; U.uBoltD.value.set(Math.sin(a), 0, Math.cos(a)); } lurk.userData.on = false; if (hopIn !== spell()) { hopIn = spell(); hop = 0; } if (cast && STORM.lurks()) { const q = HOPS[hop], big = fw() ? 1 : 2; hop++; lurk.userData.on = !!q; if (q) { const yaw = Math.atan2(px - cam.position.x, pz - cam.position.z), at = (w, k) => [px + Math.sin(yaw) * q[1] * k * big - Math.cos(yaw) * w * q[0] * k * big, pz + Math.cos(yaw) * q[1] * k * big + Math.sin(yaw) * w * q[0] * k * big]; let w = 1, p = null; // behind the hook as you see it, on the side where there is water
+    if (STORM.bolts !== seenBolt) { seenBolt = STORM.bolts; { const a = Math.atan2(px - cam.position.x, pz - cam.position.z) + (Math.random() - .5) * .9; U.uBoltD.value.set(Math.sin(a), 0, Math.cos(a)); } lurk.userData.on = false; if (hopIn !== spell()) { hopIn = spell(); hop = 0; } if (cast && STORM.lurks()) { const q = HOPS[hop], big = fw() ? 1 : 2; hop++; lurk.userData.on = !!q; if (q) { FEAR.took('storm'); const yaw = Math.atan2(px - cam.position.x, pz - cam.position.z), at = (w, k) => [px + Math.sin(yaw) * q[1] * k * big - Math.cos(yaw) * w * q[0] * k * big, pz + Math.cos(yaw) * q[1] * k * big + Math.sin(yaw) * w * q[0] * k * big]; let w = 1, p = null; // behind the hook as you see it, on the side where there is water
         for (const k of [1, .8, .6, .4]) { for (const g of [1, -1]) if (!p && wet3(...at(g, k))) { p = at(g, k); w = g; } } if (!p) return void (lurk.visible = false); const right = w * q[0] > 0; lurk.position.set(p[0], Math.max(-(floorAt(p[0] / S, p[1])) + 5 * big, Math.min(py + 1, -5 * big)), p[1]); lurk.scale.setScalar(big * 1.05); U.uBoltD.value.copy(lurk.position).sub(cam.position).setY(0).normalize(); lurk.rotation.y = yaw + Math.PI + (right ? q[2] : Math.PI - q[2]); } } }
     if (!cast) lurk.userData.on = false; lurk.visible = !!lurk.userData.on && k > .03 && wthr.bolt > .03;
   };
@@ -7403,8 +7413,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (daily || reveal.length) return null; const bx = boatX * S, idle = state === 'idle'; if (GULP.near()) return ['gulp', hx * S, -depth, hz, true]; // under the fish you have on
     if (typeof UNDER !== 'undefined') { // the shape under the boat: the way it will come from, and then the shape itself
       const D = UNDER, c = Math.cos(D.a), s = Math.sin(D.a); if (D.ph === 'on' && D.t > D.FROM) return ['under', D.x, -8, D.z, true];
-      if (D.ph === 'on' || !D.ph && (save.under ?? 150) < 7 && D.free()) return ['under', bx - c * 165, -8, boatZ + 6 - s * 165, true]; }
-    if (!DREAD.kind && DREAD.wait < 6 && DREAD.free() && (DREAD.can('pass') || DREAD.can('out'))) return ['deep', hx * S, -depth, hz, true];
+      if (D.ph === 'on' || !D.ph && (save.under ?? 150) < 7 * FEAR.rate() && D.free()) return ['under', bx - c * 165, -8, boatZ + 6 - s * 165, true]; }
+    if (!DREAD.kind && DREAD.wait < 6 * FEAR.rate() && DREAD.free() && (DREAD.can('pass') || DREAD.can('out'))) return ['deep', hx * S, -depth, hz, true];
     if (idle && (DUSK1.lead > 0 || DUSK1.t >= 0 && DUSK1.t < 8)) return ['dusk', 136.2, .2, -14.6, true]; // the eyes of the first night
     { const w = WORSE, u = w.t; if (u >= 0 ? u < 9 : w.at && chum && chum.t > w.at - 5) { const c = u < 0 ? chum.now || chum : w; return ['worse', (u < 0 ? c.x : w.x) - w.side * (Math.max(0, u) - 4.6) / 4.6 * (u < 0 ? 0 : 78), -(c.d ?? 8), u < 0 ? c.z : w.z - 9, true]; } } // what the blood calls: first where the blood is, then the thing itself
     const f = bossOut(), b = f && BOSS[f.boss]; if (f && !fight?.f.boss && !hooked.some(q => q.boss)) { const x = (f.x + f.rows[0].length * f.s / 2) * S; if (Math.abs(x - bx) < 130 && (fight && b.steals || bout(40))) return ['boss' + Math.floor(clock / 40), x, -(f.y + f.rows.length * f.s / 2) * S, fz(f), !!b.steals]; }
@@ -7872,7 +7882,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     step(t, dt, first) {
       const on = onPon(); if (!on) { if (this.g) this.g.visible = false; this.cx = null; return; } if (!this.g) this.build(); this.g.visible = true; const up = WK.ashore(); this.beat += dt * (13 + PON.run * 5); { const to = WK.ashore() || PON.still < .3 && !PON.busy() && state === 'idle' ? 1 : 0; this.carry = first || Math.abs(to - this.carry) < .01 ? to : this.carry + (to - this.carry) * (1 - Math.exp(-dt * 11)); }
       const sit = !PON.busy() && PON.still > .7 && !up; PON.seat = first ? +sit : clamp(PON.seat + (sit ? 1.9 : -3.2) * dt, 0, 1); const k = this.ease(), to = PON.still < .3 || up ? 0 : PON.side * .5; this.off = first ? to : this.off + (to - this.off) * (1 - Math.exp(-dt * 5));
-      boat.rotation.x = boat.rotation.z = 0; boat.position.y = this.g.position.y = Math.sin(t * .9) * .035; boat.position.y += WK.land(boatX * S); boat.position.z = boatZ + this.off * (1 - k) + PON.side * 1.17 * k; { const nk = nightK(), fl = 1 + Math.sin(t * 9) * .04 + Math.sin(t * 14.7) * .03, on2 = nk * NIGHT.rig, L2 = boat.userData.l; L2.color.setHex(0xffc878).lerp(nightC2.setHex(NIGHT.lamp), nk); L2.intensity = (2.4 - 1.7 * wthr.light) * fl; L2.distance = 24 + 10 * on2; this.flame.color.setHex(0x1a1c1e).lerp(nightC2, on2); this.rig.rotation.z = Math.sin(t * .8) * .05; this.gl.forEach((q, i) => { q.material.color.copy(nightC2); q.material.opacity = on2 * [.9, .34][i] * fl; }); this.pool.material.color.copy(nightC2); this.pool.material.opacity = on2 * .34 * fl; }
+      boat.rotation.x = boat.rotation.z = 0; boat.position.y = this.g.position.y = Math.sin(t * .9) * .035; boat.position.y += WK.land(boatX * S); boat.position.z = boatZ + this.off * (1 - k) + PON.side * 1.17 * k; { const nk = nightK(), fl = (1 + Math.sin(t * 9) * .04 + Math.sin(t * 14.7) * .03) * (1 - .5 * FEAR.k()) /* it burns low towards midnight */, on2 = nk * NIGHT.rig, L2 = boat.userData.l; L2.color.setHex(0xffc878).lerp(nightC2.setHex(NIGHT.lamp), nk); L2.intensity = (2.4 - 1.7 * wthr.light) * fl; L2.distance = 24 + 10 * on2; this.flame.color.setHex(0x1a1c1e).lerp(nightC2, on2); this.rig.rotation.z = Math.sin(t * .8) * .05; this.gl.forEach((q, i) => { q.material.color.copy(nightC2); q.material.opacity = on2 * [.9, .34][i] * fl; }); this.pool.material.color.copy(nightC2); this.pool.material.opacity = on2 * .34 * fl; }
     },
     ease: () => PON.seat * PON.seat * (3 - 2 * PON.seat),
     // The legs: walking, or sitting with the thighs level with the deck and the shins over the edge, feet swinging a little. While walking the knee sits higher, the trouser leg is cut at it and the shin shows.
@@ -10327,16 +10337,16 @@ const SCARE = { pass: 25, out: 12.2 }, SCARE_DEEP = 250;
 const DREAD = { kind: '', next: '', t: 0, out: 0, hush: 0, amt: 0, wait: 20, n: 0, done: {}, cut: false,
   dark() { return state === 'idle' ? 0 : clamp((depth - 150) / 450, 0, 1); }, // the water itself is darker too, between 150 and 600 m
   calm() { return state !== 'idle' && !fight && !bite && !broke && !theft && !find && !hooked.length && thr <= 0; },
-  free() { return this.calm() && !daily && !cue && !grounded && !quiet && !stalk && !noBites() && !chum && !sirenBusy() && depth > SCARE_DEEP && !fw(); },
+  free() { return this.calm() && !daily && !cue && !grounded && !quiet && !stalk && !noBites() && !chum && !sirenBusy() && depth > SCARE_DEEP && !fw() && FEAR.may('deep', 0); },
   // The giant needs open water behind the hook, and without a torch there is no lantern to go out.
   can(k) { return k === 'out' ? !!gear().torch : hx > wallAt(Math.min(depth + 50, 2985)) + 110 * M; },
-  start(k) { this.kind = k; this.t = 0; this.n++; this.amt = 1; this.cut = false; this.done = {}; this.next = k === 'out' ? 'pass' : 'out'; window.fgSound?.hush?.(SCARE[k] - 1); cv.parentNode.classList.add('scare'); },
+  start(k) { FEAR.took('deep'); this.kind = k; this.t = 0; this.n++; this.amt = 1; this.cut = false; this.done = {}; this.next = k === 'out' ? 'pass' : 'out'; window.fgSound?.hush?.(SCARE[k] - 1); cv.parentNode.classList.add('scare'); },
   stop() { this.kind = ''; this.amt = 0; this.wait = 90 + Math.random() * 90; cv.parentNode.classList.remove('scare'); },
   at(s, f) { if (this.t >= s && !this.done[s]) { this.done[s] = 1; f(); } },
   step(dt) {
     if (!this.kind) {
       this.out -= this.out * (1 - Math.exp(-dt * 5)); this.hush -= this.hush * (1 - Math.exp(-dt * .8));
-      if (!this.free() || (this.wait -= dt) > 0) return;
+      if (!this.free() || (this.wait -= dt * FEAR.rate()) > 0) return;
       const k = this.next || (Math.random() < .5 ? 'pass' : 'out'), other = k === 'out' ? 'pass' : 'out', go = this.can(k) ? k : this.can(other) ? other : ''; if (go) this.start(go); else this.wait = 5; return;
     }
     // A fish on the line, or reeling up out of the dark, ends it.
@@ -10363,13 +10373,13 @@ const DREAD = { kind: '', next: '', t: 0, out: 0, hush: 0, amt: 0, wait: 20, n: 
 // save.under: seconds of fishing left until the next.
 const UNDER = {
   ph: '', t: 0, x: 0, z: 0, a: 2.72, k: 0, up: 0, roll: 0, hump: 0, flat: 0, slack: 0, air: 0, tip: '', done: {}, LEN: 190, FROM: 4.4, RUN: 21,
-  free() { return step1() > 5 && !daily && !fw() && state === 'down' && DREAD.calm() && splash <= 0 && !cue && !grounded && !quiet && !stalk && !noBites() && !DREAD.kind && !chum && !sirenBusy() && depth > 4 && depth < 120 && boatX / M > 320 && boatX / M < boatEnd() / M - 60 && save.log.n >= 15; },
-  start() { Object.assign(this, { ph: 'on', t: 0, k: 0, up: 0, roll: 0, hump: 0, flat: 0, slack: 0, air: 0, tip: '', done: {} }); save.under = 600 + Math.random() * 600; store(); held = pressed = auto = false; vy = 0; },
+  free() { return step1() > 5 && !daily && !fw() && state === 'down' && DREAD.calm() && splash <= 0 && !cue && !grounded && !quiet && !stalk && !noBites() && !DREAD.kind && !chum && !sirenBusy() && depth > 4 && depth < 120 && boatX / M > 320 && boatX / M < boatEnd() / M - 60 && save.log.n >= 15 && FEAR.may('under', 0); },
+  start() { FEAR.took('under'); Object.assign(this, { ph: 'on', t: 0, k: 0, up: 0, roll: 0, hump: 0, flat: 0, slack: 0, air: 0, tip: '', done: {} }); save.under = 600 + Math.random() * 600; store(); held = pressed = auto = false; vy = 0; },
   stop() { this.ph = this.tip = ''; this.k = this.up = this.roll = this.hump = this.flat = this.slack = this.air = 0; },
   at(s, f) { if (this.t >= s && !this.done[s]) { this.done[s] = 1; f(); } },
   // True while it is on: nothing else in the game moves then.
   step(dt) {
-    if (!this.ph) { if (!this.free() || (save.under = (save.under ?? 150) - dt) > 0) return false; this.start(); }
+    if (!this.ph) { if (!this.free() || (save.under = (save.under ?? 150) - dt * FEAR.rate()) > 0) return false; this.start(); }
     if (daily || fw() || this.ph === 'on' && state !== 'down') { this.stop(); return false; } // sent somewhere else from the menu
     if (!$('fg-menu').hidden) return true;
     clock += dt; this.t += dt; pressed = false; const t = this.t, to = (k, v, s) => { this[k] += (v - this[k]) * (1 - Math.exp(-dt * s)); }, noise = (s, what, near) => this.at(s, () => tell(what, { near }));
@@ -10881,7 +10891,7 @@ const SND = (() => {
     set(amb.gain, t < hushTo ? .04 : 1, t < hushTo ? .25 : .9);
     // The pond is silent most of the time. A breath of wind comes over it, the water stirs, the wood answers, and then nothing again for a good while.
     if (still) {
-      if (gustFor) { gustAt += dt; gust = Math.sin(Math.PI * Math.min(1, gustAt / gustFor)) ** 2; if (gustAt >= gustFor) { gustFor = gust = 0; tGust = 9 + Math.random() * 17; } }
+      if (gustFor) { gustAt += dt; gust = Math.sin(Math.PI * Math.min(1, gustAt / gustFor)) ** 2; if (gustAt >= gustFor) { gustFor = gust = 0; tGust = (9 + Math.random() * 17) * (1 + .8 * FEAR.k()); } }
       else if ((tGust -= dt) <= 0) { gustFor = 7 + Math.random() * 6; gustAt = 0; tLap = 1.5; woodAt = gustFor * (.45 + Math.random() * .4); }
       if (gustFor && t >= hushTo) { if (gust > .25 && (tLap -= dt) <= 0) { fire('lap'); tLap = 1.1 + Math.random() * 1.6; } if (gustAt >= woodAt) { woodAt = 99; fire(Math.random() < .7 ? 'timber' : 'post'); } }
     } else gust = gustFor = 0;
