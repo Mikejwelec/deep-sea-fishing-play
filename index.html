@@ -3058,6 +3058,8 @@ const hull = (h, d = 1, k = .5, end = 34, tail = .2) => { const l = [[-50, k * .
 const slab = (w, end = 34) => [[-50, w * .5], [-40, w * .86], [-28, w], [-10, w * .95], [8, w * .7], [24, w * .34], [end, w * .2]];
 const worm = (h, d = 1) => { const l = [[-50, .6], [-44, .95], [-36, 1], [-10, .92], [16, .7], [38, .4], [50, .1]]; return { top: l.map(([x, y]) => [x, y * h]), low: l.map(([x, y]) => [x, -y * h * d]) }; };
 const LONG = [-26, -8, 8, 22, 36]; // where an eel bends
+// The irons in Black Annis's lip: three old ones with a rag of line, then yours, each with its red float.
+const irons = (q, rag, at) => { const n = Math.min(3, save.boss?.pond?.hooks || 0); at.slice(0, 3 + n).forEach(([x, y, z], i) => { const c = i < 3 ? 0x7a4a2a : IVORY, o = z > 0 ? .5 : -.5; q.b(c, 1, 5, 1, x, y - 1.6, z + o); q.b(c, 3.4, 1, 1, x + 1.3, y - 4, z + o); q.b(c, 1, 2.6, 1, x + 2.8, y - 3.2, z + o); whip(q, x, y + .8, z + o, i < 3 ? 3 + i : 6, 4, i < 3 ? -.9 : -.5, .1, o * .9, .7, i < 3 ? rag : IVORY, i < 3 ? 0 : { bulb: 2.3, c: '#c8281a' }, .2, 1.6 + i * .2); }); };
 const dots = (q, side, list, c, s = 2, h = s) => { for (const [x, y] of list) q.m(c, s, h, 1, x, y, side(x, y) + .3); };
 const scales = (q, at, c, x0, x1, rows, s = 1.5) => { for (let j = 0; j < rows; j++) for (let x = x0 + j % 2 * 2.4; x < x1; x += 4.8) { const t = at.top(x), b = at.low(x), y = b + (t - b) * (.34 + j / rows * .5); q.m(c, s, s, .9, x, y, at.side(x, y) + .2); } };
 Object.assign(BLOCKS, {
@@ -3088,6 +3090,16 @@ Object.assign(BLOCKS, {
   Olm: sculpt({ top: [[-50, 1.6], [-46, 3.4], [-38, 3.8], [-28, 3], [-10, 3.2], [16, 2.8], [30, 3.4], [44, 2.4], [50, .5]], low: [[-50, -1.6], [-44, -2.8], [-34, -3], [-12, -3.2], [16, -2.8], [32, -3], [50, -.5]], fat: [[-50, 2.6], [-45, 3.6], [-34, 3.4], [-8, 3], [20, 2], [50, .5]], L: 2.4, K: 1.5, bend: LONG, beat: 2.4, back: 2, belly: -2, paint: (x, y, u, r) => r > .86 ? 0xe9b9b4 : u < -.4 ? 0xf0cfc8 : 0xf3e4dc, mouth: [-42, -.8, -1, .7, 0, 0],
     more: q => { for (let i = 0; i < 3; i++) q.parts(-31 + i, 1.6 - i * .8, 3, 'y', .3, 2, i * .6, () => { rayOf(q, 0, 0, 0, 7, .7 - i * .5, .9, 1.4, 0xb8282e, 0x8a1218, 3); for (let j = 1; j < 4; j++) q.b(0xc23238, 2, .8, .8, j * 1.4 + 1, j * .5 + .8, j * 1.6, .7); }); // blood shows through its gills, and there is only skin where the eyes should be
       for (const [x, w] of [[-24, 0], [16, 1.6]]) q.parts(x, -2, 2.4, 'z', .4, 2.2, w, () => { rayOf(q, 0, 0, 0, 6, -.9, .7, 1.2, 0xf0cfc8, 0, 2); fanOf(q, 2.6, -4.6, 2.6, 3, -1, .1, .4, () => 2.4, .8, 0xe9b9b4); }); } }),
+  // The legend of the pond. The irons in her lip are counted, and the last of them are yours.
+  'Black Annis': sculpt({ top: [[-50, 1.4], [-42, 2.4], [-34, 3.4], [-28, 6.6], [-20, 8.6], [-4, 9.4], [12, 8], [24, 5.6], [34, 3.4], [40, 2.8]], low: [[-50, -2.6], [-42, -4.4], [-34, -5.8], [-27, -7.4], [-14, -9], [4, -8.8], [18, -6.6], [30, -3.8], [40, -2.6]], fat: [[-50, 4.6], [-44, 5.2], [-34, 5.2], [-27, 7], [-14, 8], [4, 7.4], [20, 5], [40, 1.8]], L: 1.9, K: 1.7, bend: [2, 14, 25, 34], beat: 2.6,
+    paint: (x, y, u, r) => u < -.66 ? r > .5 ? 0x4f5344 : 0x4f5344 : x > -24 && Math.sin(x * .62 + u * 1.6) > .82 && u < .5 ? 0x77784f : u > .55 ? 0x0a0c0a : r > .88 ? 0x26301f : r < .4 ? 0x0a0c0a : 0x171b15,
+    mouth: [-28, .8, -1.8, 5.6, 17, 5], chew: .12, chewBeat: 1.1, gill: -21, cover: 0x26301f, comb: [{ from: 21, to: 33, tall: u => 14 - u * 5 - (Math.round(u * 5) % 3 === 1 ? 6 : 0), c: 0x2b2417, tip: 0x5c2a1c, seg: 3 }, { from: 20, to: 32, dir: -1, tall: u => 12 - u * 5 - (Math.round(u * 5) % 3 === 2 ? 5 : 0), c: 0x2b2417, tip: 0x5c2a1c, seg: 3 }], pecs: { x: -18, y: -6, long: v => 10, c: 0x2b2417, tip: 0x5c2a1c }, pelvics: { x: 4, y: -8, c: 0x2b2417, tip: 0x5c2a1c }, tail: { n: 8, spread: .85, long: v => 10 + 9 * v * v - (v > 0 && v < .5 ? 6 : 0), c: 0x2b2417, tip: 0x5c2a1c },
+    more: (q, { side }) => {
+      for (const s of [1, -1]) { const z = side(-28, 4.4), c = s > 0; q.b(0x0a0c0a, 5.2, 4.6, 1.4, -28, 4.4, s * z); q.b(c ? '#d8e032' : IVORY, 3.8, 3.4, 1.4, -28, 4.2, s * (z + .6)); if (c) q.b('#000000', 1, 3.2, 1.4, -28.3, 4.2, s * (z + 1)); else q.b(0x5c2a1c, 1, 9, 1, -27.6, 4.6, s * (z + 1.1), -.3); q.b(0x0a0c0a, 6.4, 1.7, 2.4, -28, 7, s * (z + .3), .3); } // one good eye and one that something put out
+      for (const [x, k] of [[-46, 6.6], [-41, 5.4], [-36, 6]]) q.m(IVORY, 1.5, k, 1.5, x, -3 - k * .1, side(x, -2) * .96);
+      for (let i = 0; i < 4; i++) { const x = -8 + i * 3.4; q.b(MAW, 2.2, 7 - i % 2 * 2, 1, x, 1, side(x, 1) + .1); q.b(IVORY, 1.1, 8.4 - i, 1.1, x + 1.6, 1, side(x, 1) + .5, .12); } // a bite taken out of her long ago, down to the ribs
+      q.b(0xb23a26, 7, 2.4, 2.4, -43, -7.4, 5.4, .3); q.b(IVORY, 3, 2.5, 2.5, -46, -8.4, 5.4, .3); q.b(0x77784f, 1, 3, 1, -41, -10, 5.4); // the last fisherman's plug
+      irons(q, 0x77784f, [[-47, -3.4, 4], [-44, -5, -4.6], [-40, -5.8, 5], [-49, -2.6, -2.6], [-37, -6, -5], [-49, -2.6, 1]]); } }),
   // The river.
   'Wels catfish': sculpt({ top: [[-50, 1], [-46, 5], [-38, 9], [-26, 12], [-12, 12], [4, 8.4], [22, 4.6], [44, 2]], low: [[-50, -4], [-45, -8], [-34, -12], [-18, -15], [-4, -12], [8, -7], [24, -4], [44, -2]], fat: [[-50, 9], [-45, 14], [-34, 15.6], [-22, 12], [-6, 9], [10, 5], [28, 2.6], [44, 1.4]], bend: [-10, 6, 20, 32], beat: 2.4, paint: (x, y, u, r) => u > -.4 && noise(x * .16, y * .2 + 3) > .6 ? 'd' : r > .93 ? 0xc9b98a : undefined, mouth: [-34, -.6, -2, 4, 10, 1.3], chew: .1, eye: [-37, 6, 1.9], iris: '#ffd23a', gill: -22, comb: [{ from: -10, to: -4, tall: () => 8 }, { from: 2, to: 42, dir: -1, tall: u => 7 - u * 2.4, seg: 4, swing: .24, speed: 3 }], pecs: { x: -19, y: -8, n: 5, long: v => 13 - v * v * 3, w: 3 }, pelvics: { x: -2, y: -11 }, tail: { spread: .8, long: v => 9 - v * v * 2, w: 3 },
     more: q => { for (const s of [1, -1]) { whip(q, -46, 1, s * 11, 7, 6, .5, -.17, s * .75, 2.2, ['d', 's'], 0xd8c79a, .17, 1.5); for (const [x, z] of [[-45, 5], [-41, 9]]) whip(q, x, -9, s * z, 3, 4, -1.2, .2, s * .3, 1.3, 0xd8c79a, 0, .22, 2.1); } } }),
@@ -3753,7 +3765,7 @@ function step(dt) {
   if (lureMode && !shy && !find && (state === 'down' || state === 'up') && hooked.length < cap() && (reeled || maxD() <= 480 || depth >= reach() - .3)) {
     // A moving lure is noticed from further away. Only the nearest fish comes, and one that likes this lure and the way it moves counts as nearer. So the lure, the reel, the place and the depth decide what you get.
     let best = ((held ? NOTICE[1] : NOTICE[0] + clamp(still - 2, 0, 11)) + gear().lure * 2 + beamPull() + perk('see') + TWINE[twineNow()].see + (RODS[rodNow()].see || 0) + (crisp ? 6 : 0)) * (reeled || depth >= reach() - .3 ? 1 : .45) + (easy() && reeled ? 60 : 0); // a lure still sinking goes past most fish, so you get to pick the depth
-    for (const f of nearby) { if (f.shun > clock) continue; if (!takes(f)) { if (!snub && !f.boss && !bossClose() && fussy(f) && powOf(f) <= BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; wearNote(f.sp + ' sniffed the ' + bait().toLowerCase() + ' and left. Live bait only!'); } if (!snub && !daily?.bait && powOf(f) > BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; msg('Something ' + (f.kg > 20 ? 'big' : 'rare') + ' looked at the ' + bait().toLowerCase() + ' and swam on. It wants a better bait.'); } continue; } const d = Math.hypot((hx - f.x - f.rows[0].length * f.s / 2) / M, depth - (f.y + f.rows.length * f.s / 2) / M, hz - fz(f)) / (f.seen ? Math.max(1, eager(f)) : eager(f)), pull = d < best && (f.strike || bite?.f === f) ? 0 : f.seen ? d - 3 : d; if (pull < best) { best = pull; chaser = f; } } // the fish already coming in keeps its turn, so two fish do not swap back and forth
+    for (const f of nearby) { if (f.shun > clock) continue; if (!takes(f)) { if (!snub && !f.boss && !bossClose() && fussy(f) && powOf(f) <= BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; wearNote(f.sp + ' sniffed the ' + bait().toLowerCase() + ' and left. Live bait only!'); } if (!snub && !daily?.bait && !BOSS[f.boss]?.steals && powOf(f) > BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; msg('Something ' + (f.kg > 20 ? 'big' : 'rare') + ' looked at the ' + bait().toLowerCase() + ' and swam on. It wants a better bait.'); } continue; } const d = Math.hypot((hx - f.x - f.rows[0].length * f.s / 2) / M, depth - (f.y + f.rows.length * f.s / 2) / M, hz - fz(f)) / (f.seen ? Math.max(1, eager(f)) : eager(f)), pull = d < best && (f.strike || bite?.f === f) ? 0 : f.seen ? d - 3 : d; if (pull < best) { best = pull; chaser = f; } } // the fish already coming in keeps its turn, so two fish do not swap back and forth
     if (chaser) best = Math.hypot((hx - chaser.x - chaser.rows[0].length * chaser.s / 2) / M, depth - (chaser.y + chaser.rows.length * chaser.s / 2) / M, hz - fz(chaser));
     if (chaser) {
       const f = chaser, w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (hx - f.x - w / 2) / M, dy = depth - (f.y + h / 2) / M, dz = hz - fz(f), hunter = TASTE[f.sp]?.move === 'reel', quick = f.shoal?.near; // in a shoal the others would have it, so there is no looking it over first
@@ -3771,7 +3783,7 @@ function step(dt) {
   const scare = bossClose() || !!hooked[0]?.boss || !!stalk;
   for (const f of fish) {
     f.seen = f === chaser; if (f.seen || f.shoal) continue;
-    if (f.boss) { patrol(f, dt); continue; }
+    if (f.boss) { if (!ANNIS.rush) patrol(f, dt); continue; }
     if (f.low) { creep(f, dt); continue; }
     f.circ = false;
     if (scare) { const w = f.rows[0].length * f.s, dx = f.x + w / 2 - hx, way = Math.sign(dx) || 1; if (Math.abs(dx) / M < 75) { f.vx = Math.abs(f.vx) * way; f.x = clamp(f.x + way * 16 * M * dt, f.minX, WW - w); continue; } } // the boss is coming, or the Siren: everything else clears out
@@ -3834,6 +3846,7 @@ function step(dt) {
       noteAway(f); msg(daily || f.gold || f.gho ? 'The line snapped. The ' + f.sp + ' got away.' : 'The line snapped. The ' + f.sp + ' swam off wearing ' + (had ? 'another of your hooks' : 'your hook') + '. Look for the red float.'); }
     }
     else if (g.slack > g.slip && !easy()) { drop(); g.f.gone = 0; bolted.push(g.f); state = lureMode ? 'down' : 'up'; if (g.f.boss) bossOff(g); else msg('Too slack. The ' + g.f.name + ' slipped the hook.'); if (theft) { theft.out ||= 'missed'; theft.t = 0; } }
+    else if (g.f.boss === 'pond' && g.p >= ANNIS.third() && g.p < 1) { drop(); g.f.gone = 0; bolted.push(g.f); state = lureMode ? 'down' : 'up'; ANNIS.leaves(); }
     else if (g.p >= 1) { if (g.f.boss) bossDown(g); msg(theft && !theft.out ? 'Got it clear of the ' + theft.who.toLowerCase() + '! Up it comes.' : g.f.name + ' beaten. Up it comes.', true); if (theft && !theft.out) { theft.out = 'missed'; theft.t = 0; } auto = !stalks(g); fight = null; state = lureMode ? 'down' : 'up'; }
     return;
   }
@@ -3896,7 +3909,10 @@ const skyWord = (k, sea = seaNow()) => ({ clear: 'Clear', cloudy: 'Cloudy', gale
 const STORM = { bolts: 0, lurks: () => !daily && step1() > 5 && depth > 1 && depth < 60 && seeded(spell() * 4801 + 7)() < .6 && !noBites() && !bossClose() && !theft && !stalk, silt() { const sea = seaNow(); if (daily || sea === 'arctic') return 0; const n = spell(), u = now() / SPELL - n, wash = i => { const k = SKIES[skyOf(i)].rain; return k === 1 ? 1 : k * .6; }; return Math.max(wash(n) * Math.min(1, u * 3), wash(n - 1) * (1 - u)) * (fw() ? 1 : .55); } };
 const windWord = k => SKIES[k].wind > .8 ? 'strong wind' : SKIES[k].wind > .3 ? 'breeze' : 'calm';
 // pay: what it sells for the first time, a little more after every defeat. out: metres from shore. dep: how deep it hunts. line and lure: the upgrades it takes. sky and part: when it comes. trick: what it does in the fight.
+// steals: takes no lure, only a fish that is already hooked. rare: the chance that it shows at all on a night that suits it. parts: how many nights it takes to land. sign: said when it turns up.
 const BOSS = {
+  pond: { name: 'Black Annis', kind: EEL, kg: 46, pay: 600, s: 4.6, fi: 1, hue: 80, finHue: 0, seed: 271, eye: 0xd8e032, out: [122, 130], dep: [9, 15], line: 0, lure: 0, bait: 'A fish on your hook', part: ['Night'], sky: ['clear', 'cloudy', 'rain', 'storm'], when: 'Some nights', needs: ['Night, but not every night', 'Any weather'], trick: 'thrash', way: 'dash', steals: true, rare: .5, parts: 3,
+    sign: 'The small fish have gone quiet. Something is hunting them.', lore: 'A black pike with one good eye. She takes no lure. She takes what you have already caught, and it needs three nights to wear her down.' },
   north: { name: 'Stormjaw', kind: SHARK, kg: 420, pay: 5000, s: 9, fi: 1, hue: 205, finHue: 0, seed: 417, eye: 0xff3020, out: [520, 700], dep: [95, 135], line: 3, lure: 0, bait: 'Whole squid', part: ['Night'], sky: ['storm'], when: 'Night, in a storm', needs: ['Night', 'Heavy rain and strong wind'], trick: 'thrash', way: 'dash',
     lore: 'A scarred old shark that only rises when the weather is at its worst.' },
   arctic: { name: 'The Pale Queen', kind: SQUID, kg: 510, pay: 15000, s: 9.5, fi: 5, hue: 190, finHue: 30, seed: 88, eye: 0x7dffe0, at: (u, v) => { const n = noise(u * .14, v * .14); return [185 + n * 40, 28, 70 + n * 24]; }, out: [870, 990], dep: [200, 255], line: 5, lure: 0, bait: 'Salmon belly', part: ['Night'], sky: ['clear'], when: 'Clear, calm night', needs: ['Night', 'Clear sky and calm wind, under the northern lights'], trick: 'ink', way: 'ink',
@@ -3908,12 +3924,12 @@ const BOSS = {
 };
 const bossMet = k => { const s = save.boss?.[k]; return !!(s && (s.wins || s.worn || s.away)); }; // it has been on the line, so its looks are known
 const bossRec = k => (save.boss ??= {})[k] ??= { wins: 0, kg: 0, worn: 0, away: 0 }; // worn: how tired earlier fights have left it; away: the spell it comes back in
-const suits = (b, n) => b.part.includes(partOf(n)) && b.sky.includes(skyOf(n));
+const suits = (b, n) => b.part.includes(partOf(n)) && b.sky.includes(skyOf(n)) && (!b.rare || step1() > 5 && h2(Math.floor((n + 1) / 8), b.seed) < b.rare);
 const bossOut = () => fish.find(f => f.boss);
 const rankOf = k => Math.min(5, bossRec(k).wins); // it comes back a bit bigger and stronger after every defeat
 const geared = b => save.line >= b.line && save.lure >= b.lure;
 const inDepth = (b, room = 8) => depth >= b.dep[0] - room && depth <= b.dep[1] + room;
-const bossBites = f => geared(BOSS[f.boss]) && bait() === BOSS[f.boss].bait && inDepth(BOSS[f.boss], f.seen ? 30 : 8);
+const bossBites = f => !BOSS[f.boss].steals && geared(BOSS[f.boss]) && bait() === BOSS[f.boss].bait && inDepth(BOSS[f.boss], f.seen ? 30 : 8);
 // With the boss coming for the lure, every other fish clears off. Worked out once a frame in huntStep, because every fish asks.
 let quiet = false;
 const bossClose = () => quiet;
@@ -3925,27 +3941,51 @@ function makeBoss(k) {
   f.dz = -fz(f); return f;
 }
 // It circles its own patch of sea until something it wants comes down.
-const patrol = (f, dt) => { const a = clock * .26, k = 1 - Math.exp(-dt * .5); if (f.flee > 0) f.flee -= dt; const x = f.home + Math.sin(a) * 22 * M; f.x += (x - f.x) * k; f.y += (f.homeY - f.y) * k; f.dz += (Math.cos(a) * 12 - fz(f)) * k; f.vx = Math.abs(f.vx) * (Math.cos(a) < 0 ? -1 : 1); f.circ = false; };
+const patrol = (f, dt) => { const a = clock * .26, k = 1 - Math.exp(-dt * .5); if (f.flee > 0) f.flee -= dt; const w = byPond() ? .35 : 1, x = f.home + Math.sin(a) * 22 * w * M; f.x += (x - f.x) * k; f.y += (f.homeY - f.y) * k; f.dz += (Math.cos(a) * 12 * w - fz(f)) * k; f.vx = Math.abs(f.vx) * (Math.cos(a) < 0 ? -1 : 1); f.circ = false; };
 let wasDark = null;
 // The night fish come up at dark and go down at first light, while no line is in the water.
 const watchChange = () => { const d = afterDark(); if (wasDark === null || daily || seaNow() !== 'pond') { wasDark = d; return; } if (d === wasDark || state !== 'idle') return; wasDark = d; stock(); if (d) tell('deep-creak', { near: .1 }); msg(d ? 'It is dark. Something else is feeding now.' : 'First light. What came up in the night has gone back down.'); };
+// ---- Black Annis ----
+// The legend of the pond, and its boss. On her nights she comes for the fish on your hook and is hooked in its place. A fight wins a third of her at most: then she goes, with your hook in her lip, until another night.
+// save.boss.pond also keeps hooks, how many of yours she wears. rush: seconds until she reaches the fish; wait: how long that fish has been on; told: the last dusk she was whispered about.
+const ANNIS = { rush: 0, wait: 0, told: -1,
+  WHISPER: ['Your fish may not be yours for long tonight. Black Annis is about.', 'She had a dog off the bank once. So they say.', 'Keep your feet out of the water tonight.'],
+  irons: () => save.boss?.pond?.hooks || 0,
+  tick(dt) {
+    if (!byPond()) return; const n = spell(), f = bossOut(), s = bossRec('pond');
+    if (partOf(n) === 'Dusk' && this.told !== n && state === 'idle' && !reveal.length && $('fg-menu').hidden) { this.told = n; if (suits(BOSS.pond, n + 1) && n + 1 >= s.away) msg(s.hooks ? 'Black Annis will be back tonight, with ' + (s.hooks > 1 ? s.hooks + ' of your hooks' : 'your hook') + ' in her lip. She will know you.' : this.WHISPER[Math.floor(n / 8) % 3]); }
+    const g = f && !(f.flee > 0) && fight && !fight.f.boss ? fight : null; if (!g) { if (this.rush && f) f.flee = 3; this.rush = this.wait = 0; return; }
+    if (!this.rush) { this.wait += dt; if (this.wait > 1.3 && depth > 2.5 && Math.abs(hx - f.x) / M < 90) { this.rush = 1.9; msg('Something long and black is coming up under your fish.'); fx('raid', [60, 40, 60]); tell('omen'); } return; }
+    g.p = Math.min(g.p, .9); // a small fish must not be landed before she gets to it
+    const w = f.rows[0].length * f.s, h = f.rows.length * f.s, k = Math.min(1, dt / this.rush * 1.6), dx = hx - w / 2 - f.x; f.x += dx * k; f.y += (depth * M - h / 2 - f.y) * k; f.dz += (hz - fz(f)) * k; if (Math.abs(dx) > 20) f.vx = Math.abs(f.vx) * Math.sign(dx);
+    if ((this.rush -= dt) > 0) return;
+    this.rush = this.wait = 0; forget(g.f); g.f.hooks = 0; lost.push(g.f); hooked = []; fight = null; state = 'down'; reeled = f.strike = true; f.x = hx - w / 2; f.y = depth * M - h / 2; f.dz += hz - fz(f); tell('steal'); // she is on the hook from the next frame
+  },
+  third: () => (Math.floor(bossRec('pond').worn * 3 + .02) + 1) / 3, // how far tonight's fight can go
+  leaves() {
+    const s = bossRec('pond'), n = Math.round(this.third() * 3); s.worn = n === 1 ? .34 : .68; s.hooks = Math.min(3, (s.hooks || 0) + 1); s.away = this.next(); called = '';
+    banner('She took your hook', n === 1 ? 'Black Annis is a third beaten' : 'One more night should do it'); msg('Black Annis went down into the dark with your hook in her lip. She will be back another night, and she will remember you.');
+  },
+  next: () => (Math.floor((spell() + 1) / 8) + 1) * 8 - 1, // nine in the evening of the next night
+};
+const irony = f => f.boss === 'pond' ? 'h' + ANNIS.irons() : '';
 let called = '', bossSpell = -1;
 function huntStep(dt) {
   quiet = false;
   if (daily) { called = ''; bossSpell = -1; return; }
   if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph && $('fg-col').hidden) save.t = now() + dt / HOUR;
-  watchChange(); const k = seaNow(), b = BOSS[k], out = bossOut(), n = spell(); if (!b) { called = ''; return; } quiet = !GHO.ph && !!out && bossBites(out) && Math.abs(hx - out.x) / M < 80;
+  watchChange(); const k = seaNow(), b = BOSS[k], out = bossOut(), n = spell(); if (!b) { called = ''; return; } quiet = !GHO.ph && !!out && bossBites(out) && Math.abs(hx - out.x) / M < 80; ANNIS.tick(dt);
   const up = suits(b, n) && n >= bossRec(k).away;
-  if (up && !out && !hooked.some(f => f.boss)) { fish.push(makeBoss(k)); if (bossSpell < n - 1 || called !== k) msg(b.name + ' is hunting, about ' + Math.round(spotOf(k, n) / M) + ' m out. Look for the circling gulls.'); called = k; }
+  if (up && !out && !hooked.some(f => f.boss)) { fish.push(makeBoss(k)); if (bossSpell < n - 1 || called !== k) msg(b.sign || b.name + ' is hunting, about ' + Math.round(spotOf(k, n) / M) + ' m out. Look for the circling gulls.'); called = k; }
   if (up) bossSpell = n;
   // Once a line is down it stays to the end of the cast, even if the weather turns.
-  if (!up && out && state === 'idle') { fish.splice(fish.indexOf(out), 1); msg(b.name + ' has gone back down. Check the forecast for its next visit.'); }
+  if (!up && out && state === 'idle') { fish.splice(fish.indexOf(out), 1); msg(b.steals ? 'It is getting light. ' + b.name + ' has gone.' : b.name + ' has gone back down. Check the forecast for its next visit.'); }
   if (out && state === 'down' && !snub && !hooked.length && Math.abs(hx - out.x) / M < 60 && depth > b.dep[0]) {
-    const why = !geared(b) ? 'Your gear is not good enough yet.' : bait() !== b.bait ? 'It wants ' + b.bait.toLowerCase() + '.' : '';
+    const why = b.steals ? '' : !geared(b) ? 'Your gear is not good enough yet.' : bait() !== b.bait ? 'It wants ' + b.bait.toLowerCase() + '.' : '';
     if (why) { snub = true; msg(b.name + ' looked at the lure and turned away. ' + why); }
   }
 }
-const bossFight = () => { const k = seaNow(), r = rankOf(k); return { z: 1, need: 11 + r, pull: .62, snap: .5 + r * .015, drain: .015, run: 14, rest: 1.7 - r * .08, slip: 3, p: bossRec(k).worn, move: 5, act: 0, round: 0 }; };
+const bossFight = () => { const k = seaNow(), r = rankOf(k); return k === 'pond' ? { z: 1, need: 48 + r * 4, pull: .6, snap: .4 + r * .02, drain: .015, run: 11, rest: 1.8 - r * .08, slip: 3.5, p: bossRec(k).worn, move: 4, act: 0, round: Math.floor(bossRec(k).worn * 3) } : { z: 1, need: 11 + r, pull: .62, snap: .5 + r * .015, drain: .015, run: 14, rest: 1.7 - r * .08, slip: 3, p: bossRec(k).worn, move: 5, act: 0, round: 0 }; };
 // Every boss warns you, then does its trick. It is always the same rule: hold to reel, and pull against it while it runs.
 // Thrash: three short runs in a row. Roll: the same, spinning on the line like a crocodile. Ink: the bar goes dark and it runs in the middle, so watch the fish. Leap: two leaps in a row once it is near the top, two hard runs before that.
 const TRICKS = { thrash: ['About to thrash. Get ready!', 2.2], roll: ['About to roll. Get ready!', 2.2], ink: ['Ink coming. Watch the fish!', 2.6], leap: ['About to leap. Get ready!', 2.55] };
@@ -3962,18 +4002,18 @@ function bossMoves(g, dt) {
     if (g.act <= 0) { g.move = (b.trick === 'leap' ? 7 : 5.5) - g.round * .9 + Math.random() * 2; g.surge = 0; }
   } else if ((g.move -= dt) < 1.1) { g.tell = b.trick === 'leap' && !g.leaps && depth >= 9 ? 'About to run. Get ready!' : warn; g.surge = 0; g.leap = false; g.next = Math.max(g.next, 1.2); if (g.move <= 0) g.act = len; }
 }
-const bossOff = g => { const k = g.f.boss, s = bossRec(k), was = s.worn; s.worn = Math.max(was, Math.round(Math.min(.65, g.p * .85) * 100) / 100); s.away = spell() + 1; called = ''; msg((g.t >= 1 ? 'The line snapped. ' : 'Too slack, and it threw the hook. ') + BOSS[k].name + ' got away' + (s.worn > was ? ', but it is worn down and the next fight starts ' + Math.round(s.worn * 100) + '% done.' : '.')); };
-const bossDown = g => { const k = g.f.boss, s = bossRec(k); s.wins++; s.kg = Math.max(s.kg, g.f.kg); s.worn = 0; s.away = spell() + 8; };
+const bossOff = g => { const k = g.f.boss, s = bossRec(k), was = s.worn; s.worn = Math.max(was, Math.round(Math.min(k === 'pond' ? ANNIS.third() - .04 : .65, g.p * .85) * 100) / 100); s.away = k === 'pond' ? ANNIS.next() : spell() + 1; called = ''; msg((g.t >= 1 ? 'The line snapped. ' : 'Too slack, and it threw the hook. ') + BOSS[k].name + ' got away' + (s.worn > was ? ', but it is worn down and the next fight starts ' + Math.round(s.worn * 100) + '% done.' : '.')); };
+const bossDown = g => { const k = g.f.boss, s = bossRec(k); s.wins++; s.kg = Math.max(s.kg, g.f.kg); s.worn = 0; s.away = k === 'pond' ? ANNIS.next() : spell() + 8; };
 const clockOf = h => { const m = Math.floor((h % 24) * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 let huntWas = '';
 function huntCard() {
   const el = $('fg-hunt'), wx = $('fg-wx'); tile = $('fg-m-hunt'); tile.hidden = wx.disabled = el.hidden = !!daily || !BOSS[seaNow()]; if (byPond() && !daily) wx.disabled = false; wx.hidden = step1() < 6; if (daily) return;
   const k = seaNow(), b = BOSS[k], s = b && bossRec(k), n = spell(), sky = skyOf(n), out = bossOut(), at = out ? Math.round(spotOf(k, n) / M) : 0, me = Math.round(boatX / M);
-  const chip = clockOf(Math.floor(now() * 6) / 6) + ' · ' + partOf(n) + ' · ' + skyWord(sky) + ', ' + windWord(sky) + (k === 'pond' && state === 'idle' ? afterDark() ? ' · Wait for dawn' : ' · Wait for dark' : ''), word = b && out ? b.name + ' is up' : chip; if (wx.textContent !== word) wx.textContent = word; wx.classList.toggle('up', !!(b && out));
+  const chip = clockOf(Math.floor(now() * 6) / 6) + ' · ' + partOf(n) + ' · ' + skyWord(sky) + ', ' + windWord(sky) + (k === 'pond' && state === 'idle' ? afterDark() ? ' · Wait for dawn' : ' · Wait for dark' : ''), word = b && out && !b.steals ? b.name + ' is up' : chip; if (wx.textContent !== word) wx.textContent = word; wx.classList.toggle('up', !!(b && out && !b.steals));
   if (!b) return void (huntWas = ''); // no boss in fresh water
-  const needs = [[b.part.includes(partOf(n)), b.needs[0]], [b.sky.includes(sky), b.needs[1]], [out ? Math.abs(me - at) < 45 : me >= b.out[0] - 20 && me <= b.out[1] + 20, out ? 'About ' + at + ' m out, by the gulls' : b.out[0] + ' to ' + b.out[1] + ' m out'], [state !== 'idle' && inDepth(b), 'Lure ' + b.dep[0] + ' to ' + b.dep[1] + ' m down'],
-    [bait() === b.bait, b.bait + ' on the hook'], [geared(b), LINE[b.line] + ' m line' + (b.lure ? ' and level ' + (b.lure + 1) + ' scent' : '')]];
-  const line = out ? 'It is here now.' : n < s.away ? 'It has gone to ground. Back from ' + clockOf(s.away * SPELL) + (s.away - n > 7 ? ' tomorrow' : '') + ', if the weather suits.' : b.lore;
+  const needs = [[b.part.includes(partOf(n)), b.needs[0]], [b.sky.includes(sky), b.needs[1]], b.steals ? [!!out, 'Out in the open water'] : [out ? Math.abs(me - at) < 45 : me >= b.out[0] - 20 && me <= b.out[1] + 20, out ? 'About ' + at + ' m out, by the gulls' : b.out[0] + ' to ' + b.out[1] + ' m out'], b.steals ? [state !== 'idle' && depth > 2.5, 'More than 3 m down'] : [state !== 'idle' && inDepth(b), 'Lure ' + b.dep[0] + ' to ' + b.dep[1] + ' m down'],
+    b.steals ? [state === 'fight', b.bait + '. She takes no lure'] : [bait() === b.bait, b.bait + ' on the hook'], [geared(b), LINE[b.line] + ' m line' + (b.lure ? ' and level ' + (b.lure + 1) + ' scent' : '')]];
+  const line = out ? 'It is here now.' : n < s.away ? 'It has gone to ground. Back from ' + clockOf(s.away * SPELL) + (s.away - n > 7 ? ' tomorrow' : '') + (b.rare ? ', though not every night.' : ', if the weather suits.') : b.lore;
   const key = JSON.stringify([k, n, needs, line, s]); if (key === huntWas) return; huntWas = key;
   el.className = out ? 'up' : ''; const [h, p] = el.firstElementChild.children;
   tile.lastElementChild.textContent = b.name + (out ? ' is up now' : ''); h.innerHTML = `<small>${SEA[k].name}</small>${b.name}`; p.textContent = line + (s.worn ? ' Worn down: the next fight starts ' + Math.round(s.worn * 100) + '% done.' : '') + (s.wins ? ' Beaten ' + s.wins + (s.wins > 1 ? ' times' : ' time') + ', and stronger each time.' : '');
@@ -4071,7 +4111,7 @@ const noteOut = v => !daily && !GHO.ph && !!save.bottle && !save.bottle.off && s
 const digging = () => noteOut('map') && !BOT.ph, botBusy = () => BOT.ph === 'read' || BOT.ph === 'open';
 const botPhase = ph => { BOT.ph = ph; BOT.t = 0; cv.parentNode.classList.toggle('siren', ph === 'open'); };
 // While a map is out, or something other than a fish is on the hook, nothing bites. With the golden fish about, only it does.
-const noBites = () => !daily && (!!WHL.ph || !!KRA.ph || !!GHO.ph || !!BOT.ph || !!BOT.gold || BOT.quiet || BOT.due && state !== 'idle' && !bossClose() || digging());
+const noBites = () => !daily && (!!WHL.ph || !!KRA.ph || !!GHO.ph || !!BOT.ph || !!BOT.gold || BOT.quiet || BOT.due && state !== 'idle' && !bossClose() && !(byPond() && bossOut()) || digging());
 const pondX = (sea, x) => sea === 'pond' ? clamp(x, 124, 154) : x; // what can be reached from the pontoon
 const newNote = () => {
   const sea = seaNow(), pick = l => l[Math.floor(Math.random() * l.length)], n = bottles().read, v = n === 0 ? 'map' : n === 1 ? 'riddle' : pick(['map', 'riddle']), near = fw() ? .6 : 1;
@@ -4102,7 +4142,7 @@ function botTick(dt) {
   BOT.tip = BOT.cls = ''; BOT.quiet = false; BOT.t += dt; if (thr > 0) BOT.spot = hx; const b = save.bottle, idle = state === 'idle';
   if (daily) { if (BOT.ph) { botPhase(''); $('fg-paper').hidden = true; } BOT.gold = null; BOT.due = false; return; }
   const quietNow = idle && !HUT.open && !wind && !going && !reveal.length && !dressing && $('fg-menu').hidden;
-  if (BOT.due && !BOT.ph && !GHO.ph && !KRA.ph && !WHL.ph && state === 'down' && thr <= 0 && depth > 1.5 && !hooked.length && !cue && !bossClose() && (BOT.bob += dt) > 1.2) { BOT.due = false; botPhase('pull'); reeled = true; msg('Something is on the line, and it is not a fish.'); fx('hit', [20, 40, 20]); }
+  if (BOT.due && !BOT.ph && !GHO.ph && !KRA.ph && !WHL.ph && state === 'down' && thr <= 0 && depth > 1.5 && !hooked.length && !cue && !bossClose() && !(byPond() && bossOut()) && (BOT.bob += dt) > 1.2) { BOT.due = false; botPhase('pull'); reeled = true; msg('Something is on the line, and it is not a fish.'); fx('hit', [20, 40, 20]); }
   if (BOT.ph === 'pull') { auto = true; BOT.tip = 'What is that?'; }
   if (BOT.ph === 'pull' || BOT.ph === 'haul' || digging() && !idle) for (const f of fish) { const dx = midX(f) - hx / M, dz = fz(f) - hz, d = Math.hypot(dx, dz) || 1; if (!f.shoal && !f.boss && d < 24 && Math.abs(midD(f) - depth) < 30) { f.x += (dx / d || 1) * 13 * M * dt; f.dz = (f.dz || 0) + dz / d * 13 * dt; f.vx = Math.abs(f.vx) * (dx < 0 ? -1 : 1); } } // the fish keep back, so nothing hides the find
   if (BOT.ph === 'haul') { auto = false; aim = tr = hx; aimZ = hz; [BOT.tip, BOT.cls] = held ? ['Up it comes', 'good'] : ['Hold to haul it up', '']; }
@@ -5016,12 +5056,24 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   }, shade(cells, w) {
     const im = this.dark = new T.InstancedMesh(BOX, new T.MeshBasicMaterial({ color: 0x050a10, transparent: true, depthWrite: false }), cells.length), d = new T.Object3D(); cells.forEach(([x, z], i) => { d.position.set(x, .8, z); d.scale.set(w, .02, w); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; im.renderOrder = 2; this.g.add(im);
   }, clear() { if (!this.g) return; scene.remove(this.g); this.g.traverse(o => { o.material?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== BOX && !o.isSprite) o.geometry.dispose(); }); this.g = null; } };
+  // The wood creeps. A tree by the pond takes a step towards the pontoon now and then, but only when neither the tree nor the spot it steps to has been in sight for a while. The first time it is out of sight after dawn it goes back to where it grew. On the far side the last steps take it into the shallows.
+  const CREEP = { hide: 1.5, step: [1.6, 3.4], wait: [25, 90], edge: 1.2, wade: 4, most: 26, old: 7 };
+  const creep = { l: [], im: null, day: 0, f: new T.Frustum(), m: new T.Matrix4(), ball: new T.Sphere(), hid(w, x, z) { return this.deep || !this.f.intersectsSphere(this.ball.set(airD.set(x, w.y + w.H / 2, z), w.H * .62 + 3)); }, step(t) {
+    if (!this.im) return; this.f.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const day = Math.floor((now() - 6) / 24); this.deep = cam.position.y < -3 && cam.getWorldDirection(airD).y < .05; // looking up through the water you can still make them out
+    for (const w of this.l) {
+      if (!this.hid(w, w.x, w.z)) { w.seen = t; continue; } if (t - (w.seen ??= t) < CREEP.hide) continue;
+      if (w.day !== day) { if (this.hid(w, ...w.home)) { this.put(w, ...w.home); w.day = day; w.next = t + CREEP.wait[0] + Math.random() * CREEP.wait[0]; } continue; }
+      if (t < (w.next ??= t + Math.random() * CREEP.wait[0])) continue; w.next = t + CREEP.wait[0] + Math.random() * (CREEP.wait[1] - CREEP.wait[0]);
+      const X = 141 - w.x, Z = -17 - w.z, L = Math.hypot(X, Z), n = CREEP.step[0] + Math.random() * (CREEP.step[1] - CREEP.step[0]), side = Math.sign(X) * n;
+      for (const [x, z] of [[w.x + X / L * n, w.z + Z / L * n], [w.x + side, w.z], [w.x + side * .8, w.z - Math.sign(Z) * n * .5]]) if (Math.hypot(x - w.home[0], z - w.home[1]) < (w.old ? CREEP.old : CREEP.most) && Math.abs(x - 141) < Math.abs(X) && this.free(w, x, z) && this.hid(w, x, z)) { this.put(w, x, z); break; } // straight on, or along the bank
+    }
+  }, put(w, x, z) { const a = this.im.instanceMatrix.array, y = pondOut(x, z) ? this.ground(x, z) : -.9, dx = x - w.x, dy = y - w.y, dz = z - w.z; for (let i = w.i; i < w.i + w.n; i++) { a[i * 16 + 12] += dx; a[i * 16 + 13] += dy; a[i * 16 + 14] += dz; } w.x = x; w.y = y; w.z = z; this.im.instanceMatrix.needsUpdate = true; } };
   // ---- Fresh water: banks, bed and everything growing on them, all from boxes ----
   let pondG = null, pondBed = null, pondKey = ''; const ducks = [], wheel = { g: null };
   const buildFresh = k => {
-    if (pondKey === k) return; pondKey = k; if (pondG) { scene.remove(pondG); pondG.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.isInstancedMesh) o.dispose(); } }); } pondG = null; ducks.length = 0; wheel.g = null; airs.clear(); if (!k) return;
+    if (pondKey === k) return; pondKey = k; if (pondG) { scene.remove(pondG); pondG.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.isInstancedMesh) o.dispose(); } }); } pondG = null; ducks.length = 0; wheel.g = null; creep.l = []; creep.im = null; airs.clear(); if (!k) return;
     const w = FRESH[k], g = pondG = new T.Group(), rr = seeded(k.length * 91 + 7), d = new T.Object3D(), tc = new T.Color(), some = l => l[Math.floor(rr() * l.length)], river = k === 'river', V = VISTA; scene.add(g);
-    const wetL = [], bedL = [], dry = [], shine = [], vista = [], turf = new Map(), casts = [], add = (l, c, W1, h, D, x, y, z, ry = 0, rz = 0, rx = 0) => l.push([c, W1, h, D, x, y, z, ry, rz, rx]);
+    const wetL = [], bedL = [], dry = [], shine = [], vista = [], walkers = [], turf = new Map(), casts = [], add = (l, c, W1, h, D, x, y, z, ry = 0, rz = 0, rx = 0) => l.push([c, W1, h, D, x, y, z, ry, rz, rx]);
     const N = 3, wetAt = (x, z) => x > 0 && x < w.len && z > w.far(x) && z < w.near(x), GRASS = river ? [0x6f9a3e, 0x628c38, 0x7ba548] : V.grass, DIRT = river ? [0x7a5a3a, 0x6e5034, 0x866443] : [0x3f3424, 0x372d20, 0x483b29], ROCKS = [0x85817a, 0x74706a, 0x96918a];
     const pickc = (l, x, z) => l[Math.floor(h2(x * .37, z * .73) * l.length)];
     const lift = (x, z) => { if (!river) return Math.round(landAt(x, z) / .6) * .6 + .05; const out = Math.max(w.far(clamp(x, 0, w.len)) - z, -x, x - w.len, 0); const hill = clamp((out - 14) / 60, 0, 1); return z > 0 ? 1.6 + Math.round(noise(x * .06, z * .06) * 2) * .8 : 1.6 + Math.round((noise(x * .05, z * .05) * 3 + 1.6 * clamp(out / 6, 0, 1) * (1 + 2.4 * noise(x * .03 + 4, z * .03)) + hill * (4 + 11 * noise(x * .018, z * .018))) / 1.25) * 1.25; };
@@ -5069,9 +5121,12 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       // `bank` puts n of something d0 to d1 metres from the water, most of it on the far side and the rest on the other three. `spread` fills the land behind, all the way round.
       const bank = (n, d0, d1, f) => { for (let i = 0, k = 0; i < n * 6 && k < n; i++) { const d2 = d0 + (d1 - d0) * rr() ** 1.5, q = rr(), far = q < .55, x = far ? -8 + rr() * 186 : q < .8 ? -10 + rr() * 178 : q < .88 ? -d2 : 249 + rr() * 26, z = far ? w.far(clamp(x, 0, 168)) - d2 : q < .8 ? w.near(clamp(x, 0, 168)) + d2 : -56 + rr() * 112; if (z > 82 || wetAt(x, z) || wetAt(x, z + 1) || !clear(x, z, -2) || far && PLACES.pond.some(m => m[0] !== 'mill' && Math.abs(x - m[1]) < 6 && d2 < 12)) continue; k++; f(x, z); } };
       const spread = (n, f) => { for (let i = 0, k = 0; i < n * 8 && k < n; i++) { const front = rr() < .5, a = front ? -2.9 + rr() * 2.7 : -.3 + rr() * 3.8, r = 46 + 460 * rr() ** 1.8, x = (front ? 138 : 120) + Math.cos(a) * r * 1.1, z = (front ? -45 : 34) + Math.sin(a) * r; if (wetAt(x, z) || wetAt(x, z + 6) || wetAt(x + 6, z) || wetAt(x, z - 8) || !clear(x, z, 0) || x > 158 && x < 252 && z > -50 && z < 34 || !front && Math.hypot(x - 100, z) < 90 && x < 240 || path(x, z, 10)) continue; k++; f(x, z, r); } };
-      bank(92, 3, 44, (x, z) => { if (path(x, z, 9) || !clear(x, z, 1) || PLACES.pond.some(m => Math.abs(x - m[1]) < (m[0] === 'mill' ? 6 : 4) && z < -40 && z > (m[0] === 'mill' ? -90 : -70))) return; const y = ground(x, z); shut.push([x, z, 1.4]); trunks.push([x, z]); roots(x, y, z, .9); fir(x, y, z, 24 + rr() * 22, dry, true); if (z < 0) casts.push([x, z, 1.4, 40]); });
+      const kept = shut.slice(), barred = (x, z, p) => path(x, z, p) || PLACES.pond.some(m => Math.abs(x - m[1]) < (m[0] === 'mill' ? 6 : 4) && z < -40 && z > (m[0] === 'mill' ? -90 : -70)); // off the path, and never in front of a landmark
+      const walks = (x, y, z, H, n, old) => { creep.l.push({ x, y, z, H, old, home: [x, z], i: walkers.length, n: dry.length - n, day: Math.floor((now() - 6) / 24) }); walkers.push(...dry.splice(n)); };
+      bank(92, 3, 44, (x, z) => { if (barred(x, z, 9) || !clear(x, z, 1)) return; const y = ground(x, z), n = dry.length; shut.push([x, z, 1.4]); trunks.push([x, z]); roots(x, y, z, .9); const H = 24 + rr() * 22; fir(x, y, z, H, dry, true); add(dry, 0x26221c, H * .05, 16, H * .05, x, y - 8, z); /* the foot it stands on once it is in the water */ walks(x, y, z, H, n); if (z < 0) casts.push([x, z, 1.4, 40]); });
+      creep.ground = ground; creep.free = (w, x, z) => (pondOut(x, z) > CREEP.edge || !w.old && z < 0 && x > 20 && x < 158 && z < POND.far(x) + CREEP.wade) && !barred(x, z, w.old ? 9 : 4.5) && !kept.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + 1) && !creep.l.some(o => o !== w && Math.hypot(o.x - x, o.z - z) < 3.4);
       spread(640, (x, z, r) => fir(x, landAt(x, z) - 1, z, 26 + rr() * 26, vista, r < 75));
-      for (const [x, d2, s, l] of [[159, 3, 1.3, -.4], [122, 4, 1, .3], [101, 3, 1.2, -.3], [82, 3, 1.1, .4], [40, 4, 1.3, .3], [14, 5, 1.1, -.2]]) { const z = w.far(x) - d2; dead(x, ground(x, z), z, s, l); trunks.push([x, z]); }
+      for (const [x, d2, s, l] of [[159, 3, 1.3, -.4], [122, 4, 1, .3], [101, 3, 1.2, -.3], [82, 3, 1.1, .4], [40, 4, 1.3, .3], [14, 5, 1.1, -.2]]) { const z = w.far(x) - d2; const n = dry.length; dead(x, ground(x, z), z, s, l); trunks.push([x, z]); walks(x, ground(x, z), z, 26 * s, n, true); }
       bank(130, .5, 22, (x, z) => path(x, z) || bramble(x, z)); bank(170, .5, 26, (x, z) => path(x, z) || fern(x, z)); bank(380, .3, 20, tuft); bank(60, .3, 14, stone);
       // A trunk that fell in, what is left of a fence along the path, and one lantern somebody still lights.
       beam(0x2d251c, [118, 3.4, w.far(118) - 4], [109, -1, w.far(109) + 9], 1.5, .7); for (let i = 0; i < 6; i++) beam(0x2d251c, [115 - i, 2.6 - i * .6, w.far(113) + i * 1.8], [115 - i + (i % 2 ? 2.4 : -2), 4.4 - i * .3, w.far(113) + 1 + i * 1.8], .3, .15);
@@ -5100,9 +5155,10 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     g.userData.far = []; const lay = (l, m) => { const bins = {}; for (const b of l) (bins[Math.floor(b[4] / 110)] ??= []).push(b);
       for (const [n, part] of Object.entries(bins)) { const im = new T.InstancedMesh(BOX, m, part.length); im.frustumCulled = false; im.userData.x = (+n + .5) * 110; part.forEach(([c, W1, h, D, x, y, z, ry, rz, rx], i) => { d.position.set(x, y, z); d.rotation.set(rx, ry, rz); d.scale.set(W1, h, D); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, tc.set(c)); }); g.add(im); g.userData.far.push(im); } };
     lay(bedL, wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 }))); lay(wetL, wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 }), 0, true)); lay(dry, wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 }), .4)); lay(shine, glow(0xffffff));
+    if (walkers.length) { const im = creep.im = new T.InstancedMesh(BOX, wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 }), .4), walkers.length); im.frustumCulled = false; walkers.forEach(([c, W1, h, D, x, y, z, ry, rz, rx], i) => { d.position.set(x, y, z); d.rotation.set(rx, ry, rz); d.scale.set(W1, h, D); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, tc.set(c)); }); g.add(im); }
     if (vista.length) { const im = new T.InstancedMesh(BOX, wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 }), .4), vista.length); im.frustumCulled = false; vista.forEach(([c, W1, h, D, x, y, z, ry, rz], i) => { d.position.set(x, y, z); d.rotation.set(0, ry, rz); d.scale.set(W1, h, D); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, tc.set(c)); }); g.add(im); } // last, so that what stands in front of it is drawn first
   };
-  const freshStep = t => { airs.step(t); for (const u of ducks) { const q = u.userData, a = t * .16 + q.ph * .22, x = q.x + Math.cos(a) * 16, z = q.z + Math.sin(a) * 5; u.position.set(x, heave(x, z) + .1, z); u.rotation.y = Math.atan2(Math.cos(a) * 5, Math.sin(a) * 16) ; } if (wheel.g) wheel.g.rotation.z = -t * .5;  for (const o of pondG?.userData.far || []) o.visible = Math.abs(o.userData.x - cam.position.x) < 330; };
+  const freshStep = t => { airs.step(t); creep.step(t); for (const u of ducks) { const q = u.userData, a = t * .16 + q.ph * .22, x = q.x + Math.cos(a) * 16, z = q.z + Math.sin(a) * 5; u.position.set(x, heave(x, z) + .1, z); u.rotation.y = Math.atan2(Math.cos(a) * 5, Math.sin(a) * 16) ; } if (wheel.g) wheel.g.rotation.z = -t * .5;  for (const o of pondG?.userData.far || []) o.visible = Math.abs(o.userData.x - cam.position.x) < 330; };
   // The seas: only the colours change, and the arctic has ice on the water. sky, sea, bed, hills, cloud, shallow water x2, moon, sun, kelp.
   // The fish market: rafts of soft-edged boxes, each riding the waves by itself. Boxes are listed as [w, h, d, x, y, z, colour, turn, tilt] from the middle of their raft, with the deck's top at 0 and the front at +z.
   let market = null, marketSea = '';
@@ -5246,7 +5302,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const omenStep = t => {
     const f = bossOut(); omen.visible = !!f; if (!f) return;
     const x = (f.x + f.rows[0].length * f.s / 2) * S, z = fz(f), y = heave(x, z);
-    shade.position.set(x, y + .5, z); shade.scale.set(34, 1, 15); shade.rotation.y = Math.sin(t * .3) * .3; gleam.position.set(x, y + .6, z); gleam.scale.set(26, 1, 12); gleam.material.color.setHex(BOSS[f.boss].eye); gleam.material.opacity = .22 + Math.sin(t * 1.7) * .1; gulls.mat.color.setScalar(.35 + .6 * wthr.light);
+    shade.position.set(x, y + .5, z); const pond = f.boss === 'pond'; shade.scale.set(pond ? 15 : 34, 1, pond ? 7 : 15); shade.rotation.y = Math.sin(t * .3) * .3; gleam.position.set(x, y + .6, z); gleam.scale.set(pond ? 9 : 26, 1, pond ? 4 : 12); for (const g of gulls) g.visible = !pond; gleam.material.color.setHex(BOSS[f.boss].eye); gleam.material.opacity = .22 + Math.sin(t * 1.7) * .1; gulls.mat.color.setScalar(.35 + .6 * wthr.light); // no gulls on the pond at night
     gulls.forEach((g, i) => { const a = t * (.5 + i % 3 * .09) + i * .7, r = 7 + i % 4 * 2.6; g.position.set(x + Math.cos(a) * r, y + 9 + i % 5 * 2 + Math.sin(t * .8 + i) * 1.2, z + Math.sin(a) * r * .8); g.rotation.set(0, -a - Math.PI / 2, .1); g.userData.forEach((o, j) => { o.rotation.x = (j ? 1 : -1) * Math.sin(t * 7 + i * 2) * .45; }); });
   };
   // What makes a boss look like one: burning eyes, a ridge of spines, and old hooks and broken line hanging off it.
@@ -5997,7 +6053,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A fish has a spine: its sideways hinged tail (up and down on an orca) becomes a row of bones, and a wave runs down them from head to tail. Long blocks are cut across where the spine bends, so they curve.
   // Rays, squid, jellyfish and seahorses (LIMBED) keep a bone for each hinge instead, and the skin between two bones follows both, so wings, arms and tails flow. Everything is worked out from the design, so a new one needs nothing extra.
   const BLOCKED = {}, BODIES = {}, /* a body is shared by its four eye colours */ GLOWS = pierce(new T.MeshBasicMaterial({ vertexColors: true, skinning: true })), BEACON = new T.MeshBasicMaterial({ vertexColors: true, fog: false, skinning: true }), /* the lights of a great shark, seen before the shark is */ CELL = 4, COLS = 32, LIMBED = [RAY, SQUID, JELLY, SEAHORSE];
-  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || lookOf(f)); if (BLOCKED[key]) return BLOCKED[key];
+  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || lookOf(f) || irony(f)); if (BLOCKED[key]) return BLOCKED[key];
     const root = { at: [0, 0, 0], list: [] }, all = [root], paints = []; let into = root;
     const box = (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { into.list.push([c, w, h, d, x, y, z, rz, ry, rx]); if (typeof c === 'number' && !paints.includes(c)) paints.push(c); };
     const q = { b: box, m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { box(c, w, h, d, x, y, z, rz, ry, rx); box(c, w, h, d, x, y, -z, rz, -ry, -rx); },
@@ -6043,7 +6099,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
           uv.push(u, 1 - t / tall); } };
         let tri = []; nub(w, h, d, Math.min(1.5, Math.min(w, h, d) * .28), M4, (v3, n, flat) => { tri.push([v3, n, flat]); if (tri.length === 3) { cross(tri, o, emit); tri = []; } }); } }
       if (!pos.length) return null; const g = new T.BufferGeometry(), set = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)), small = (k, a, n, A, top) => { const l = new A(a.length); for (let i = 0; i < l.length; i++) l[i] = Math.round(a[i] * top); g.setAttribute(k, new T.BufferAttribute(l, n, top > 1)); }; set('position', pos, 3); small('normal', nor, 4, Int8Array, 127); small('skinIndex', who, 4, Uint8Array, 1); set('skinWeight', how, 4); lit ? small('uv', uv, 2, Uint16Array, 65535) : set('color', rgb, 3); return g; };
-    return BLOCKED[key] = { rows, tall, paints, lit: BODIES[f.sp + (f.great || lookOf(f))] ??= build(true), glow: build(false), bones, bend, spineN, inv: bones.map(b => new T.Matrix4().makeTranslation(...b.rest.map(q => -q / 100))) };
+    return BLOCKED[key] = { rows, tall, paints, lit: BODIES[f.sp + (f.great || lookOf(f) || irony(f))] ??= build(true), glow: build(false), bones, bend, spineN, inv: bones.map(b => new T.Matrix4().makeTranslation(...b.rest.map(q => -q / 100))) };
   };
   // Moves the bones. t: how far on its beat is; turn: how hard it is turning, which curls the body into the turn; go: how fast it is swimming, in its own lengths a second.
   const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
