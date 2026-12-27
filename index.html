@@ -4215,7 +4215,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 // window.fgSound.played counts each sound by name, for tests. For a moment peek cannot see, call window.fgSound?.play('leap'), or 'ink', 'steal' or 'hookback'.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tFan = -9, muted = false, btn = null;
+  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
   // The building blocks. env is a volume that jumps up and dies away; tone is a note that can slide; hiss is filtered noise; bell is a soft chime with an echo.
@@ -4324,16 +4324,16 @@ const SND = (() => {
     if (muted || !AC) return;
     try { if (!ctx) { ctx = new AC(); build(); } if (ctx.state !== 'running') ctx.resume(); out.gain.setTargetAtTime(.9, now(), .25); } catch (e) {}
   };
-  const show = () => { if (!btn) return; btn.textContent = muted ? 'Sound off' : 'Sound on'; btn.setAttribute('aria-pressed', String(!muted)); };
+  const show = () => { if (!btn) return; const word = muted ? 'Sound off' : 'Sound on'; if (icon) { btn.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 6.5v5h3l4 3.5V3l-4 3.5z"/><path d="' + (muted ? 'M11.5 6.5l5 5M16.5 6.5l-5 5' : 'M11.5 6.5c1.4 1.4 1.4 3.6 0 5M14 4c2.8 2.8 2.8 7.2 0 10') + '"/></svg>'; btn.setAttribute('aria-label', 'Sound'); } else btn.textContent = word; btn.setAttribute('aria-pressed', String(!muted)); };
   const mute = on => {
     muted = on; try { localStorage.setItem('fg-sound', on ? 'off' : 'on'); } catch (e) {}
     show(); if (!on) { wake(); fire('tick'); } else if (ctx) { try { out.gain.setTargetAtTime(0, now(), .03); const c = ctx; setTimeout(() => { if (muted) c.suspend(); }, 200); } catch (e) {} }
   };
   if (typeof document !== 'undefined') {
     // The Sound button sits in the top bar with the others. It is made here so the block stays in one piece.
-    const css = document.createElement('style'); css.textContent = '#fg-snd{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}#fg-snd[aria-pressed=false]{opacity:.6;text-decoration:line-through}'; document.head.appendChild(css);
-    btn = document.createElement('button'); btn.id = 'fg-snd'; btn.type = 'button'; btn.title = 'Sound on or off (M)'; show();
-    const after = $('fg-dress'); after ? after.after(btn) : document.querySelector('.bar')?.appendChild(btn);
+    const css = document.createElement('style'); css.textContent = '#fg-snd{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}#fg-snd[aria-pressed=false]{opacity:.6;text-decoration:line-through}#fg-snd.full{padding:0}#fg-snd.full[aria-pressed=false]{opacity:1;color:#ff9c92}#fg-snd.full+.full{margin-left:0}#fg-snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}'; document.head.appendChild(css);
+    btn = document.createElement('button'); btn.id = 'fg-snd'; btn.type = 'button'; btn.title = 'Sound on or off (M)'; const full = $('fg-full'); icon = !!full; if (icon) btn.className = 'full'; show();
+    const after = $('fg-dress'); full ? full.before(btn) : after ? after.after(btn) : document.querySelector('.bar')?.appendChild(btn);
     btn.addEventListener('click', () => mute(!muted));
     for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wake, true); // on a phone the browser only counts the tap once the finger lifts
     window.addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) mute(!muted); });
