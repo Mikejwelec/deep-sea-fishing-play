@@ -3652,7 +3652,7 @@ const OWN = { OLD: 13, FIRST: 3, GAP: 10,
   // What the knife finds, said once each.
   cut() { const m = this.mem(), n = NOTCH.count()[0]; if (!this.on()) return ''; if (n > this.OLD) { if (m.felt === 2) return ''; m.felt = 2; return 'There was no old cut under this one.'; } if (m.felt) return ''; m.felt = m.saw = 1; return 'The knife slid into an old cut.'; },
   // The first dark evening with it, the view goes to the post for a moment.
-  step() { const m = save.own; if (m?.saw || !this.on() || NOTCH.count()[0] >= this.OLD || !onPon2() || nightK() < .5 || NOTCH.t >= 0 || WAIT.on || DUSK1.t >= 0 || PON.still < 1.5 || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2 || RIV.ph || !RIV.free()) return; this.mem().saw = 1; NOTCH.t = 0; NOTCH.n = 3; NOTCH.bare = true; tell('deep-creak', { near: .1 }); msg('Some of these cuts are older than yours.'); store(); } };
+  step() { const m = save.own; if (m?.saw || !this.on() || NOTCH.count()[0] >= this.OLD || !onPon2() || nightK() < .5 || NOTCH.t >= 0 || WAIT.on || DUSK1.t >= 0 || PON.still < 1.5 || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2 || RIV.ph || !RIV.free() || !FEAR.may('own', 0)) return; FEAR.took('own'); this.mem().saw = 1; NOTCH.t = 0; NOTCH.n = 3; NOTCH.bare = true; tell('deep-creak', { near: .1 }); msg('Some of these cuts are older than yours.'); store(); } };
 const biteNow = () => bite, onPon2 = () => byPond() && !daily;
 // ---- Somebody's belongings ----
 // At the pond what comes up instead of a fish belonged to somebody. One at a time, in this order. MIKE's pick: whose they were is never explained, so the clues must not add up to one answer. save.kin: how many have been found. Bottles are for the river and the sea.
