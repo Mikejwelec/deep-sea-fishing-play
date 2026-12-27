@@ -28,85 +28,30 @@ Rows older than 60 days are deleted automatically every night.
 
 There is also a short "banned" list that holds only device ids you chose to ban.
 
-## Put it live (about 10 minutes, free)
+## Put it live (free, a few clicks)
 
-You need: a free Cloudflare account (https://dash.cloudflare.com/sign-up) and
-Node.js installed on your computer (https://nodejs.org, pick the LTS version).
+1. Sign up at https://dash.cloudflare.com/sign-up (the free plan is enough).
+2. Open this link and connect your GitHub when it asks:
 
-1. Open a terminal (Mac: Terminal, Windows: PowerShell) and go into this folder:
+   https://deploy.workers.cloudflare.com/?url=https://github.com/Mikejwelec/deep-sea-fishing-play/tree/pages/leaderboard
 
-   ```
-   cd deep-sea-fishing-play/leaderboard
-   ```
-
-2. Install the tools (only needed once):
-
-   ```
-   npm install
-   ```
-
-3. Log in to Cloudflare. A browser window opens. Click "Allow".
-
-   ```
-   npx wrangler login
-   ```
-
-4. Put it live:
-
-   ```
-   npm run deploy
-   ```
-
-   This does two things: it uploads the Worker (and creates the database for
-   you the first time), then it creates the tables in the database. If it asks
-   a yes/no question, answer yes. The very first time, Cloudflare may also ask
-   you to pick a free "workers.dev" name for your account. Any name is fine.
-
-5. Near the end of the output you will see an address like
-
-   ```
-   https://fish-off-board.YOUR-NAME.workers.dev
-   ```
-
-   That is your leaderboard address. Open it in a browser. You should see
+3. Leave every box as it is and press the button to create and deploy. It
+   copies this folder into a new repository on your GitHub, makes the database
+   and starts the service. The service makes its own tables.
+4. Copy the address it gives you, like
+   `https://fish-off-board.YOUR-NAME.workers.dev`. Opening it should show
    `{"ok":true,"service":"fish-off board"}`.
+5. That address goes in `DC_API` in `index.html`, one folder up, with no slash
+   at the end. Until then the game shows no world board and sends nothing.
 
-6. Paste that address into the game. Open `index.html` (one folder up), find
-   the line with `DC_API` and put the address between the quotes, with no
-   slash at the end:
+The button only works while the game's repository is public and this folder is
+on its `pages` branch.
 
-   ```
-   const DC_API = "https://fish-off-board.YOUR-NAME.workers.dev";
-   ```
+### The same from a terminal
 
-   Save, commit and push as usual. Done.
-
-Note: step 4 writes the new database id into `wrangler.jsonc`. That is normal.
-Keep that change (commit it) so later deploys keep using the same database.
-
-### If step 4 fails
-
-- An error that mentions "ratelimits" or "rate limit": open `wrangler.jsonc`,
-  delete the whole `"ratelimits": [ ... ],` block, save, and run
-  `npm run deploy` again. The leaderboard works without it. You only lose the
-  extra per-network speed limit.
-- The upload worked but the table step failed: run this on its own, then you are done:
-
-  ```
-  npx wrangler d1 migrations apply DB --remote
-  ```
-
-### Other route: the "Deploy to Cloudflare" button
-
-Cloudflare also has a one click button that needs no terminal. It works for a
-subfolder like this one, but only when the GitHub repository is public and this
-folder is on its `pages` branch. It copies this folder into a new repository on
-your GitHub account, creates the database, and asks for the ADMIN_KEY. Link:
-
-https://deploy.workers.cloudflare.com/?url=https://github.com/mikejwelec/deep-sea-fishing-play/tree/pages/leaderboard
-
-This route has not been tried for this project. The terminal steps above are
-the tested path up to the point of the real upload.
+With Node.js installed, in this folder: `npm install`, `npx wrangler login`,
+then `npm run deploy`. It prints the address. It also writes the new database
+id into `wrangler.jsonc`: keep that change.
 
 ## Set the admin password (ADMIN_KEY)
 
@@ -165,11 +110,9 @@ The command removes every entry with that name on that day.
   progress can finish.
 - The score must equal the sum of the fish in the casts. At most 5 casts, at
   most 8 fish per cast, each fish worth 1 to `MAX_FISH` points.
-- Weight must be 0 to 200 kg. Play time must be at least `MIN_SECS` seconds.
+- Weight must be 0 to 400 kg. Play time must be at least `MIN_SECS` seconds.
 - One row per device per day. Only the best result is kept.
 - At most 60 submits per device per day.
-- At most 30 submits per minute from one network address. Cloudflare keeps
-  that counter itself. This service never stores the address.
 - Only the game's own website (and a copy running on your own computer) may
   call the service from a browser.
 
@@ -191,8 +134,7 @@ raises all of these limits by a very large amount.
 ## For developers
 
 - `src/index.js`: the whole service.
-- `migrations/0001_init.sql`: the database tables.
-- `wrangler.jsonc`: Cloudflare settings (database, rate limit, nightly clean-up).
+- `wrangler.jsonc`: Cloudflare settings (database, nightly clean-up).
 - `test/board.test.js`: automated tests. Run them with `npm test`.
 - Run it on your own computer with `npm run dev`, then open http://localhost:8787
 
