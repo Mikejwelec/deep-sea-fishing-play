@@ -4444,7 +4444,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   };
   // For her scenes above the water the view comes in close.
   const sirenCam = dt => { const p = dressing ? '' : SIREN.ph, on = !!p && !trophy(), slim = cam.aspect < 1; camK = clamp(camK + (on ? 1 : -1) * dt * 1.4, 0, 1); if (!camK) return;
-    if (on) { if (p === 'raid') { sCam.set(boat.position.x + 1, 7.5, boatZ + (slim ? 42 : 27)); sEye.set(boat.position.x + 1, 5, boatZ); } else { const near = p === 'show' ? clamp(SIREN.t / 1.2, 0, 1) * (1 - clamp((SIREN.t - 2) / .8, 0, 1)) : 0, D = (slim ? 30 : 23) - near * (slim ? 15 : 11.5); sCam.set(rockX - (slim ? 1 : 5) * (1 - near) - 1, 9.4 + near * .4, ROCKZ + 1.4 + D); sEye.set(rockX - (slim ? 1 : 2.4) * (1 - near) - .4, (slim ? 5 : 6.2) + near * 3, ROCKZ + 1.4); } }
+    if (on) { if (p === 'raid') { sCam.set(boat.position.x + 1, 8, boatZ + (slim ? 44 : 31)); sEye.set(boat.position.x + 1, 6.5, boatZ); } else { const near = p === 'show' ? clamp(SIREN.t / 1.2, 0, 1) * (1 - clamp((SIREN.t - 2) / .8, 0, 1)) : 0, D = (slim ? 30 : 23) - near * (slim ? 15 : 11.5); sCam.set(rockX - (slim ? 1 : 5) * (1 - near) - 1, 9.4 + near * .4, ROCKZ + 1.4 + D); sEye.set(rockX - (slim ? 1 : 2.4) * (1 - near) - .4, (slim ? 5 : 6.2) + near * 3, ROCKZ + 1.4); } }
     const k = camK * camK * (3 - 2 * camK); camT.copy(cam.position); const q = mQ.copy(cam.quaternion); cam.position.lerpVectors(camT, sCam, k); cam.lookAt(sEye); q.slerp(cam.quaternion, k); cam.quaternion.copy(q); };
   const frame = () => {
     pace();
