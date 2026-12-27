@@ -408,6 +408,7 @@ button:active{transform:translateY(1px)}
 #fg-gho button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:rgba(15,26,32,.92);color:#fff8e6;font:600 17px var(--head)}
 .haunted :is(#fg-goal,#fg-way,#fg-box,#fg-wx,#fg-tkgo,#fg-stall,#fg-yard,#fg-pin,.keys .sail){display:none!important}
 .leaving #fg-go{visibility:hidden}
+.stage #fg-tip{transition:opacity .4s}.stage.scare #fg-tip{opacity:0}
 </style>
 </head>
 <body>
@@ -3103,6 +3104,7 @@ const offCliff = () => { if (depth > 380) { const x = wallAt(depth - (daily ? 0 
 // How fast a fish goes about its business, against the speed it was made with: in spurts, with a glide between. Jellyfish drift.
 const cruise = f => (f.kind === JELLY ? 1 : 1.7) * swiftOf(f.sp) * (1 + .4 * Math.sin(clock * 1.1 + f.ph * 3));
 function step(dt) {
+  DREAD.step(dt);
   CAT.step(dt);
   clock += dt; nudgeStep(dt); pop = Math.max(0, pop - dt); if (sale && (sale.t += dt) > sale.end) sale = null;
   let kd = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
@@ -4673,6 +4675,73 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const up = lp0.copy(tip); up.x -= px; up.y -= py; up.z -= pz; up.normalize(); torch.position.set(px, py, pz).addScaledVector(up, hooked.length ? .9 : 1.1); torch.position.z += .3;
     torch.quaternion.setFromUnitVectors(v.set(0, 1, 0), up); torch.scale.setScalar(.85 + lv * .07);
   };
+  // ---- The scares in the deep, in the picture ----
+  // Everything of them is lit only by the lantern (uA). Whatever it does not reach is blacker than the water, so it shows as a shape that blots out what is behind it.
+  const dreadU = { uA: { value: new T.Vector3() }, uKA: { value: 1 }, uRA: { value: 80 }, uCA: { value: new T.Color(0xffd098) }, uGlow: { value: 1 } };
+  const dreadM = new T.ShaderMaterial({ uniforms: dreadU, side: T.DoubleSide,
+    vertexShader: 'attribute vec3 color; attribute float lit; varying vec3 vC, vN, vP; varying float vL; void main() { vC = color; vL = lit; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uA, uCA; uniform float uKA, uRA, uGlow; varying vec3 vC, vN, vP; varying float vL; vec3 lamp(vec3 at, float r, float k, vec3 c) { vec3 d = at - vP; float l = length(d); float f = max(0., 1. - l / r); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; return c * k * f * f * (.22 + .78 * max(0., dot(n, d / l))); } void main() { vec3 c = vC * lamp(uA, uRA, uKA, uCA) * (1. - vL) + vC * vL * uGlow; gl_FragColor = vec4(c + vec3(.0015, .002, .0025), 1.); }' });
+  const bake3 = (draw, m = dreadM) => { const pos = [], nor = [], col = [], lit = [], M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), o1 = new T.Vector3(1, 1, 1), c = new T.Color(), g0 = new T.BoxGeometry(1, 1, 1).toNonIndexed(), P = g0.attributes.position, N = g0.attributes.normal, a = new T.Vector3(), b = new T.Vector3(); let n = 0;
+    const box = L => (h, w, H2, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { M4.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), o1); c.set(h); if (!L) c.multiplyScalar(.8 + .4 * h2(n++, 7)); for (let i = 0; i < 36; i++) { a.fromBufferAttribute(P, i); a.set(a.x * w, a.y * H2, a.z * d).applyMatrix4(M4); b.fromBufferAttribute(N, i).applyQuaternion(Q); pos.push(a.x, a.y, a.z); nor.push(b.x, b.y, b.z); col.push(c.r, c.g, c.b); lit.push(L); } };
+    draw(box(0), box(1)); const g = new T.BufferGeometry(); for (const [k, v3, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['lit', lit, 1]]) g.setAttribute(k, new T.Float32BufferAttribute(v3, s)); const o = new T.Mesh(g, m); o.frustumCulled = false; return o; };
+  const lampBox = (b, l, x, y, z, k = 1, on = 0xffcf8a) => { b(0x8a6a20, 1.5 * k, .4 * k, 1.5 * k, x, y + 1.15 * k, z); b(0x8a6a20, 1.5 * k, .4 * k, 1.5 * k, x, y - 1.15 * k, z); for (const p of [-1, 1]) for (const q of [-1, 1]) b(0x8a6a20, .25 * k, 2 * k, .25 * k, x + p * .55 * k, y, z + q * .55 * k); if (on) l(on, .9 * k, 1.5 * k, .9 * k, x, y, z); };
+  const dreadG = new T.Group(); dreadG.visible = false; scene.add(dreadG);
+
+  // The giant. 15 lengths of body, each made of rings of slabs, head first towards -x. Old lines and dead lanterns hang in its hide.
+  const GL2 = 20, giant = new T.Group(), gSeg = [], gRad = i => i < 3 ? [15, 21, 25][i] : 27 * (1 - Math.max(0, i - 6) / 10.5) ** .8; giant.visible = false; dreadG.add(giant);
+  for (let i = 0; i < 15; i++) { const o = bake3((b, l) => { const some = (a, x, y) => a[Math.floor(h2(x * 1.7 + 3, y * 2.3 + 1) * a.length)];
+      for (let j = 0; j < 4; j++) { const u = i + j / 4, r = gRad(Math.min(14, Math.floor(u))) + (gRad(Math.min(14, Math.floor(u) + 1)) - gRad(Math.min(14, Math.floor(u)))) * (u % 1), n = Math.max(6, Math.round(r / 1.55));
+        for (let k = 0; k < n; k++) { const a = -1.75 + 3.4 * (k + .5) / n, y = Math.sin(a) * r, z = Math.cos(a) * r * .74, belly = a < -.62, seam = i < 4 && Math.abs(a + .36 - u * .05) < .1; if (seam) continue;
+          const c = belly ? (k + (j >> 2)) % 2 ? 0x6f7477 : 0x34393c : a > .75 ? some([0x2c3a44, 0x24303a, 0x344450], u * 9, k) : some([0x46565f, 0x3d4c56, 0x4e5e66, 0x364550], u * 9, k); b(c, 5.25 + h2(k, u * 5) * 2.4, 3.4 * r / n + .5 + h2(u * 7, k) * 1.6, 6 + h2(u * 11, k) * 3, j * 5 + 2.5 + (h2(k, i) - .5) * 3, y, z - 2, (h2(u * 3, k) - .5) * .16, 0, -a); } }
+      if (i < 4) for (let j = 0; j < 5; j++) { const r = gRad(i), a = -.36 + (i + j / 5) * .05, y = Math.sin(a) * r, z = Math.cos(a) * r * .74; b(0x0b0608, 4.2, 4, 3, j * 4 + 2, y, z - 3.4); b(0xb9b196, 1.7, 3.4 + h2(i, j) * 2.6, 1.6, j * 4 + 1.6, y + 1.7, z - .2, .08); b(0xb9b196, 1.5, 3 + h2(j, i) * 2, 1.5, j * 4 + 3.6, y - 2, z - .2, -.08); } // the mouth, shut over blunt teeth
+      for (let k = 0; k < 9; k++) { const x = h2(i, k) * 20, a = -.5 + h2(k, i + 4) * 1.6, r = gRad(i) + 1.4, s = .8 + h2(i + 2, k) * 1.5; b(0x86847a, s, s, 1.4, x, Math.sin(a) * r, Math.cos(a) * r * .74 + .8); } // barnacles
+      if ([2, 5, 8, 10].includes(i)) for (let k = 0; k < 3; k++) for (let j = 0; j < 7; j++) b(0x7a5a58, 2.1, .9, 1, 5 + j * 1.8 + k * 1.5, 12 - k * 3.6 - j * 1.5, Math.cos(.35) * gRad(i) * .74 + 3.6, -.7); // three old scars
+      if (i === 5) for (let j = 0; j < 9; j++) for (let k = 0; k < 4 - (j >> 2); k++) b(some([0x3c4a4c, 0x465557], j, k), 5, 5, 3, 2 + j * 3.6 + k * 4.6, -18 - j * 4, 13 + j * 1.6, 0, 0, -.35);
+      if (i > 5 && i < 12) for (let j = 0; j < 3; j++) b(0x323e42, 5, 5 + j % 2 * 2, 3, j * 6 + 3, gRad(i) + 1.5, 0);
+      if ([6, 8, 11].includes(i)) { const y0 = [9, 0, 5][[6, 8, 11].indexOf(i)], z0 = Math.sqrt(Math.max(0, 1 - (y0 / gRad(i)) ** 2)) * gRad(i) * .74 + 3; b(0x6b4a2a, .9, .9, 8, 8, y0, z0 + 1, 0, .4); for (let j = 0; j < 8; j++) b(0xd8d2c0, .3, 2.2, .3, 8.6 + j * .75, y0 - 1.4 - j * 1.9, z0 + 4.4, .34); lampBox(b, l, 15.2, y0 - 18, z0 + 4.4, 1.5, i === 8 ? 0xb87a34 : 0); }
+      if (i === 14) for (const s of [1, -1]) for (let j = 0; j < 7; j++) b(0x3c4a4c, 7 - j * .4, 5, 3, 16 + j * 3.4, s * (2 + j * 4.4), 0, s * .5);
+    }); giant.add(o); gSeg.push(o); }
+  // its eye, with lids that open when it is level with the lantern
+  const gEye = new T.Group(), eyeU = { ...dreadU, uGlow: { value: 1 } }, eyeM = new T.ShaderMaterial({ uniforms: eyeU, side: T.DoubleSide, vertexShader: dreadM.vertexShader, fragmentShader: dreadM.fragmentShader });
+  gEye.add(bake3((b, l) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; b(0x2a3436, 4.6, 3.4, 5, Math.cos(a) * 7.6, Math.sin(a) * 5.8, 0, a + 1.57); } b(0x050607, 13, 9.6, 1, 0, 0, -.6); }));
+  const gBall = bake3((b, l) => { for (let i = -5; i <= 5; i++) for (let j = -3; j <= 3; j++) { const d = Math.hypot(i / 5.6, j / 3.9); if (d < 1) l(d > .8 ? 0x5a3a10 : d > .52 ? 0xa8791e : 0xd9ab3a, 1.16, 1.16, 1, i * 1.14, j * 1.14, .6 + (1 - d) * 1.6); } }, eyeM), gPup = bake3((b, l) => { l(0x000000, 1, 7.4, 1.4, 0, 0, 2.6); l(0x000000, 1.9, 5, 1.4, 0, 0, 2.6); l(0x000000, 2.6, 2.4, 1.4, 0, 0, 2.6); l(0xfff1c8, .9, .9, .6, 1.5, 2.1, 3.2); }, eyeM), gLid = [1, -1].map(s => bake3(b => { for (let i = -3; i <= 3; i++) for (let j = 0; j < 2; j++) b(0x3a4850, 2.2, 2.7, 1.8, i * 2.05, s * (1.2 + j * 2.4), 3.6 - Math.abs(i) * .3); }));
+  gEye.add(gBall, gPup, ...gLid); gSeg[3].add(gEye); gEye.position.set(9, 6.5, 20.4);
+
+  // The mouth. The lantern comes back on inside it.
+  const maw = new T.Group(), mawTop = new T.Group(), mawLow = new T.Group(); maw.visible = false; dreadG.add(maw); maw.add(mawTop, mawLow);
+  const half2 = s => bake3(b => { const n = 19;
+      for (const [rx, ry, z, c, w] of [[41, 25, 5, 0x3d4a4e, 8], [48, 32, 1, 0x323d42, 10], [56, 40, -6, 0x2a3438, 11], [38, 22, 0, 0x7c2a30, 7], [34, 21, -9, 0x6a1e26, 8], [30, 20, -20, 0x561720, 8], [25, 18, -33, 0x40101a, 9], [19, 15, -47, 0x2a0a12, 10], [11, 11, -60, 0x14050a, 14]]) for (let i = 0; i < n; i++) { const a = (i + .5) / n * Math.PI; b(c, 8.5 * rx / 40, w * .8, 9, Math.cos(a) * rx, s * Math.sin(a) * ry, z + (h2(i, rx) - .5) * 2.4, s * a + 1.57); }
+      for (const [rx, ry, z, k, m] of [[37, 21.5, 3, 1, 13], [32, 20, -8, .75, 11], [27, 18, -19, .55, 9]]) for (let i = 0; i < m; i++) { const a = (i + .5) / m * Math.PI, L = (7 + h2(i, z + 40) * 8) * k * (.55 + .45 * Math.sin(a)), x = Math.cos(a) * rx, y = Math.sin(a) * ry; for (let j = 0; j < 4; j++) b(j ? 0xe6dcc0 : 0xa8946e, (3 - j * .72) * k, L / 4 + .4, (2.8 - j * .6) * k, x * (1 - j * L * .0045), s * (y - (j + .4) * L / 4), z + j * .5, s * (a - 1.57) * .3); } // long uneven teeth
+      if (s > 0) for (let i = 0; i < 5; i++) b(0x7c2a30, 3, 9 - i, 3, 0, 14 - i * 1.4, -28 - i * 2); else for (let i = 0; i < 6; i++) for (let j = -2; j < 3; j++) b(0x8c3a3e, 4.4, 5, 7.4, j * 4.2, -15 + Math.abs(j) * -.8 - (i ? 0 : 1), -10 - i * 7);
+    });
+  mawTop.add(half2(1)); mawLow.add(half2(-1));
+  const mawEyes = bake3((b, l) => { for (const [x, y, s] of [[-30, 41, 1], [30, 41, 1], [-43, 33, .55], [43, 33, .55], [-17, 47, .5], [17, 47, .5]]) { l(0xffb52a, 5.4 * s, 4.2 * s, 1.5, x, y, 6); l(0x000000, 1.1 * s, 3.7 * s, 1.5, x, y, 6.5); b(0x1c2427, 8 * s, 3 * s, 4, x, y + 3.2 * s, 5.4, x > 0 ? .3 : -.3); } }, eyeM); mawTop.add(mawEyes);
+  // the eyes that gather while it is dark
+  const crowd = [...Array(16)].map((_, i) => { const s = .8 + h2(i, 3) * 1.1, g = bake3((b, l) => { const c = [0xffa21e, 0xff5e22, 0xf2e23a, 0xe8f0c0][i % 4]; for (const e of [-1, 1]) { l(c, 1.9 * s, 1.2 * s, .2, e * 1.9 * s, 0, 0); l(0, .4 * s, 1.1 * s, .3, e * 1.9 * s, 0, .05); } }, eyeM); g.visible = false; dreadG.add(g); return g; });
+
+  const dR = new T.Vector3(), dF = new T.Vector3(), ease01 = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }; let gx = 0, gDir = 1, lastN = 0;
+  const dreadStep = (px, py, pz, t, dt) => {
+    const D = DREAD, k = D.kind, s = D.t; dreadG.visible = !!k; const hush = D.hush;
+    WATCH.forEach((w, i) => { if (hush > .05 + i * .22) w.g.visible = false; }); eyes.forEach((g, i) => { if (hush > .1 + i / 16) g.visible = false; }); leviEyes.forEach(e => { e.visible = hush < .5; }); if (hush > .5) levi.forEach(e => { e.visible = false; }); BEACON.color.setScalar(1 - .95 * hush); for (const c of roam) if (hush > .5 && !theft) c.g.visible = false;
+    if (D.out > .01) { line.material.color.multiplyScalar(1 - .95 * D.out); if (D.out > .6) torch.visible = false; }
+    wash.visible = hush < .4; if (hush > 0) for (const f of made) { const g = f.g; if (!g || hooked.includes(f) || f === theft?.f) continue; const q = clamp(hush * 2.2 - (f.seed % 13) / 11, 0, 1); if (q > 0) { g.position.x += -cam.matrixWorld.elements[8] * q * q * 90; g.position.z += -cam.matrixWorld.elements[10] * q * q * 90; if (q > .97) g.visible = false; } }
+    if (!k) return;
+    if (D.n !== lastN) { lastN = D.n; gx = 0; gDir = D.n % 2 ? 1 : -1; }
+    // F points away from the view, R to the right of the picture, so it all happens behind the hook whichever way the view faces
+    dF.set(px - cam.position.x, 0, pz - cam.position.z); const near = dF.length(); dF.normalize(); dR.set(-dF.z, 0, dF.x); const half = d => .414 * cam.fov / 45 * (near + d), wide = d => half(d) * cam.aspect, face = Math.atan2(-dF.x, -dF.z), put3 = (o, u, y, d) => o.position.set(px, py + y, pz).addScaledVector(dR, u).addScaledVector(dF, d);
+    dreadU.uA.value.set(px, py, pz).addScaledVector(dF, -3); dreadU.uCA.value.setHex(LIT[gear().torch || 0]); dreadU.uKA.value = (1 - D.out) * (1.9 + (gear().torch || 0) * .14) * D.amt; dreadU.uRA.value = k === 'pass' ? 76 : 84; eyeU.uGlow.value = 1;
+    giant.visible = k === 'pass'; maw.visible = k === 'out' && s > 6.7; for (const g of crowd) g.visible = false;
+    if (k === 'pass') {
+      // It comes in from one side, slows while its eye is level with the lantern, then the rest of it goes by. gx is how far the eye still has to go.
+      const start = wide(30) + 80, at = 1.2; if (s > at) { const left = gx - start, slow = Math.exp(-((left + 2) ** 2) / 260); gx += dt * (28 - 23 * slow); } const e = gx - start; // e: 0 when the eye is at the hook
+      giant.rotation.y = face; giant.scale.set(gDir > 0 ? 1 : -1, 1, 1); put3(giant, 0, -5.5, 50);
+      gSeg.forEach((o, i) => { o.position.set(-e - 69 + i * GL2, Math.sin(s * .55 - i * .42) * 1.6 * Math.min(1, i / 4), Math.sin(s * .4 - i * .5) * 1.2); o.rotation.z = Math.cos(s * .55 - i * .42) * .03 * Math.min(1, i / 4); });
+      const open = ease01((e + 13) / 7) * (1 - ease01((e - 15) / 8)); gLid.forEach((l, i) => { l.position.y = (i ? -1 : 1) * open * 4.6; l.scale.y = 1 - .55 * open; }); eyeU.uGlow.value = (.12 + .88 * open) * D.amt; gPup.position.set(clamp(e * .16, -2.6, 2.6), -.7, 0); gPup.scale.set(1.35 - .6 * open, 1, 1);
+    } else {
+      crowd.forEach((g, i) => { const on = 2.9 + i * .2, o = s > on && s < 6.35 - (i % 5) * .05; g.visible = o; if (!o) return; const come = clamp((s - on) / 3.4, 0, 1), a = i * 2.39996, r = .32 + .62 * h2(i, 9), d = 60 - 52 * come * (.5 + .5 * h2(i, 5)); put3(g, Math.cos(a) * r * wide(d) * (1 - .25 * come), Math.sin(a) * r * half(d) * .8 - 8, d); g.rotation.y = face; const b = (s * 1.3 + i * 1.7) % 3.1; g.scale.set(1, Math.min(1, (s - on) * 6) * (b < .16 ? .1 : 1), 1); });
+      const back2 = ease01((s - 8.3) / 2.6), sh = clamp((s - 7.3) / 1, 0, 1), fit3 = clamp(cam.aspect * 1.05, .62, 1.15); put3(maw, 0, -9 - back2 * 62, 1 + back2 * 170); maw.rotation.y = face; maw.scale.set(fit3, 1, 1); mawTop.position.y = 1.5 - sh * 3.5 + Math.sin(s * 19) * .25 * (1 - back2); mawLow.position.y = -1.5 + sh * 3; dreadU.uRA.value = 74; eyeU.uGlow.value = (s > 6.7 ? clamp((11.9 - s) / .9, 0, 1) : 1) * D.amt;
+    }
+  };
   // Sparks of living light in the black water. They wrap round the view, and each part of the deep has its own colour.
   const GN = 130, gl0 = [...Array(GN)].map(() => [rs() * 170, rs() * 100, -62 + rs() * 70, rs() * 6]), sparks = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(GN * 3), 3)), new T.PointsMaterial({ map: soft, color: 0x6ad8ff, size: 1.1, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })), SPARKC = [[300, 0x6ad8ff], [500, 0x5aa0ff], [850, 0xa078ff], [1100, 0xff8a3a], [1500, 0xff6a3a], [1800, 0xb46aff], [2200, 0x8a7aff], [2600, 0x3affc0]].map(([d, c]) => [d, new T.Color(c)]);
   sparks.frustumCulled = false; scene.add(sparks);
@@ -5264,13 +5333,15 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < afloat(cx, cz), d = Math.max(0, -cy);
     if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
     if (under) bg.multiplyScalar(.4 + .6 * wthr.light); rain.visible = !under && wthr.rain > .02 && !wthr.snow; flakes.visible = !under && wthr.rain > .02 && wthr.snow;
-    scene.fog.color.copy(bg); const far = cast ? clamp(eyeCam.position.distanceTo(eye) - 56, 0, 70) : 0; scene.fog.near = under ? 18 + far : 300; scene.fog.far = under ? far + Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) + (cast ? (gear().torch || 0) * 16 * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
+    scene.fog.color.copy(bg); const far = cast ? clamp(eyeCam.position.distanceTo(eye) - 56, 0, 70) : 0; scene.fog.near = under ? 18 + far : 300; scene.fog.far = under ? far + Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) + (cast ? (gear().torch || 0) * (16 - 9 * DREAD.dark()) * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
+    // Out of the lantern's reach the deep is black: a fish is only a pair of eyes until it comes into the light. When the lantern dies there is nothing at all.
+    if (under && cast) { const k = DREAD.dark(), o = DREAD.out; scene.fog.near = Math.min(scene.fog.far - 8, scene.fog.near + 12 * k) * (1 - .8 * o); scene.fog.far *= 1 - .7 * o; bg.multiplyScalar(1 - .75 * o); scene.fog.color.copy(bg); }
     U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
     dome.position.copy(eyeCam.position); U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
-    { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1, .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + wthr.flash * .5; sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); }
+    { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1 - .08 * DREAD.dark(), .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + wthr.flash * .5; sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); }
     lamp.intensity = cast ? clamp(.9 + depth / 50, .9, 2.2) : 0; lamp.color.setHex(bait() === 'Glow squid' ? 0x9dffd0 : 0xffd9a0);
-    { const lv = gear().torch || 0, k = darkAt(depth), squid = bait() === 'Glow squid'; if (cast) lamp.intensity = lv ? (1.2 + 1.4 * k) * (1 + lv * .12) : lamp.intensity * (1 - .3 * k); lamp.distance = lv ? 96 + lv * 11 : 80; if (!squid) lamp.color.setHex(LIT[lv]);
-      PIERCE.value = under ? .92 * k : 0; halo.material.color.setHex(squid ? 0x9dffd0 : LIT[lv]); halo.material.opacity = .5 + .25 * k; halo.scale.setScalar(10 + ((lv ? 20 + lv * 3.4 : 14) - 10) * k); } // the glow round the hook grows with the dark and with each better torch
+    { const lv = gear().torch || 0, k = darkAt(depth), squid = bait() === 'Glow squid'; if (cast) lamp.intensity = lv ? (1.2 + 1.4 * k) * (1 + lv * .12) : lamp.intensity * (1 - .3 * k); lamp.distance = (lv ? 96 + lv * 11 : 80) - (lv ? 38 + lv * 5 : 34) * DREAD.dark(); lamp.intensity *= (1 + .35 * DREAD.dark()) * (1 - DREAD.out); if (!squid) lamp.color.setHex(LIT[lv]);
+      PIERCE.value = under ? .92 * k * (1 - DREAD.hush) : 0; halo.material.color.setHex(squid ? 0x9dffd0 : LIT[lv]); halo.material.opacity = (.5 + .25 * k) * (1 - DREAD.out); halo.scale.setScalar(10 + ((lv ? 20 + lv * 3.4 : 14) - 10) * k); } // the glow round the hook grows with the dark and with each better torch
     return under;
   };
   // ---- The Golden Siren in the picture ----
@@ -5762,7 +5833,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
-    const under = ambience(cam, cast); if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
+    dreadStep(px, py, pz, t, dt); const under = ambience(cam, cast); if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const watch = CAT.pip > 0, inset = (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
@@ -6987,6 +7058,43 @@ const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false
 };
 $('fg-m-cat').addEventListener('click', () => { if (state !== 'idle') return msg('Reel in first.'); reveal = []; menu(false); CAT.show(true); hud(); });
 $('fg-cat').addEventListener('keydown', e => { if (e.key === 'Escape') CAT.show(false); });
+// ---- Scares in the deep ----
+// Two things happen out there now and then, once it is properly dark. 'pass': something huge slides by behind the lantern and opens an eye to look at it. 'out': the lantern dies, eyes gather, and it comes back on inside a mouth.
+// They are a picture and a noise: they never touch the line, the catch or the money, and nothing bites while one is going on. There are none in the fish-off, the contest or a challenge, so those stay the same for everyone.
+// kind: which one is on, t: seconds into it, out: how dead the lantern is, hush: how empty the water has gone, amt: 1 while it is on and falling to 0 when it is cut short, wait: seconds of fishing below DEEP until the next.
+const SCARE = { pass: 25, out: 12.2 }, SCARE_DEEP = 250;
+const DREAD = { kind: '', next: '', t: 0, out: 0, hush: 0, amt: 0, wait: 20, n: 0, done: {}, cut: false,
+  dark() { return state === 'idle' ? 0 : clamp((depth - 150) / 450, 0, 1); }, // the water itself is darker too, between 150 and 600 m
+  calm() { return state !== 'idle' && !fight && !bite && !broke && !theft && !find && !hooked.length && thr <= 0; },
+  free() { return this.calm() && !daily && !cue && !grounded && !quiet && !stalk && !noBites() && !sirenBusy() && depth > SCARE_DEEP && !fw(); },
+  // The giant needs open water behind the hook, and without a torch there is no lantern to go out.
+  can(k) { return k === 'out' ? !!gear().torch : hx > wallAt(Math.min(depth + 50, 2985)) + 110 * M; },
+  start(k) { this.kind = k; this.t = 0; this.n++; this.amt = 1; this.cut = false; this.done = {}; this.next = k === 'out' ? 'pass' : 'out'; window.fgSound?.hush?.(SCARE[k] - 1); cv.parentNode.classList.add('scare'); },
+  stop() { this.kind = ''; this.amt = 0; this.wait = 90 + Math.random() * 90; cv.parentNode.classList.remove('scare'); },
+  at(s, f) { if (this.t >= s && !this.done[s]) { this.done[s] = 1; f(); } },
+  step(dt) {
+    if (!this.kind) {
+      this.out -= this.out * (1 - Math.exp(-dt * 5)); this.hush -= this.hush * (1 - Math.exp(-dt * .8));
+      if (!this.free() || (this.wait -= dt) > 0) return;
+      const k = this.next || (Math.random() < .5 ? 'pass' : 'out'), other = k === 'out' ? 'pass' : 'out', go = this.can(k) ? k : this.can(other) ? other : ''; if (go) this.start(go); else this.wait = 5; return;
+    }
+    // A fish on the line, or reeling up out of the dark, ends it.
+    if (daily || !this.calm() || depth < 120) this.cut = true;
+    if (this.cut) { this.amt -= dt * 2.5; this.out = Math.max(0, this.out - dt * 4); this.hush = Math.max(0, this.hush - dt * 2); if (this.amt <= 0) this.stop(); return; }
+    shy = Math.max(shy, .5); this.t += dt; const t = this.t, noise = (s, what, near, pan = 0) => this.at(s, () => tell(what, { near, pan })), still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+    if (this.kind === 'pass') {
+      const way = this.n % 2 ? .7 : -.7; this.hush = clamp(t / 2.4, 0, 1) * clamp((SCARE.pass - t) / 2, 0, 1);
+      noise(.3, 'deep-groan', .3, way); noise(3.4, 'deep-pass', 1); noise(6.6, 'deep-groan', 1); noise(9.2, 'deep-lid', .9); noise(14, 'deep-creak', .5); noise(19, 'deep-creak', .35, -way); noise(21.5, 'deep-call', .4, -way);
+    } else {
+      // Its light by the second: it flickers, goes, and catches again on the second try. Anyone who asked for less motion gets a slow fade.
+      let lit = t < 2.3 ? [[2, .75], [1.7, .5], [1.1, 1], [.95, .2], [.4, 1], [.25, .45], [0, 1]].find(q => t >= q[0])[1] : t < 6.9 ? 0 : t < 7.02 ? .8 : t < 7.3 ? .1 : clamp(.7 + t - 7.3, 0, 1);
+      if (still) lit = t < 6.9 ? clamp(1 - t / 2.3, 0, 1) : clamp((t - 6.9) / 1.2, 0, 1);
+      this.out = 1 - lit; this.hush = t < 2.3 ? clamp(t / 1.5, 0, 1) : clamp((SCARE.out - t) / 1.5, 0, 1);
+      for (const s of [.25, .95, 1.7, 6.9]) noise(s, 'deep-sputter', .9); noise(2.3, 'deep-dead', 1); [3.1, 4, 4.75, 5.35, 5.8, 6.15].forEach((s, i) => noise(s, 'deep-heart', .4 + i * .12)); noise(4.2, 'deep-breath', .5); noise(7.05, 'deep-jaws', 1); noise(8.7, 'deep-pass', .6);
+    }
+    if (t > SCARE[this.kind]) this.stop();
+  },
+};
 const boot = d => {
   const old = Object.keys(stored).length || Object.keys(d).length; Object.assign(save, d, stored); save.hold ??= []; ship();
   save.open ??= old ? WATERS.slice(0, 5) : ['pond']; save.sea ??= old ? 'north' : 'pond'; // anyone who played before the pond keeps the five waters there were then
@@ -7124,7 +7232,7 @@ const SND = (() => {
     set(V.wind.gain, ((s.sea === 'arctic' ? .05 : s.sea === 'north' ? .02 : .006) + (sky === 'gale' ? .09 : sky === 'storm' ? .07 : sky === 'rain' ? .02 : 0)) * air, .8);
     set(V.rain.gain, (sky === 'storm' ? .075 : sky === 'rain' ? .05 : 0) * air, .8);
     if (sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
-    set(V.deep.gain, under * lim(.05 + s.depth / 600, 0, .16), .5);
+    set(V.deep.gain, under * (lim(.05 + s.depth / 600, 0, .16) + .16 * lim((s.depth - 150) / 450, 0, 1)), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
     // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
     if (tight > 0) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
@@ -7162,6 +7270,24 @@ const SND = (() => {
 })();
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
 function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.some(f => f.fresh), auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+// The deep. A low rumble is part of the sea (V.deep); these are the things in it. Far off ones come by themselves every so often below 150 m, the rest belong to the scares (DREAD).
+// Most of each is too low for a phone's speaker, so every one of them also has something higher up.
+{ const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
+  // Several notes that slide through the same list of pitches ([when 0 to 1, Hz]), into one filter that opens and shuts.
+  const throat = (to, at, d, { ctx, env }, type, parts, pitch, open, v) => { const g = env(v, d * .3, d * .7, at, to), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3; open.forEach(([u, hz], i) => i ? f.frequency.linearRampToValueAtTime(hz, at + u * d) : f.frequency.setValueAtTime(hz, at)); f.connect(g);
+    for (const [m, k] of parts) { const o = ctx.createOscillator(), q = ctx.createGain(); o.type = type; q.gain.value = k; pitch.forEach(([u, hz], i) => i ? o.frequency.exponentialRampToValueAtTime(hz * m, at + u * d) : o.frequency.setValueAtTime(hz * m, at)); o.connect(q); q.connect(f); o.start(at); o.stop(at + d + .1); } };
+  add('deep-groan', (to, at, o, kit) => throat(to, at, any(3.6, 4.6), kit, 'sawtooth', [[1, .5], [1.011, .5], [.5, .4], [1.498, .3]], [[0, 58], [.35, 74], [1, 39]], [[0, 130], [.4, 760], [1, 110]], .5));
+  add('deep-call', (to, at, o, kit) => { const b = any(190, 260); throat(to, at, any(3, 4.2), kit, 'sine', [[1, .7], [2.003, .35], [3.01, .2]], [[0, b], [.3, b * 1.5], [.55, b * 1.36], [1, b * .52]], [[0, 1400], [1, 900]], .3); });
+  add('deep-creak', (to, at, o, { tone, hiss }) => { for (let i = 0; i < 16; i++) { at += any(.03, .12) * (1 + i / 12); const f = any(210, 330) * (1 - i * .018); tone(f, f * .7, .06, .004, .05, 'square', at, to); hiss('bandpass', f * 3, f * 2, 6, .12, .003, .04, at, to); } });
+  add('deep-knock', (to, at, o, { tone }) => { for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) { tone(128, 46, .45, .003, .28, 'sine', at + i * .62, to); tone(410, 300, .1, .002, .08, 'triangle', at + i * .62, to); } });
+  add('deep-pass', (to, at, o, { tone, hiss }) => { hiss('lowpass', 80, 420, .8, .5, 5, 9, at, to); hiss('lowpass', 420, 90, .8, .35, 4, 10, at + 1, to); tone(34, 46, .4, 5, 10, 'sine', at, to); tone(68, 92, .12, 5, 9, 'triangle', at, to); }, 18); // water shoved aside for as long as the body takes to go by
+  add('deep-lid', (to, at, o, { tone, hiss }) => { hiss('bandpass', 700, 380, 2, .4, .12, .35, at, to); tone(90, 52, .3, .05, .4, 'sine', at, to); });
+  add('deep-sputter', (to, at, o, { tone, hiss }) => { for (let i = 0; i < 7; i++) hiss('bandpass', any(1800, 4200), 1800, 3, .5, .001, .02, at + any(0, .16), to); tone(100, 96, .09, .004, .12, 'square', at, to); });
+  add('deep-dead', (to, at, o, { tone, hiss }) => { tone(330, 32, .5, .004, .65, 'sine', at, to); hiss('bandpass', 2400, 900, 1, .4, .001, .1, at, to); });
+  add('deep-heart', (to, at, o, { tone }) => { for (const [s, v] of [[0, 1], [.19, .7]]) { tone(74, 38, .6 * v, .008, .19, 'sine', at + s, to); tone(190, 95, .2 * v, .006, .11, 'triangle', at + s, to); } });
+  add('deep-breath', (to, at, o, { hiss }) => { hiss('bandpass', 360, 520, 1.4, .6, .8, .8, at, to); hiss('bandpass', 420, 220, 1.6, .7, .5, 1.4, at + 1.8, to); });
+  add('deep-jaws', (to, at, o, kit) => { throat(to, at, 1.7, { ctx: kit.ctx, env: (v, a, d, t, q) => kit.env(v, .012, 1.65, t, q) }, 'sawtooth', [[1, .5], [1.06, .5], [1.41, .3], [.5, .5]], [[0, 150], [.2, 96], [1, 31]], [[0, 1100], [1, 300]], .5); kit.hiss('lowpass', 900, 200, .6, .5, .006, .85, at, to); kit.tone(82, 27, .6, .004, 1.15, 'sine', at, to); });
+  let far = 6, last = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(1, (t - last) / 1000); last = t; const k = DREAD.dark(); if (k <= 0 || DREAD.kind || document.hidden || (far -= dt) > 0) return; far = any(12, 26) - 5 * k; tell(['deep-call', 'deep-knock', 'deep-creak', 'deep-groan'][Math.floor(Math.random() * 4)], { near: .05 + .2 * k, pan: any(-.9, .9) }); }, 500); }
 // ───────── END OF SOUND ─────────
 })();
 </script>
