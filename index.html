@@ -937,7 +937,11 @@ const sell = () => {
 // ---- Too big for the ice ----
 // A fish too long for the boat's hold does not fit on the ice. It is towed behind the boat on a rope until it is sold. It is still in save.hold like the rest. The newest TOWS of them are drawn.
 const TOWS = 3;
-const longOf = f => (.62 + .9 * f.kg ** .3) * bigOf(f.sp) ** .7; // how long a fish is next to the angler, in metres
+// Light fish are drawn small. heft: 0 for a fish of 100 g or less to 1 from 15 kg up, where nothing changes; great sharks and bosses are always 1.
+const heft = f => { if (f.boss || f.myth || bigOf(f.sp) > 1) return 1; const u = clamp(Math.log(Math.max(.01, f.kg || 1) / .1) / Math.log(150), 0, 1); return u * u * (3 - 2 * u); };
+// How much of its size f.s a fish is drawn at in the water. Only the picture shrinks: where a fish is, what it notices and how easy it is to tap still go by f.s, so bites and the fish-off are the same. One in a shoal is small already.
+const wee = f => { const low = f.shoal ? .8 : .64; return low + (1 - low) * heft(f); };
+const longOf = f => (.62 + .9 * f.kg ** .3) * bigOf(f.sp) ** .7 * (.38 + .62 * heft(f)); // how long a fish is next to the angler, in metres
 const tooBig = f => longOf(f) > myBoat().long, tied = () => save.hold.filter(tooBig);
 // How fast the boat still goes with what it tows: about two thirds with one great fish, and never less than a third. A tug feels only a fifth of it. The fish-off is sailed without them.
 const drag = () => daily ? 1 : 1 - myBoat().tow * (1 - Math.max(.34, 1 / (1 + tied().reduce((a, f) => a + longOf(f), 0) * .11)));
@@ -4242,7 +4246,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const keenly = save.hold.length && Math.abs(bx - MARKET.x) < 120 || sale; arm.rotation.z = keenly ? -.35 + Math.sin(t * 8) * .4 : -2.7; coins.visible = !!sale; if (!sale) return;
     // The fish go over in an arc one after the other, and three coins come back for each.
     const o = new T.Object3D(), far2 = new T.Vector3(0, 2.2, .3).applyMatrix4(mid.matrixWorld), near2 = new T.Vector3(0, 2, 0).applyMatrix4(boat.matrixWorld), arc = (p, q, u, h) => o.position.lerpVectors(p, q, u).setY(p.y + (q.y - p.y) * u + Math.sin(Math.PI * u) * h);
-    for (let i = 0; i < SALE.show; i++) { const f = sale.list[i], at = sale.t - i * SALE.gap, u = at / SALE.fly; if (f && u > 0 && u < 1) { arc(near2, far2, u, 9); show(f, o.position.x, o.position.y, o.position.z, Math.PI / 2 - .5 + u * 5, Math.min(1, 4.5 / (f.rows[0].length * f.s * S)), Math.sin(u * 9) * .5); }
+    for (let i = 0; i < SALE.show; i++) { const f = sale.list[i], at = sale.t - i * SALE.gap, u = at / SALE.fly; if (f && u > 0 && u < 1) { arc(near2, far2, u, 9); show(f, o.position.x, o.position.y, o.position.z, Math.PI / 2 - .5 + u * 5, Math.min(1, 4.5 / (f.rows[0].length * f.s * wee(f) * S)), Math.sin(u * 9) * .5); }
       for (let j = 0; j < 3; j++) { const w = (at - SALE.fly - j * .07) / SALE.fly; o.scale.setScalar(f && w > 0 && w < 1 ? 1 : 0); arc(far2, near2, clamp(w, 0, 1), 7 + j * 2); o.position.x += Math.sin(i * 2 + j * 2.1) * 2 * Math.sin(Math.PI * clamp(w, 0, 1)); o.rotation.set(0, sale.t * 9 + j, 0); if (o.scale.x) o.scale.set(.8, .8, .22); o.updateMatrix(); coins.setMatrixAt(i * 3 + j, o.matrix); } }
     coins.instanceMatrix.needsUpdate = true;
   };
@@ -4718,7 +4722,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (; i < AWAY; i++) floats[i].visible = false;
     lostHooks.forEach((g, j) => {
       const f = worn[j]; g.visible = !!f?.g && f.g.userData.on === tick && f.g.visible; if (!g.visible) return;
-      const w = f.rows[0].length * f.s * S, o = f.g; mouth.set(-w * .47, 0, 0).applyEuler(o.rotation).add(o.position); g.position.set(mouth.x, mouth.y + 1.6, mouth.z + .3); g.rotation.set(0, o.rotation.y, .35 + Math.sin(t * 3) * .1); g.scale.setScalar(HK());
+      const w = f.rows[0].length * f.s * wee(f) * S, o = f.g; mouth.set(-w * .47, 0, 0).applyEuler(o.rotation).add(o.position); g.position.set(mouth.x, mouth.y + 1.6, mouth.z + .3); g.rotation.set(0, o.rotation.y, .35 + Math.sin(t * 3) * .1); g.scale.setScalar(HK());
       // The loose line streams up and back from the hook, towards the float.
       const bk = lp0.set(1, 0, 0).applyEuler(o.rotation), at3 = (q, to) => to.set(mouth.x + bk.x * q * .62 + Math.sin(t * 4 - q * .5) * .07 * q, mouth.y + 1.4 + q * .85, mouth.z + .3 + bk.z * q * .62 + Math.cos(t * 3 - q * .4) * .05 * q);
       for (let q = 0; q < 14; q++) { at3(q, dO.position); at3(q + 1, lp1).sub(dO.position); const L = lp1.length(); dO.position.addScaledVector(lp1, .5); dO.quaternion.setFromUnitVectors(UPX, lp1.divideScalar(L)); dO.scale.set(L * 1.04, .16, .16); dO.updateMatrix(); scrapL.setMatrixAt(n++, dO.matrix); }
@@ -4956,7 +4960,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const fish = f;
     if (f.sp === 'Blood Dragonfish') f = { ...f, hue: 356 }; // always blood red, unless its finish has a colour of its own
     f = inkOf(f);
-    const B = blockOf(f), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, [cvs, x] = sheet(COLS * CELL, B.tall * CELL), g = new T.Group(), body = new T.Group(), jelly = f.kind === JELLY;
+    const B = blockOf(f), n = f.rows[0].length, r = f.rows.length, w = n * f.s * wee(f) * S, [cvs, x] = sheet(COLS * CELL, B.tall * CELL), g = new T.Group(), body = new T.Group(), jelly = f.kind === JELLY;
     const dab = (c, u, v3, a = 1, b = 1) => { x.fillStyle = c; x.fillRect(u * CELL, v3 * CELL, a * CELL, b * CELL); };
     for (let v3 = 0; v3 < B.rows + 8; v3++) for (let u = 0; u < COLS; u++) { const side = v3 < B.rows, X = (u / COLS * 2 - 1) * n, Y = ((side ? v3 / B.rows : .5 + (v3 - B.rows - 4) / 16) * 2 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue), k = v3 / B.rows; // back, side and belly: three plain tones, as on the fisherman's clothes
       dab(side ? tone([t[0], t[1] * .82, t[2] * (k < .24 ? .78 : .92)], jelly ? .25 : k > .74 ? .32 : 0) : v3 < B.rows + 4 ? tone([t[0], t[1] * .8, t[2] * .78], jelly ? .25 : 0) : tone([t[0], t[1] * .5, t[2]], .5), u, v3); }
@@ -4971,7 +4975,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     return g;
   };
   const mkOther = (f, st) => {
-    const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, h = r * f.s * S, k = f.kind, real = st === 'Natural', rx = w * .44, ry = h * ([.36, .4, .46, .4][k] || .3) * tallOf(f), rz = h * ([.18, .3, .147, .248][k] || .2) * Math.sqrt(tallOf(f)), bx = -w * .06, plain = k >= SQUID;
+    const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * wee(f) * S, h = r * f.s * wee(f) * S, k = f.kind, real = st === 'Natural', rx = w * .44, ry = h * ([.36, .4, .46, .4][k] || .3) * tallOf(f), rz = h * ([.18, .3, .147, .248][k] || .2) * Math.sqrt(tallOf(f)), bx = -w * .06, plain = k >= SQUID;
     const cw = real ? 256 : 24, ch = real ? 128 : 12, [cvs, x] = sheet(cw, ch);
     for (let y = 0; y < ch; y++) for (let u = 0; u < cw; u++) { const X = (u / cw * 2 - 1) * n, Y = (y / ch * 2 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue), v = y / ch; x.fillStyle = plain ? tone([t[0], t[1] * .75, t[2] * (real ? .85 : 1)], k === JELLY ? .3 : real ? clamp((v - .5) * .6, 0, .3) : 0) : real ? tone([t[0], t[1] * (v < .55 ? .7 : .4), t[2] * (v < .4 ? .42 : .66)], clamp((v - .46) * 1.2, 0, .42)) : tone([t[0], t[1] * .85, t[2]], v > .62 ? .55 : 0); x.fillRect(u, y, 1, 1); }
     if (real && (k < SHARK || k === BILL)) { x.lineWidth = .6; for (let j = 0, y = 22; y < 112; y += 4, j++) for (let u = j % 2 * 3; u < 260; u += 6) { x.strokeStyle = j % 2 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.16)'; x.beginPath(); x.arc(u, y, 3, 0, Math.PI); x.stroke(); }
@@ -5002,7 +5006,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const mk = f => {
     if (styleOf('fish') === 'Blocky' || f.sea === 'dino') return mkBlocky(f); // the prehistoric ones only come in blocks
     if (styleOf('fish') !== 'Cartoon') return mkOther(f, styleOf('fish'));
-    const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, h = r * f.s * S, k = f.kind, dim = DIM[k] || [.3, .7], rx = w * .4, ry = h * dim[0] * tallOf(f), rz = h * dim[0] * dim[1], bx = -w * .08;
+    const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * wee(f) * S, h = r * f.s * wee(f) * S, k = f.kind, dim = DIM[k] || [.3, .7], rx = w * .4, ry = h * dim[0] * tallOf(f), rz = h * dim[0] * dim[1], bx = -w * .08;
     const [small, x1] = sheet(128, 64), [cvs, x2] = sheet(512, 256);
     for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
       const X = (x / 64 - 1) * n, Y = (y / 32 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue);
@@ -5101,14 +5105,14 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A puffer gulps itself full in half a second when it is hooked, when a hooked fish thrashes beside it or when a shark, a boss or the Siren is about, and lets it out again over about seven. Out of the water it is always shown full.
   const alarmed = (f, x, y, z) => f.flee > 0 || hooked.includes(f) || bolted.includes(f) || theft?.f === f || bossClose() || !!stalk || !!fight && Math.hypot(hx * S - x, depth + y, hz - z) < 24 || !!raid && Math.hypot(raid.x - x, raid.d + y, raid.z - z) < 50 || roam.some(c => c.g.visible && Math.hypot(c.g.position.x - x, c.g.position.y - y, c.g.position.z - z) < 22);
   const puffUp = (f, x, y, z, d) => { if (!fish.includes(f) && !hooked.includes(f) && !bolted.includes(f) && theft?.f !== f) { f.puff = 1; return; }
-    f.puff ??= 0; const on = alarmed(f, x, y, z), len = f.rows[0].length * f.s * S; if (on && f.puff < .1 && d > 0) for (let i = 0; i < 12; i++) { const a = i * 2.4; shed('bubble', x + Math.cos(a) * len * .3, y + (Math.random() - .3) * len * .4, z + Math.sin(a) * len * .3, Math.cos(a) * 2, 2 + Math.random() * 3, Math.sin(a) * 2, len * (.03 + Math.random() * .04), .9 + Math.random() * .9, '#d8f4f2'); }
+    f.puff ??= 0; const on = alarmed(f, x, y, z), len = f.rows[0].length * f.s * wee(f) * S; if (on && f.puff < .1 && d > 0) for (let i = 0; i < 12; i++) { const a = i * 2.4; shed('bubble', x + Math.cos(a) * len * .3, y + (Math.random() - .3) * len * .4, z + Math.sin(a) * len * .3, Math.cos(a) * 2, 2 + Math.random() * 3, Math.sin(a) * 2, len * (.03 + Math.random() * .04), .9 + Math.random() * .9, '#d8f4f2'); }
     f.puff = clamp(f.puff + (on ? d * 2 : -d / 7), 0, 1); };
   const show = (f, x, y, z, yaw, sc, roll, go) => {
     const g = f.g || (made.push(f), f.g = asleep(mk(f)), f.boss && f.boss !== 'dino' && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
     if (!g.parent) scene.add(g);
     const u = g.userData; z ??= fz(f);
     if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; if (f.sp === 'Puffer') puffUp(f, x, y, z, clamp(d, 0, .2)); u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
-      if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / (gaitOf(f) === GAIT.hunt ? 1 : bigOf(f.sp)) * (gaitOf(f).beat || 1); if (sc === 1) stirUp(x, y, z, yaw, f.rows[0].length * f.s * S, u.go, u.turn, d, fight?.f === f && u.go > 1 ? f.hue : undefined); } } // faster swimming beats faster, and a big body beats slowly, but not a tuna's
+      if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * wee(f) * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / (gaitOf(f) === GAIT.hunt ? 1 : bigOf(f.sp)) * (gaitOf(f).beat || 1); if (sc === 1) stirUp(x, y, z, yaw, f.rows[0].length * f.s * wee(f) * S, u.go, u.turn, d, fight?.f === f && u.go > 1 ? f.hue : undefined); } } // faster swimming beats faster, and a big body beats slowly, but not a tuna's
     u.on = tick; g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc); u.move?.(u.beat, u.turn, u.go);
   };
   const v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), camT = new T.Vector3(), turnE = new T.Euler(), eye = new T.Vector3(), camQ = [new T.Quaternion(), 1, new T.Vector3(), false, new T.Quaternion()], look = { y: 3 };
@@ -5188,6 +5192,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (!f.fit || !f.g) { show(f, 0, 0, 0, 0, 1); f.g.updateMatrixWorld(true); box3.setFromObject(f.g); f.fit = [box3.getSize(new T.Vector3()), box3.getCenter(new T.Vector3())]; const m = f.g.userData.skin; if (m.map) { m.emissiveMap = m.map; m.needsUpdate = true; } m.emissive.setScalar(m.map ? .52 : .1); m.color.setScalar(1); }
     const [size2, mid] = f.fit, k = Math.max(1e-5, long / Math.max(size2.x, size2.y, size2.z)); show(f, p.x - (mid.x * Math.cos(yaw)) * k, p.y + (stand ? size2.y * .34 : 0) * k - mid.y * k, p.z + mid.x * Math.sin(yaw) * k, yaw, k, roll, .5);
   };
+  const inOneHand = f => clamp((1.15 - longOf(f)) / .3, 0, 1); // too short to reach across both hands: it sits in the one nearer the middle of the picture, and the view comes closer
   const trophy = () => reveal.length > 0 && part === 'hold';
   // The photo's poses, in the angler's own metres: x is towards the camera, y up from the boards, z towards the left of the picture. Each gives where the middle of the fish goes and which way it lies; the view then takes in all of it.
   // Overhead it rests on both hands. Cuddled it lies across the chest, or behind the angler if it is too tall to see over. Side by side it stands on its tail with an arm round it. For the kiss its nose is at the angler's lips.
@@ -5213,7 +5218,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
     else if (up) { const g = boat.userData.man, hop = u < 1.05 ? Math.abs(Math.sin(u * 9)) * .16 : 0; g.position.y = .87 + hop; g.rotation.y = camSide * -Math.PI / 2 + .3 + Math.sin(t * .8) * .08; R.upper.rotation.set(0, 0, -.04); R.hd.rotation.set(0, Math.sin(t * .9) * .1, .06); boat.updateMatrixWorld();
-      const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, 0); R.upper.localToWorld(v); if (CAT.has) carry(f); else pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
+      const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, .55 * inOneHand(f)); R.upper.localToWorld(v); if (CAT.has) carry(f); else pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
     else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
   };
   let swum = 0;
@@ -5674,7 +5679,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       camT.set(1 + Math.sin(q) * D * .97, tall ? 4 + D * .44 : 3 + D * .2, Math.cos(q) * D * .97 * camSide2()).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(.8, 2.6, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : D * f * cam.aspect * .44, tall ? -D * f * .52 : 0]; }
     else if (HUT.open) yardCam(t, dt); else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
-    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
+    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max((wide2 ? 5.6 : 7.4) * (1 - .24 * inOneHand(reveal[0])), long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     sirenCam(dt); botCam(dt); ghoCam(dt); stealCam(dt); catCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
@@ -5686,7 +5691,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (fol && !top) cam.position.y = Math.max(cam.position.y, -bedC(cam.position.x) + back(cam.position.z) + 2); // the short way round never goes through the sea bed
     cam.updateMatrixWorld(); sees.setFromProjectionMatrix(seesM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fresh3 = 0;
     { const quick = Math.abs(vy) > 60, wide = depth < 400 ? 900 : 500, tall = depth < 400 ? 130 : 75; school = fish.filter(f => (!f.shoal || Math.abs(f.x - hx) < 360 && Math.abs(f.y / M - depth) < 45) && Math.abs(f.x - (depth < 400 ? boatX : hx)) < wide && Math.abs(f.y / M - depth) < tall && (f.g || !quick || Math.abs(f.x - hx) < 200 && Math.abs(f.y / M - depth) < 40)); } // only fish that could be seen are drawn, and fewer while the lure is racing past them
-    for (const f of school) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; const fX = (f.x + w / 2) * S, free = f.shoal || f.low ? 0 : 1 - (f.look || 0), fY = -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * (f.low ? 0 : .2) + Math.sin(t * .45 + f.ph * 2) * .8 * free;
+    for (const f of school) { const k0 = wee(f), w0 = f.rows[0].length * f.s, h0 = f.rows.length * f.s, w = w0 * k0, h = h0 * k0; const fX = (f.x + w0 / 2) * S, free = f.shoal || f.low ? 0 : 1 - (f.look || 0), fY = -(f.y + h0 / 2) * S + Math.sin(t * 3 + f.ph) * (f.low ? 0 : .2) + Math.sin(t * .45 + f.ph * 2) * .8 * free;
       { const deep = cam.position.y < 0, R2 = w * S * .75 + 5, Z = fz(f), off = Math.hypot(fX - cam.position.x, fY - cam.position.y, Z - cam.position.z) - R2;
         if (!f.seen && !f.circ && !(f.nigh > .01) && ((deep ? !f.boss && PIERCE.value < .05 /* in the dark their eyes show from far off */ && off > scene.fog.far : fY < -34 - R2) || !sees.intersectsSphere(ballS.set(v.set(fX, fY, Z), R2)) || !f.g && off > 30 && fresh3 > 0)) { if (f.g) { f.g.visible = false; f.g.userData.on = tick; } continue; } if (!f.g) fresh3++; }
       { // The fish at the lure is drawn with its nose to it, not its middle, so the hook stays in sight.
@@ -5705,7 +5710,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       let yaw = hard ? Math.atan2(Math.sin(fight.a), -Math.cos(fight.a)) + Math.sin(t * 17) * .22 : Math.atan2(d.z, -d.x) + (on ? Math.sin(t * 7) * .3 : Math.sin(t * 2) * .06), roll = hard ? .3 + Math.sin(t * 13) * .12 : -Math.asin(clamp(d.y, -1, 1)) * (on ? .55 : .95) + (on ? Math.sin(t * 5) * .14 : 0);
       const leap2 = on && fight.leap, twist = hard && fight.way === WAYS.twist; if (leap2) { roll = -(1 - 2 * fight.up) * 1.05; yaw = Math.atan2(Math.sin(fight.a), -Math.cos(fight.a)) + Math.sin(t * 13) * .3; } p.spin = twist ? (p.spin || 0) + dt * 13 : (p.spin || 0) * Math.exp(-dt * 3); if (!twist && p.spin > 6.283) p.spin %= 6.283;
       p.k = Math.min(1, p.k + dt * 4); p.roll += (roll - p.roll) * ease; p.yaw += Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) * ease;
-      camT.set(f.rows[0].length * f.s * S * .47, f.kind === SEAHORSE ? -f.rows.length * f.s * S * .28 : 0, 0).applyEuler(turnE.set(0, p.yaw, p.roll)); camT.x += hxm - d.x * 3.7 * HK(); camT.y += hy - d.y * 3.7 * HK() - i * 1.8; camT.z += hz - d.z * 3.7 * HK(); if (p.from) camT.lerpVectors(p.from, camT, p.k * p.k * (3 - 2 * p.k));
+      camT.set(f.rows[0].length * f.s * wee(f) * S * .47, f.kind === SEAHORSE ? -f.rows.length * f.s * wee(f) * S * .28 : 0, 0).applyEuler(turnE.set(0, p.yaw, p.roll)); camT.x += hxm - d.x * 3.7 * HK(); camT.y += hy - d.y * 3.7 * HK() - i * 1.8; camT.z += hz - d.z * 3.7 * HK(); if (p.from) camT.lerpVectors(p.from, camT, p.k * p.k * (3 - 2 * p.k));
       show(f, camT.x, camT.y, camT.z, p.yaw, 1, p.roll, hard ? 2.2 : on ? 1.1 : .3); if (p.spin) f.g.rotateX(p.spin); (p.at ??= new T.Vector3()).copy(camT);
     });
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
@@ -5747,7 +5752,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
         if (mine) { c.hunt = true; huntAt(v); v.y = Math.min(-2.5, Math.max(v.y, -bedM(v.x) + back(v.z) + 4)); }
         // Going to hunt and coming back it swims there, unless it is too far off to be seen, when it just starts from there.
         if (c.hunt) { const far2 = o.distanceTo(v), go = (mine ? 46 : 20) * dt; if (far2 > 130 || far2 < go) { o.copy(v); if (!mine) c.hunt = false; } else o.lerp(v, go / far2); } else o.copy(v);
-        if (mine && theft.out === 'bite' && theft.t < 2.6 && theft.f) { const F = theft.f, L2 = F.rows[0].length * F.s * S; mouth.set(-noseOf(c), c.len ? -c.len * .075 : -.8, 0).applyEuler(g.rotation).add(o); show(F, mouth.x, mouth.y, mouth.z, g.rotation.y + 1.35, 1, .25 + Math.sin(t * 14) * .12); if (Math.random() < dt * 40) puff(mouth.x, mouth.y, mouth.z, 1, 5); }
+        if (mine && theft.out === 'bite' && theft.t < 2.6 && theft.f) { const F = theft.f, L2 = F.rows[0].length * F.s * wee(F) * S; mouth.set(-noseOf(c), c.len ? -c.len * .075 : -.8, 0).applyEuler(g.rotation).add(o); show(F, mouth.x, mouth.y, mouth.z, g.rotation.y + 1.35, 1, .25 + Math.sin(t * 14) * .12); if (Math.random() < dt * 40) puff(mouth.x, mouth.y, mouth.z, 1, 5); }
         if (first || !dt) continue;
         // It faces the way it is really going, and turns there smoothly.
         const vx = (o.x - ox) / dt, vy = (o.y - oy) / dt, vz = (o.z - oz) / dt, d = Math.atan2(vz, -vx) - g.rotation.y, k = Math.min(1, dt * (c.hunt ? 5 : 1.5));
