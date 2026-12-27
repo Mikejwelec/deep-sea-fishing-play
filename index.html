@@ -2656,7 +2656,7 @@ function sirenTick(dt) {
       s.x = x; s.here = true; msg('Somebody is singing out in the dark, about ' + Math.round(x) + ' m out.');
     }
   }
-  if (s.here && state === 'idle' && !reveal.length && !sale && !dressing && Math.abs(me - s.x) < 24) { going = stall.trip = false; s.asked = false; sirenScene('song'); msg('A golden-haired stranger, alone on a rock.'); }
+  if (s.here && state === 'idle' && !reveal.length && !sale && !dressing && Math.abs(me - s.x) < 24) { going = stall.trip = yard.trip = false; s.asked = false; sirenScene('song'); msg('A golden-haired stranger, alone on a rock.'); }
 }
 function sirenAsk() {
   const p = $('fg-siren'), n = save.hold.length; p.textContent = ''; const d = el('div', '', null, p); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'The singer on the rock'); el('h2', '', '“Take my pearl, sailor.”', d);
