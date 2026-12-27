@@ -593,7 +593,7 @@ body *{text-transform:none!important;letter-spacing:0!important}
 <body>
 <main id="fg-game">
 <div class="stage wood">
-<canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast; hold to throw further. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
+<canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast; hold to throw further. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat, faster with Shift."></canvas>
 <div id="fg-pip" hidden></div>
 <div id="fg-hiss" aria-live="assertive" hidden></div>
 <div id="fg-shout" aria-hidden="true" hidden></div>
@@ -728,6 +728,7 @@ body *{text-transform:none!important;letter-spacing:0!important}
 <div class="page" data-page="help" data-name="How to play">
 <dl class="help">
 <div><dt>Cast</dt><dd>Tap the water, or press space. Hold instead and the spot runs further out; let go to throw. Let go just as the ring turns green and it is a perfect cast: fish notice the bait from further off. The lure sinks: tap once to stop it at the depth you want.</dd></div>
+<div><dt>Go faster</dt><dd>Hold Shift with the arrows to run, or to speed up the boat. On a touch screen, keep an arrow pressed.</dd></div>
 <div><dt>Look round</dt><dd>Hold a turn sign at the side of the picture, press Q or E, or drag with the right mouse button. The arrows then sail the way you are looking. It works while the lure is down too.</dd></div>
 <div><dt>Wait</dt><dd>The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling.</dd></div>
 <div><dt>Chum</dt><dd>There are only a few fish about, and the odd shoal. Throw a bucket of chum and they come from all round for a minute and a half, with some big ones among them. Every bucket costs money, and there is none in the daily fish-off.</dd></div>
@@ -3136,8 +3137,8 @@ const mill = (f, dt) => { const q = f.fed, c = chum.now, a = q.a + q.way * chum.
 // Puts the boat where a trip starts in this water.
 // ---- The pontoon on the pond ----
 // The pond has no boat. You walk along a pontoon, sit on its edge to fish, and the cat comes with you. boatX and boatZ are where you stand on it. The boat is for the river and beyond.
-// Z: where the pontoon lies, across the pond. START: where along it you begin. WALKS: how far along it you can go. side: the edge you use, 1 towards the viewer, -1 the far one. face: 1 right, -1 left. still: seconds since you last moved. seat: 0 standing to 1 sitting. menu: the harbour menu is up, where the boat is shown.
-const PON = { Z: -17, START: 52, WALKS: [16, 148], side: 1, face: 1, still: 9, seat: 1, menu: false,
+// Z: where the pontoon lies, across the pond. START: where along it you begin. WALKS: how far along it you can go. side: the edge you use, 1 towards the viewer, -1 the far one. face: 1 right, -1 left. still: seconds since you last moved. seat: 0 standing to 1 sitting. run: 0 walking to 1 running, for the legs. menu: the harbour menu is up, where the boat is shown.
+const PON = { Z: -17, START: 52, WALKS: [16, 148], side: 1, face: 1, still: 9, seat: 1, run: 0, menu: false,
   begin(x) { boatX = clamp(x, ...this.WALKS) * M; boatZ = this.Z; this.side = this.face = 1; this.still = 9; turn = this.way(); this.rest(); },
   way() { const a = -.8 * this.side; return this.face > 0 ? a : Math.PI - a; }, // half turned towards the water in front of the edge
   rest() { hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; },
@@ -3145,8 +3146,8 @@ const PON = { Z: -17, START: 52, WALKS: [16, 148], side: 1, face: 1, still: 9, s
   // Turn to the water you throw at.
   aim(p) { if (Math.abs(p.x - boatX) > 3 * M) this.face = p.x > boatX ? 1 : -1; if (Math.abs(p.z - boatZ) > 2) this.side = p.z > boatZ ? 1 : -1; turn = this.way(); this.still = Math.max(this.still, .4); },
   walk(dt, kd, kz) {
-    this.still = kd ? 0 : this.still + dt; if (kd) this.face = kd > 0 ? 1 : -1; else if (kz) { this.side = kz > 0 ? 1 : -1; }
-    boatX = clamp(boatX + knots[0] * 46 * (1 + perk('boat')) * dt, this.WALKS[0] * M, this.WALKS[1] * M); boatZ = this.Z;
+    this.run = Math.abs(knots[0]) * RUSH.a; this.still = kd ? 0 : this.still + dt; if (kd) this.face = kd > 0 ? 1 : -1; else if (kz) { this.side = kz > 0 ? 1 : -1; }
+    boatX = clamp(boatX + knots[0] * 46 * (1 + perk('boat')) * RUSH.run() * dt, this.WALKS[0] * M, this.WALKS[1] * M); boatZ = this.Z;
     const to = Math.abs(knots[0]) > .25 ? this.face > 0 ? 0 : Math.PI : this.way(); turn += Math.atan2(Math.sin(to - turn), Math.cos(to - turn)) * (1 - Math.exp(-dt * 8)); this.rest();
   } };
 // ---- The village by the pond ----
@@ -3163,11 +3164,11 @@ const WK = { GATE: 164, UP: 1.16, RAMP: [163, 170, -18, -16], STREET: [169, 219,
   free() { return state === 'idle' && !going && !reveal.length && !dressing && !sale && !kit.open; },
   ok(x, z) { return [this.RAMP, this.STREET].some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) || Math.abs(z - PON.Z) < .02 && x >= PON.WALKS[0] && x <= 165; },
   walk(dt, kd, kz) {
-    const x = boatX / M, z = boatZ, spd = 9.2 * (1 + perk('boat')); let dx = knots[0] * spd * dt, dz = knots[1] * 7.4 * dt, open = '';
+    const x = boatX / M, z = boatZ, spd = 9.2 * (1 + perk('boat')), run = RUSH.run(); let dx = knots[0] * spd * run * dt, dz = knots[1] * 7.4 * run * dt, open = '';
     if (kd || kz) this.spot = null;
     if (going) { // by itself: along the planks and up the ramp to the shop, or back again
       const trip = stall.trip === true ? 'clothes' : stall.trip || 'fish', to = trip === 'pon' ? [150, PON.Z] : trip === 'spot' ? this.spot || [181, -17] : this.SHOPS[trip], on = Math.abs(z - PON.Z) < .1;
-      const n = on && x < this.GATE - .1 && to[0] > this.GATE ? [this.GATE + 1, PON.Z] : x < 176 && x > this.GATE - 2 && to[0] < this.GATE ? [Math.min(x, 170) - (Math.abs(z - PON.Z) > .3 ? 0 : 3), PON.Z] : to, ax = n[0] - x, az = n[1] - z, d = Math.hypot(ax, az), go = Math.min(d, spd * (Math.abs(to[0] - x) > 14 ? 1.8 : 1) * dt); // at a jog when it is far
+      const n = on && x < this.GATE - .1 && to[0] > this.GATE ? [this.GATE + 1, PON.Z] : x < 176 && x > this.GATE - 2 && to[0] < this.GATE ? [Math.min(x, 170) - (Math.abs(z - PON.Z) > .3 ? 0 : 3), PON.Z] : to, ax = n[0] - x, az = n[1] - z, d = Math.hypot(ax, az), go = Math.min(d, spd * (Math.abs(to[0] - x) > 14 ? RUSH.RUN : run) * dt); // at a run when it is far
       if (Math.hypot(to[0] - x, to[1] - z) < .15) { going = stall.trip = false; this.spot = null; dx = dz = 0; $('fg-log').classList.remove('up'); if (trip === 'pon') { boatZ = PON.Z; this.pace = 0; turn = PON.way(); } else { turn = Math.PI / 2; if (trip !== 'fish' && trip !== 'spot') open = trip; } }
       else { dx = d ? ax / d * go : 0; dz = d ? az / d * go : 0; }
     }
@@ -3175,7 +3176,7 @@ const WK = { GATE: 164, UP: 1.16, RAMP: [163, 170, -18, -16], STREET: [169, 219,
     if (!this.ashore()) { Z = PON.Z; if (kz && !kd) PON.side = kz > 0 ? 1 : -1; X = Math.max(X, PON.WALKS[0]); }
     if (!this.ok(X, Z)) { if (this.ok(X, z)) Z = z; else if (dx < 0 && x < 170) { Z = z + clamp(PON.Z - z, -4 * dt, 4 * dt); if (!this.ok(X, Z)) X = x; } /* at the end of the street, round to the ramp */ else if (this.ok(x, Z)) X = x; else { X = x; Z = z; } }
     if (X < 166) { Z += (PON.Z - Z) * Math.min(1, dt * 9); if (Math.abs(Z - PON.Z) < .05) Z = PON.Z; }
-    const mx = X - x, mz = Z - z, v = Math.hypot(mx, mz) / dt; this.pace += (Math.min(1, v / 7) - this.pace) * (1 - Math.exp(-dt * 10)); boatX = X * M; boatZ = Z;
+    const mx = X - x, mz = Z - z, v = Math.hypot(mx, mz) / dt; this.pace += (Math.min(1, v / 7) - this.pace) * (1 - Math.exp(-dt * 10)); PON.run += (clamp((v / spd - 1) / (RUSH.RUN - 1), 0, 1) - PON.run) * (1 - Math.exp(-dt * 8)); boatX = X * M; boatZ = Z;
     PON.still = v > .4 ? 0 : PON.still + dt; if (Math.abs(mx) > .01) PON.face = mx > 0 ? 1 : -1;
     const to = v > .8 ? Math.atan2(-mz, mx) : this.ashore() ? this.at() && PON.still > .1 ? Math.PI / 2 : turn : PON.way(); turn += Math.atan2(Math.sin(to - turn), Math.cos(to - turn)) * (1 - Math.exp(-dt * 9));
     PON.rest(); if (open) this.use(); // last, as the boatyard moves the boat
@@ -3439,6 +3440,17 @@ const reelIn = () => BOT.ph === 'haul' ? 12 : BOT.ph === 'pull' ? 14 : digging()
 const offCliff = () => { if (depth > 380) { const x = wallAt(depth - (daily ? 0 : 8)); /* the drawn bed has hollows that go a little deeper than the slope */ if (hx < x) { hx = tr = x; aim = Math.max(aim, x); } } };
 // How fast a fish goes about its business, against the speed it was made with: in spurts, with a glide between. Jellyfish drift.
 const cruise = f => (f.kind === JELLY ? 1 : 1.7) * swiftOf(f.sp) * (1 + .4 * Math.sin(clock * 1.1 + f.ph * 3));
+// ---- Going faster ----
+// Hold Shift to run on foot, or for more speed from the boat. On a touch screen an arrow kept down for HOLD seconds does the same. Only walking and sailing about read it: a ride in the whirlpool, the kraken and the fights steer by themselves.
+// shift: the key is down. touch: how long a finger has been on an arrow, or -1. a: how much of the extra speed there is now, 0 to 1. on: seconds under way without it, for the hint.
+const RUSH = { RUN: 1.8, BOAT: 1.6, HOLD: .8, shift: false, touch: -1, a: 0, on: 0,
+  step(dt, moving) {
+    if (this.touch >= 0) this.touch += dt; const fast = moving && (this.shift || this.touch > this.HOLD); this.a += ((fast ? 1 : 0) - this.a) * (1 - Math.exp(-dt * (fast ? 4 : 7))); if (!fast && this.a < .01) this.a = 0;
+    if (fast && this.shift && !save.ran) { save.ran = 1; store(); }
+    this.on = moving && !fast && !going && this.touch < 0 && Object.values(keys).some(Boolean) ? this.on + dt : 0; if (this.on > 1.5 && this.on - dt <= 1.5 && step1() > 4 && !save.ran && !this.told) { this.told = true; msg(byPond() ? 'Hold Shift to run.' : 'Hold Shift to go faster.'); } // said once, until it has been used
+  },
+  run() { return 1 + this.a * (this.RUN - 1); }, boat() { return 1 + this.a * (this.BOAT - 1); } };
+globalThis.addEventListener?.('keydown', e => { if (e.key === 'Shift') RUSH.shift = true; }, true); globalThis.addEventListener?.('keyup', e => { if (e.key === 'Shift') RUSH.shift = false; }, true); globalThis.addEventListener?.('blur', () => { RUSH.shift = false; RUSH.touch = -1; });
 function step(dt) {
   COOK.step(dt); if (ICE.on) return ICE.step(dt);
   DREAD.step(dt);
@@ -3500,12 +3512,12 @@ function step(dt) {
   if (state !== 'idle' || dressing || kd + sail || kz + sailZ) going = stall.trip = false; // any other order ends the trip
   if (going && !byPond()) { const gap = MARKET.x - boatX / M, side = (fw() ? fw().lane[0] + 3 : MARKET.z + 25) - boatZ; if (Math.abs(gap) > 9) kd = clamp(gap / 40, -1, 1) || 0; if (Math.abs(side) > 2) kz = clamp(side / 10, -1, 1); if (kd && Math.abs(kd) < .3) kd = .3 * Math.sign(kd); if (kz && Math.abs(kz) < .3) kz = .3 * Math.sign(kz); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); if (stall.trip === 'tackle') tackleShow('shop'); else if (stall.trip === 'yard') yardShow(true); else if (stall.trip) stallShow(true); } }
   if (wind) { if (state !== 'idle') wind = null; else if (held) { wind.t += dt; return; } else { pressed = false; action(); } }
-  if (state !== 'idle') knots = [0, 0];
+  if (state !== 'idle') { knots = [0, 0]; RUSH.a = RUSH.on = 0; }
   if (state === 'idle') {
-    if (dressing || sirenBusy() || botBusy() || GHO.ph || KRA.ph || WHL.ph) { knots = [0, 0]; return; } if (kd + sail || kz + sailZ) reveal = [];
+    if (dressing || sirenBusy() || botBusy() || GHO.ph || KRA.ph || WHL.ph) { knots = [0, 0]; RUSH.a = RUSH.on = 0; return; } RUSH.step(dt, !!(kd + sail || kz + sailZ || going)); if (kd + sail || kz + sailZ) reveal = [];
     [kd + sail, kz + sailZ].forEach((to, i) => { knots[i] += (to - knots[i]) * (1 - Math.exp(-dt * (to ? 5 : 7))); if (!to && Math.abs(knots[i]) < .01) knots[i] = 0; }); // it gathers way and slows down, it does not start and stop dead
     if (byPond()) { const X = kd + sail, Z = kz + sailZ, along = Math.abs(X) >= Math.abs(Z); return daily ? PON.walk(dt, along ? X : 0, along ? 0 : Z) : WK.walk(dt, X, Z); }
-    boatX = clamp(boatX + knots[0] * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + knots[1] * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+    boatX = clamp(boatX + knots[0] * 220 * sp() * drag() * RUSH.boat() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + knots[1] * 28 * sp() * drag() * RUSH.boat() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (side) return sideTick(dt, tap);
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
@@ -6357,7 +6369,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     WG.q.copy(cam.quaternion); cam.position.lerp(wv1.set(x, slim ? 76 : 44, Z + (slim ? 92 : 62)), k); cam.position.x += Math.sin(clock * 47) * j; cam.position.y += Math.sin(clock * 39) * j; cam.lookAt(wv2.set(x, slim ? -10 : -7, Z + 2)); WG.q2.copy(cam.quaternion); cam.quaternion.copy(WG.q).slerp(WG.q2, k); };
   // ---- The pontoon, the angler sitting on it, and the cat beside them ----
   // The deck stays where it is; the boat group is only the angler, who moves along it. Its planks are at y .87, like a boat's.
-  const ponG = { g: null, pose: CP.sleep, catYaw: 0, trot: false, cx: null, cz: 0, off: .5, foot: 0,
+  const ponG = { g: null, pose: CP.sleep, catYaw: 0, trot: false, cx: null, cz: 0, off: .5, foot: 0, beat: 0, // beat: where the legs are in their stride
     build() {
       const g = this.g = new T.Group(), l = [], lit = [], rr = seeded(154), some = a => a[Math.floor(rr() * a.length)], Z = PON.Z, T0 = .87; scene.add(g);
       const b = (c, w, h, d, x, y, z, a = 0, r = 0) => l.push([w, h, d, x, y, z, c, a, r]), WOOD = [0xb98a58, 0xa97a4a, 0xc49664, 0x9e7044, 0xb58250], DARK = 0x5a3f28, FLOAT = 0x2f6f9c;
@@ -6378,18 +6390,18 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       boxes3(l, solidM, g); boxes3(lit, shineM, g);
     },
     step(t, dt, first) {
-      const on = onPon(); if (!on) { if (this.g) this.g.visible = false; this.cx = null; return; } if (!this.g) this.build(); this.g.visible = true; const up = WK.ashore();
+      const on = onPon(); if (!on) { if (this.g) this.g.visible = false; this.cx = null; return; } if (!this.g) this.build(); this.g.visible = true; const up = WK.ashore(); this.beat += dt * 9 * (1 + PON.run * .5);
       const sit = !PON.busy() && PON.still > .7 && !up; PON.seat = first ? +sit : clamp(PON.seat + (sit ? 1.9 : -3.2) * dt, 0, 1); const k = this.ease(), to = PON.still < .3 || up ? 0 : PON.side * .5; this.off = first ? to : this.off + (to - this.off) * (1 - Math.exp(-dt * 5));
       boat.rotation.x = boat.rotation.z = 0; boat.position.y = this.g.position.y = Math.sin(t * .9) * .035; boat.position.y += WK.land(boatX * S); boat.position.z = boatZ + this.off * (1 - k) + PON.side * 1.17 * k; boat.userData.l.intensity = 2.4 - 1.7 * wthr.light;
     },
     ease: () => PON.seat * PON.seat * (3 - 2 * PON.seat),
     // The legs: walking, or sitting with the thighs level with the deck and the shins over the edge, feet swinging a little.
-    legs(R, k, walk, t) { R.hips.forEach((h, i) => { const n = R.knees[i], u = n.userData; h.rotation.z = k * 1.5 + walk * Math.sin(t * 9) * (i ? -.6 : .6); n.rotation.z = -k * (1.5 - Math.sin(t * 1.5 + i * 1.3) * .16) - walk * Math.max(0, Math.sin(t * 9 + (i ? 0 : Math.PI))) * .5; n.children.forEach(o => { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 - (o === u.shin ? .32 : .26) * k; }); u.shin.visible = k > .1; }); },
+    legs(R, k, walk, t) { R.hips.forEach((h, i) => { const n = R.knees[i], u = n.userData; h.rotation.z = k * 1.5 + walk * Math.sin(this.beat) * (i ? -.6 : .6); n.rotation.z = -k * (1.5 - Math.sin(t * 1.5 + i * 1.3) * .16) - walk * Math.max(0, Math.sin(this.beat + (i ? 0 : Math.PI))) * .5; n.children.forEach(o => { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 - (o === u.shin ? .32 : .26) * k; }); u.shin.visible = k > .1; }); },
     stand() { const R = boat.userData.man?.userData.rig; if (R) this.legs(R, 0, 0, 0); }, // before a copy is made of the angler
     sit(g, R, t) {
       if (!onPon()) return; const k = this.ease(), walk = PON.still < .3 ? Math.min(1, daily ? Math.abs(knots[0]) * 1.4 : WK.pace * 1.2) : 0; if (WK.ashore() && !dressing && !reveal.length) { R.rodG.visible = R.stand.visible = R.hold.visible = false; for (const n in R.poses) R.poses[n].visible = false; R.armL.visible = R.armR.visible = true; } // the rod is left on the pontoon
-      g.position.y += -.79 * g.scale.y * k + walk * Math.abs(Math.sin(t * 9)) * .1; this.legs(R, k, walk, t); if (state === 'idle') R.upper.rotation.z -= k * .06;
-      const foot = Math.floor(t * 9 / Math.PI); if (walk > .5 && foot !== this.foot) tell('step'); this.foot = foot;
+      g.position.y += -.79 * g.scale.y * k + walk * Math.abs(Math.sin(this.beat)) * .1; this.legs(R, k, walk, t); if (state === 'idle') R.upper.rotation.z -= k * .06 + PON.run * walk * .2;
+      const foot = Math.floor(this.beat / Math.PI); if (walk > .5 && foot !== this.foot) tell('step'); this.foot = foot;
     },
     // The cat lies beside you. It trots after you when you walk, sits up to watch the line while you fish, and dozes off when nothing happens. When the line snaps it jumps clear of you, and it keeps clear of the grill.
     cat(t, dt) {
@@ -6442,7 +6454,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .42, cast = state !== 'idle' && !air && !broke && !side; // while the lure is in the air the view stays above the water
     U.uT.value = t; freshStep(t); ripple(t); dinoStep(t, cast && cam.position.y < 0); boat.userData.cloth?.forEach((h, i) => { h.rotation.x = Math.sin(t * 1.7 + i * .8) * .16; h.rotation.y = Math.sin(t * 1.1 + i) * .2; }); airStep(dt, first); const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
     boat.position.set(bx, (bow + stern + portS + starS) / 4 + .12, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.atan2(bow - stern, hl * 2) * .85; boat.rotation.x = Math.atan2(portS - starS, 3.2) * .45 + Math.sin(t * 1.3) * .02; boat.userData.l.intensity = 1.6 - .7 * wthr.light + Math.sin(t * 9) * .12;
-    ponG.step(t, dt, first); { const sp = dt && !onPon() ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
+    if (!onPon() && state === 'idle') boat.rotation.z += RUSH.a * .055; ponG.step(t, dt, first); { const sp = dt && !onPon() ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) + (onPon() ? 0 : RUSH.a * .5) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
     for (const o of ice.visible ? ice.children : []) if (Math.abs(o.position.x - bx) < 260) o.position.y = heave(o.position.x, o.position.z) * .8;
     if (!onPon()) wakeStep(dt, ud.wx ?? bx, ud.wz ?? boatZ, bx, boatZ, boat.rotation.y, ud.L, ud.B / 2); ud.wx = bx; ud.wz = boatZ;
     for (const k of kelp) k.rotation.z = Math.sin(t * .8 + k.position.x) * .12;
@@ -6461,6 +6473,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const round = !fol && !top && !rv, ra = GAZE.a, swing = a => { const [x, z] = GAZE.world(cam.position.x - bx, cam.position.z - boatZ, a); cam.position.x = bx + x; cam.position.z = boatZ + z; }, flat = (x, z) => { const [u, w] = GAZE.world(x - bx, z - boatZ, -ra); return [bx + u, boatZ + w]; };
     if (round) { swing(-(was3.round ?? ra)); if (ra) { let d = 10; while (d < back4 && wet3(bx + Math.sin(ra) * (d + 4), boatZ + Math.cos(ra) * (d + 4))) d += 2; camP.z -= Math.max(0, back4 - Math.max(d, 34)) * Math.min(1, Math.abs(ra) * 2); } } was3.round = round ? ra : null; // by a bank it comes in closer instead of standing in the trees
     const off = wind || air ? wind ? windAt() : { x: hx, z: hz } : null; // on a long throw the view goes along with the spot, so you see where it lands
+    { const v2 = !fol && !cutTo && dt && state === 'idle' && was3.bx != null ? (bx - was3.bx) / dt : 0; was3.vx = cutTo ? 0 : (was3.vx || 0) + (v2 - (was3.vx || 0)) * (1 - Math.exp(-dt * 9)); was3.bx = bx; const go = was3.vx * .42, lead = Math.sign(go) * Math.max(0, Math.abs(go) - (onPon() ? 3 : 9) * Math.min(1, cam.aspect)); if (lead) { const [ox, oz] = flat(bx + lead, boatZ); camP.x += ox - bx; camP.z += oz - boatZ; } } // fast, it looks ahead, so the boat stays in the picture
     if (off) { const [ox, oz] = flat(off.x * S, off.z), d = ox - bx, half = .414 * cam.aspect * (back4 + boatZ - (onPon() ? Math.min(oz, boatZ) : oz)); if (onPon()) camP.z += Math.max(0, oz - boatZ) * 1.2 + Math.min(14, Math.abs(d) * .25); camP.x += Math.sign(d) * Math.max(0, Math.abs(d) + 4 - half * .6); }
     if (chase) { const u = thr > 0 ? 1 - thr / thrT : 1; const [ox, oz] = flat(hxm, hz); camP.set(ox + (bx - ox) * .12 * (1 - u), 9.5 - 2 * u, oz + 44 - 10 * u); was3.close = .42; }
     if (!fol) was3.fov += (45 - was3.fov) * e; if (Math.abs(cam.fov - was3.fov) > .02) { cam.fov = was3.fov; cam.updateProjectionMatrix(); } // the view opens a little while a fish runs
@@ -6485,7 +6498,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if ((dressing || up) !== camQ[3]) { camQ[3] = dressing || up; camQ[1] = cutTo ? 1 : 0; } // turn smoothly between the two views
     if (HUT.open) camQ[1] = 1; if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * (up ? 2.2 : .9)); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
     camQ[0].copy(cam.quaternion); camQ[2].copy(cam.position); if (stall.open || yard.open || COOK.on && !ICE.on) { cam.translateX(cam.userData.nudge[0]); cam.translateY(cam.userData.nudge[1]); if (yard.open) cam.position.y = Math.max(cam.position.y, heave(cam.position.x, cam.position.z) + 2.5); }
-    glide([BOT.ph === 'open', !!GHO.ph, !!KRA.ph, !!WHL.ph, air, up, deck, dressing, !!stall.open, !!yard.open, COOK.on, !!reveal.length].join(), cutTo || deck || !!HUT.open || !!snap, dt); shown.x = bx; shown.sea = seaNow();
+    glide([BOT.ph === 'open', !!GHO.ph, !!KRA.ph, !!WHL.ph, air, up, deck, dressing, !!stall.open, !!yard.open, COOK.on, !!reveal.length].join(), cutTo || deck || !!HUT.open || !!snap, dt); was3.keep = first ? 0 : Math.abs(was3.vx) > 8 ? 1 : Math.max(0, (was3.keep || 0) - dt * .7); if (was3.keep && !fol && !ra && !dressing && !reveal.length && !GAZE.scene()) { const far = .3 * (4 - 3 * was3.keep) * cam.aspect * Math.max(10, cam.position.z - boatZ), d = bx - cam.position.x; cam.position.x += d - clamp(d, -far, far); } /* setting off or stopping at speed, the boat is never left outside it */ shown.x = bx; shown.sea = seaNow();
     if (fol && !top) cam.position.y = Math.max(cam.position.y, -bedC(cam.position.x) + back(cam.position.z) + 2); // the short way round never goes through the sea bed
     cam.updateMatrixWorld(); sees.setFromProjectionMatrix(seesM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fresh3 = 0;
     { const quick = Math.abs(vy) > 60, wide = depth < 400 ? 900 : 500, tall = depth < 400 ? 130 : 75; school = fish.filter(f => (!f.shoal || Math.abs(f.x - hx) < 360 && Math.abs(f.y / M - depth) < 45) && Math.abs(f.x - (depth < 400 ? boatX : hx)) < wide && Math.abs(f.y / M - depth) < tall && (f.g || !quick || Math.abs(f.x - hx) < 200 && Math.abs(f.y / M - depth) < 40)); } // only fish that could be seen are drawn, and fewer while the lure is racing past them
@@ -7277,8 +7290,8 @@ for (const [id, d, dz] of [['fg-in', -1, 0], ['fg-out', 1, 0], ['fg-up', 0, -1],
   const b = $(id);
   // Keep the keyboard on the sea: a button taking it would stop the sail at once.
   b.addEventListener('mousedown', e => e.preventDefault());
-  b.addEventListener('pointerdown', () => { if (wind) return; if (state === 'idle') { sail = d; sailZ = dz; kick(); } else msg('Reel in first.'); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { sail = sailZ = 0; });
+  b.addEventListener('pointerdown', e => { if (wind) return; if (state === 'idle') { sail = d; sailZ = dz; RUSH.touch = e.pointerType === 'mouse' ? -1 : 0; kick(); } else msg('Reel in first.'); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { sail = sailZ = 0; RUSH.touch = -1; });
   // A keyboard press has no hold, so it moves the boat one hop.
   b.addEventListener('click', e => { if (e.detail === 0 && state === 'idle') { boatX = clamp(boatX + d * 150, 110, boatEnd()); boatZ = boatLane(boatZ + dz * 15); hx = aim = boatX + 30; hz = aimZ = boatZ; draw(); hud(); } });
 }
