@@ -212,7 +212,8 @@ button:active{transform:translateY(1px)}
 #fg-rev{position:absolute;inset:0;pointer-events:none;--white:#fff8e6;z-index:2;background:none;font-family:var(--head);color:var(--white)}
 #fg-rev::after{content:'';position:absolute;inset:50% 0 0;z-index:-1;background:linear-gradient(transparent,rgba(5,9,13,.93) 42%)}
 #fg-rev.on-new::after{display:none}#fg-rev.on-tank::after{display:none}
-.showing .pad{z-index:3}.showing :is(.keys .sail,#fg-tip,#fg-way),.telling .keys{display:none}
+.showing .pad{z-index:3}.showing :is(.keys .sail,#fg-tip,#fg-way){display:none}
+#fg-rev .spin{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);text-align:center;text-shadow:0 1px 6px #000,0 0 14px #000}.telling canvas{cursor:grab}.telling canvas:active{cursor:grabbing}
 #fg-rev h2{margin:0;font-weight:700;font-size:clamp(34px,10.5vw,54px);line-height:1;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 #fg-rev p{position:static;margin:0;text-align:inherit;font:15px/1.35 var(--text);color:var(--white)}
 #fg-rev .gold{color:#ffd35c}.sr{position:absolute;opacity:0}
@@ -2965,12 +2966,12 @@ const mill = (f, dt) => { const q = f.fed, c = chum.now, a = q.a + q.way * chum.
 // Puts the boat where a trip starts in this water.
 function begin() { boatX = (fw()?.start || 40) * M; hx = aim = tr = boatX + 30; boatZ = hz = aimZ = 0; turn = 0; }
 // ---- The catch screen: what it says ----
-// part: 'new' a new species is announced, 'hold' the angler holds the fish up, 'tank' the record catches. prize: the record fish in the tank; tankSea: whose sea.
-let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0, restAt = -9; // restAt: the clock when it was put away; the boat has a quiet second before a tap can cast. landedAt: the clock when it came up; a tap in the half second after that was meant for the reel
+// part: 'new' a new species is announced and can be turned round by dragging it, until the player goes on; 'hold' the angler holds the fish up, 'tank' the record catches. prize: the record fish in the tank; tankSea: whose sea.
+let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0, spun = { a: 0 }, restAt = -9; // restAt: the clock when it was put away; the boat has a quiet second before a tap can cast. landedAt: the clock when it came up; a tap in the half second after that was meant for the reel. spun: how far round the new fish is; own once the player has turned it, v its speed after a flick, x where the finger is
 const spKey = f => f.sea + '|' + f.sp, bossNamed = sp => Object.keys(BOSS).find(k => BOSS[k].name === sp), seaFish = sea => [...[...SPECIES[sea], ...MYTHS[sea]].map(x => x[0]), ...(BOSS[sea] ? [BOSS[sea].name] : [])], nthOf = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // Called as a fish is landed, before it is counted: notes what is special about it, and keeps the heaviest of each species for the tank.
 const remember = f => {
-  const s = (save.log.sp ??= {})[spKey(f)] ??= { n: 0, kg: 0 }; f.fresh = !s.n; f.was = s.kg; f.nth = s.n + 1; f.pb = save.best > 0 && f.kg > save.best; part = f.fresh ? 'new' : 'hold'; landedAt = clock;
+  const s = (save.log.sp ??= {})[spKey(f)] ??= { n: 0, kg: 0 }; f.fresh = !s.n; f.was = s.kg; f.nth = s.n + 1; f.pb = save.best > 0 && f.kg > save.best; part = f.fresh ? 'new' : 'hold'; landedAt = clock; spun = { a: 0 };
   if (f.kg > s.kg) s.r = { rar: f.rar, value: f.value, fi: f.fi ?? FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue, at: Math.round(f.at || 0) };
 };
 // A fish as it looks in the collection before its own colours are known.
@@ -2988,7 +2989,7 @@ function catchWords() {
   for (const id of ['fg-prev', 'fg-nextf']) { $(id).hidden = !f || part !== 'tank'; $(id).disabled = caughtIn(tankSea).length < 2; }
   if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); onShelf(); return; }
   rev.textContent = ''; rev.className = 'on-' + part; if (!f) return; rev.dataset.sea = tankSea;
-  if (part === 'new') el('b', 'sr', 'New catch: ' + f.sp, rev);
+  if (part === 'new') { el('b', 'sr', 'New catch: ' + f.sp, rev); el('p', 'spin', 'Drag to turn it', rev); }
   if (part === 'hold') {
     const vs = f.versus, got = caughtIn(f.sea).length, best = !vs && !f.go && !f.fresh && f.kg > f.was; if (vs?.won) el('div', 'stamp', 'You beat it', rev); if (best) el('div', 'stamp', 'New best', rev);
     const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (tooBig(f) && !daily && !vs && !f.go) el('p', 'gold', 'Too big for the ice. Towed behind, so you sail slower.', p); if (stowed.length && !vs && !f.go) el('p', 'gold', stowTale(f), p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
@@ -3017,7 +3018,7 @@ const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '
 const openTank = (sea, sp) => { const all = caughtIn(sea).map(n => recordFish(sea, n)); part = 'tank'; if (prize?.sp !== sp || tankSea !== sea) prize = all.find(f => f.sp === sp) || all.sort((a, b) => b.kg - a.kg)[0] || null; tankSea = sea; };
 const flip = by => { const all = caughtIn(tankSea); if (all.length > 1) openTank(tankSea, all[(all.indexOf(prize.sp) + by + all.length) % all.length]); };
 // Leaves the part that is up: the letters and the tank go to the angler, the angler back to the sea.
-const stepBack = () => { if (CAT.busy()) return; if (CAT.fish && part === 'hold') return CAT.steal(); /* it is quicker than you */ if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
+const stepBack = () => { if (CAT.busy()) return; if (CAT.fish && part === 'hold') return CAT.steal(); /* it is quicker than you */ if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else { part = 'hold'; landedAt = clock; } prize = null; hud(); };
 // The message line. It comes up over the picture for as long as it takes to read. A quiet one only repeats what the prompt or the gauge already shows, so it is left for screen readers.
 let sayOff = 0;
 const say = () => { const l = $('fg-log'); l.classList.add('up'); clearTimeout(sayOff); sayOff = setTimeout(() => l.classList.remove('up'), clamp(1600 + l.textContent.length * 55, 2600, 11000)); };
@@ -3034,7 +3035,7 @@ function hud() {
   $('fg-day').hidden = !daily; 
   if (daily) $('fg-day').textContent = daily.cup ? (kg => kg ? daily.casts + (daily.casts === 1 ? ' cast · best ' : ' casts · best ') + kgs(kg) : 'Contest · ' + daily.casts + ' casts left')(cupRec(daily.cup.wk).kg) : daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
-  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
+  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : part === 'new' ? 'Hold it up' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ hunt = fight && theft && !theft.out ? theft.who : '';
   $('fg-fight').className = (fight?.f.boss ? 'boss ' : '') + (fight?.ink ? 'ink ' : '') + (hunt ? 'hunt ' : '') + (fight?.fray > .12 && ten > .6 ? 'fray' : '');
   $('fg-fight').hidden = !fight; // the tension bar is only up while a fish is fighting
@@ -5493,7 +5494,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (key !== scened) { const same = scened?.slice(0, 4) === key.slice(0, 4); scened = key; if (!same) born = t; strike(bang); strike(tank); bang = tank = null; camSide = Math.cos(boat.rotation.y) < 0 ? -1 : 1; if (key && part === 'new') bang = makeBang(reveal[0]); if (key && part === 'tank') tank = makeTank(tankSea); }
     const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false; strand.visible = strand2.visible = false; if (R.rodG.scale.x !== 1) { R.rodG.position.copy(R.rodAt); R.rodG.rotation.set(0, 0, .75); R.rodG.scale.setScalar(1); }
     if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
-    if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
+    if (part === 'new') { const dt = clamp(t - swum, 0, .1); swum = t; if (!spun.own) spun.a = .32 + Math.sin(t * .9) * .38; else if (spun.x == null) { spun.a += spun.v * dt; spun.v *= Math.exp(-dt * 2.5); } const near = .7; /* the same picture from closer by, so a long fish turned end on stays clear of the letters */ const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D).multiplyScalar(near); stageG.localToWorld(v); pose(f, v, near * Math.min(vw * .68, vh * (tall ? .43 : .68)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), spun.a, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
     else if (up) holdUp(f, t, u, R);
     else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
@@ -5978,7 +5979,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const kraCam = dt => { const on = !!KRA.ph && state === 'idle' && !dressing; KG.cam = on ? Math.min(1, KG.cam + dt * .8) : 0; if (!on) return; const slim = cam.aspect < 1, n = KG.near, x = KRA.x0 + (slim ? (boat.position.x - KRA.x0) * .55 * n : 0), k = KG.cam * KG.cam * (3 - 2 * KG.cam), j = KRA.jolt * .5, P = kv[10].set(x + 2 - n * 2, (slim ? 23 : 16) - n * (slim ? 2 : 0), (slim ? 58 : 36) + KRA.z0), L = kv[11].set(x, 8 + n * (slim ? 0 : .6), KRA.z0 - 4 - n * 8);
     kv[7].copy(cam.position); kq.copy(cam.quaternion); cam.position.lerpVectors(kv[7], P, k); cam.position.x += Math.sin(clock * 47) * j; cam.position.y += Math.sin(clock * 39) * j; cam.lookAt(L); KG.cq ??= new T.Quaternion(); KG.cq.copy(cam.quaternion); cam.quaternion.copy(kq).slerp(KG.cq, k); };
   const frame = () => {
-    pace(); if (MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (part === 'new' && reveal.length && scened && clock - born > 1.9) part = 'hold'; if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
+    pace(); if (MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
     const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t; was3.news = news;
     if (shipKey() !== built) buildBoat();
@@ -6470,7 +6471,7 @@ function showCol() {
 $('fg-rec').addEventListener('click', () => { if (reveal.length) { openTank(reveal[0].sea, reveal[0].sp); hud(); } });
 $('fg-shut').addEventListener('click', () => { stepBack(); cv.focus({ preventScroll: true }); });
 $('fg-prev').addEventListener('click', () => flip(-1)); $('fg-nextf').addEventListener('click', () => flip(1));
-globalThis.addEventListener?.('keydown', e => { if (!reveal.length || snap || !$('fg-menu').hidden) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') stepBack(); else if (part === 'tank' && by) flip(by); else return; e.preventDefault(); e.stopPropagation(); }, true);
+globalThis.addEventListener?.('keydown', e => { if (!reveal.length || snap || !$('fg-menu').hidden) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') stepBack(); else if (part === 'tank' && by) flip(by); else if (part === 'new' && by) { spun.own = true; spun.v = by * 3; } else return; e.preventDefault(); e.stopPropagation(); }, true);
 const busy = () => daily.cup ? 'Leave the contest first, from the menu.' : daily.duel ? 'Take your cast first.' : 'Finish the daily run first.';
 // Starts the daily fish-off, or gives it up.
 const fishOff = () => {
@@ -6632,8 +6633,11 @@ const point = e => {
 };
 cv.addEventListener('pointermove', point);
 // A click only casts: clicking while steering used to reel the line straight back in.
-cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle' && part === 'tank') { const r = cv.getBoundingClientRect(), sp = R?.record?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (sp) openTank(tankSea, sp); return; } if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
+cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle' && part === 'tank') { const r = cv.getBoundingClientRect(), sp = R?.record?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (sp) openTank(tankSea, sp); return; } if (reveal.length && state === 'idle' && part === 'new') return void (spun.x = e.clientX, spun.v = 0, spun.at = e.timeStamp); if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { held = false; if (ev === 'pointercancel') wind = null; });
+// Dragging the new fish turns it, and it glides on when let go; a tap that never moved goes on to the angler.
+cv.addEventListener('pointermove', e => { if (spun.x == null) return; if (spun.moved) { const d = (e.clientX - spun.x) * .011; spun.a += d; spun.v = clamp(d / Math.max(.008, (e.timeStamp - spun.at) / 1000), -9, 9); } else if (Math.abs(e.clientX - spun.x) < 8) return; spun.own = spun.moved = true; spun.x = e.clientX; spun.at = e.timeStamp; });
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (spun.x == null) return; const tap = ev === 'pointerup' && !spun.moved; if (e.timeStamp - spun.at > 80) spun.v = 0; spun.x = null; spun.moved = false; if (tap && part === 'new' && reveal.length && clock - landedAt >= .5) stepBack(); });
 cv.addEventListener('pointerleave', () => { mouse = null; });
 cv.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
