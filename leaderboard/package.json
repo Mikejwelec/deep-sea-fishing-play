@@ -1,0 +1,17 @@
+{
+  "name": "fish-off-board",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily leaderboard service for the fishing game (Cloudflare Worker + D1)",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port 8787",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply DB --remote",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
