@@ -9036,7 +9036,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       const doll = boxKit(b => { const P = 0xe2d8ba, Q = 0xc4b998; b(P, .3, .44, .26, 0, 1); b(Q, .5, .12, .22, .2, .8); b(P, .2, .2, .2, 0, 1.33); b(Q, .36, .06, .34, 0, 1.45); b(Q, .22, .14, .22, 0, 1.53); b(Q, .34, .08, .08, .2, 1.08, .12); b(0x3a2c1e, .035, .9, .035, .56, 1.42, .12, 0, -.7); }, m); doll.position.x = .08; g.add(doll); const pencil = boxKit(b => { b(0x8c3b2c, .7, .07, .07, .1, .84, .2, .25); b(0x1c1712, .08, .05, .05, .46, .84, .11, .25); }, m); g.add(pencil);
       g.scale.setScalar(.62); scene.add(g); return { g, m, flame, halo, pool, c, tx, tag, doll, pencil, key: null };
     },
-    paper(t) {
+    paperBoats(t) {
       const l = PAPER.list, on = PAPER.t >= 0 && onPon() && !PON.menu; for (let i = 0; i < Math.max(l.length, this.fleet.length); i++) {
         const b = l[i], o = b ? this.fleet[i] ??= this.craft() : this.fleet[i], u = PAPER.t; o.g.visible = !!on && !!b && u > b.at && (cam.position.y > 0 || depth < 3) && !(PAPER.look && PAPER.look !== b && b.pz > PAPER.look.pz - .4 && Math.abs(b.px - PAPER.look.px) < 4) /* none in the way of the one you are reading */; if (!o.g.visible) continue;
         const k = Math.min(1, (u - b.at) / 5) * (b.off ? clamp((34 - u + b.off) / 8, 0, 1) : 1), fl = k * (.92 + Math.sin(t * 7 + i * 2) * .05 + Math.sin(t * 11.3 + i) * .04);
@@ -9064,7 +9064,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       this.pans.forEach((p, j) => { const s = j ? 1 : -1; p.position.set(s * 1.38 * Math.cos(a), 2.12 - s * 1.38 * Math.sin(a), 0); p.rotation.z = (this.vt || 0) * .1; }); const P = this.pans[0].position, len = f.rows[0].length * f.s * wee(f) * S; show(f, X + P.x, Y + P.y - .78 + (1 - ease(0, .16, u)) * .9, Z + .1, .12, Math.min(1, 1.7 / len), 0, .15);
       if (i !== this.last) { this.last = i; tell('scale'); }
     },
-    step(t, dt) { this.signs(t); this.gaze(t, dt); this.posted(t, dt); this.paper(); this.first(t); this.paper(t); this.worse(t, dt); this.scales(t, dt); },
+    step(t, dt) { this.signs(t); this.gaze(t, dt); this.posted(t, dt); this.paper(); this.first(t); this.paperBoats(t); this.worse(t, dt); this.scales(t, dt); },
     cam() { const slim = cam.aspect < 1, pb = PAPER.look; if (pb) { const g = this.fleet[PAPER.list.indexOf(pb)]?.g, a = pb.a, D = slim ? 4.6 : 3, y = afloat(pb.px, pb.pz); if (g) { cam.position.set(pb.px + Math.sin(a - .12) * D, Math.max(.9, y + 1.25), pb.pz + Math.cos(a - .12) * D); cam.lookAt(pb.px, y + (pb.blank ? .3 : .6), pb.pz); } } else if (this.on === 'post') { cam.position.set(this.PX - 1.2, 4.6, this.PZ + (slim ? 7.4 : 5)); cam.lookAt(this.PX + (slim ? 0 : .5), this.TOP - 1.9, this.PZ); } else if (this.on === 'scales') { const X = WK.SHOPS.fish[0]; cam.position.set(X - 1.7, 5.7, slim ? -16.4 : -18.9); cam.lookAt(X - .05, 4.5, -23.2); } else if (this.on === 'kin') { cam.position.set(tip.x - 1.6, tip.y - .6, tip.z + (slim ? 17 : 9.4)); cam.lookAt(tip.x + .1, tip.y - 2.9, tip.z); } } };
   const tcMul = (c, k) => new T.Color(c).multiplyScalar(k).getHex();
   // ---- Something under the boat, in the picture ----
