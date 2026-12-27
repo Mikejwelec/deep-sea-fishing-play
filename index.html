@@ -3694,16 +3694,16 @@ const NOTCH = { t: -1, n: 0, bare: false, // bare: a look at the post, with noth
   },
   step(dt) { if (this.t < 0) return; this.t += dt; for (const [i, at] of [.9, 1.35, 1.8].entries()) if (this.n === i && this.t > at) { this.n++; tell('knife'); fx('twitch', [18]); } if (this.t > this.END || state !== 'idle') this.t = -1; } };
 // ---- You have been here before ----
-// The post holds older cuts, in the places where yours will go, and now and then an old note turns up in your own hand. MIKE's pick: it is never explained, so nothing here may say why.
+// The post holds older cuts, in the places where yours will go, and now and then an old note turns up in your own hand. MIKE's pick: it is never explained, so nothing here may say why. The notes are friendly: small tips, never a threat (MIKE, 2026-12-27).
 // save.own: n, pond notes found; read, all notes read; been, waters whose note is found; wait, fish landed since the last; note, lying there not yet read; saw, you have looked at the old cuts; felt, 1 the knife has found one, 2 you have cut past the last.
 const OWN = { OLD: 13, FIRST: 3, GAP: 10,
   mem: () => save.own ??= { n: 0, read: 0, been: {}, wait: 0, note: null },
   on: () => !daily && step1() > 5 && came(9),
-  POND: [() => { const [id, e] = Object.entries(save.log.sp || {}).filter(([k]) => k.startsWith('pond|')).sort((a, b) => b[1].kg - a[1].kg)[0] || []; return id ? [id.slice(5) + ', ' + kgs(e.kg) + '.', 'My best so far.'] : ['Nothing yet.', 'They know I am here.']; },
-    () => save.bitten ? ['The fourth one was taken.', 'I never saw by what.'] : ['I always sit at this end.', 'I do not know why.'],
-    () => ['I stopped cutting at thirteen.'],
-    () => ['No more notes.', 'You never find them in time.']],
-  SEA: { river: ['I had a smaller boat.'], lake: ['It was not this cold.', 'It was not this quiet.'], cave: ['This is my boat.'], north: ['I said I would only look.'], arctic: ['If the ice is thin, it is still early.'], tropic: ['The same fish.', 'The same scar.'], dino: ['This is where I turned round.'] },
+  POND: [() => { const [id, e] = Object.entries(save.log.sp || {}).filter(([k]) => k.startsWith('pond|')).sort((a, b) => b[1].kg - a[1].kg)[0] || []; return id ? [id.slice(5) + ', ' + kgs(e.kg) + '.', 'Best one yet. Well done, us.'] : ['Nothing yet.', 'It is still a nice evening.']; },
+    () => save.bitten ? ['The fourth one got away.', 'It always does. Do not mind it.'] : ['This is the good end to sit.', 'Bring a hat.'],
+    () => ['I got to thirteen cuts.', 'See if you can beat me.'],
+    () => ['Give the cat a stroke from me.']],
+  SEA: { river: ['I had a smaller boat.', 'I was just as happy.'], lake: ['Bring a warm coat.', 'The quiet is worth it.'], cave: ['This is my old boat.', 'The lights go out over the big ones.'], north: ['Do not rush past the small ones.', 'They pay for the big ones.'], arctic: ['Cook something out here.', 'It tastes better in the cold.'], tropic: ['Warm at last.', 'Stay for the sunset.'], dino: ['I never got further than this.', 'Tell me what is down there.'] },
   // Called after a catch, once the stranger has had his turn: only one paper at a time.
   landed(list) {
     const m = this.mem(), k = seaNow(), r = save.rival; if (!this.on() || !list.length || m.note) return; m.wait += list.length; if (r?.note || RIV.due) return;
@@ -3718,7 +3718,7 @@ const OWN = { OLD: 13, FIRST: 3, GAP: 10,
   // What the knife finds, said once each.
   cut() { const m = this.mem(), n = NOTCH.count()[0]; if (!this.on()) return ''; if (n > this.OLD) { if (m.felt === 2) return ''; m.felt = 2; return 'There was no old cut under this one.'; } if (m.felt) return ''; m.felt = m.saw = 1; return 'The knife slid into an old cut.'; },
   // The first dark evening with it, the view goes to the post for a moment.
-  step() { const m = save.own; if (m?.saw || !this.on() || NOTCH.count()[0] >= this.OLD || !onPon2() || nightK() < .5 || NOTCH.t >= 0 || WAIT.on || DUSK1.t >= 0 || PON.still < 1.5 || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2 || RIV.ph || !RIV.free() || !FEAR.may('own', 0)) return; FEAR.took('own'); this.mem().saw = 1; NOTCH.t = 0; NOTCH.n = 3; NOTCH.bare = true; tell('deep-creak', { near: .1 }); msg('Some of these cuts are older than yours.'); store(); } };
+  step() { const m = save.own; if (m?.saw || !this.on() || NOTCH.count()[0] >= this.OLD || !onPon2() || nightK() < .5 || NOTCH.t >= 0 || WAIT.on || DUSK1.t >= 0 || PON.still < 1.5 || PON.menu || Math.abs(GAZE.a) > .6 || clock - restAt < 2 || RIV.ph || !RIV.free() || !FEAR.may('own', 0)) return; FEAR.took('own'); this.mem().saw = 1; NOTCH.t = 0; NOTCH.n = 3; NOTCH.bare = true; msg('Some of these cuts are older than yours.'); store(); } };
 const biteNow = () => bite, onPon2 = () => byPond() && !daily;
 // ---- Somebody's belongings ----
 // At the pond what comes up instead of a fish belonged to somebody. One at a time, in this order. MIKE's pick: whose they were is never explained, so the clues must not add up to one answer. save.kin: how many have been found. Bottles are for the river and the sea.
