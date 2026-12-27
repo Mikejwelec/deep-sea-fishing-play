@@ -4207,6 +4207,17 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     g.visible = true; g.position.set(raid.x, y, raid.z); g.rotation.set(0, yaw, was ? g.rotation.z + (-clamp(up, -.4, .4) - g.rotation.z) * Math.min(1, dt * 4) : 0);
     if (g.userData.move) g.userData.move(t * 1.6); else g.userData.t.rotation.y = Math.sin(t * 9) * .35;
   };
+  // Where the view stands under water. It looks for the way with the most open water, so by a bank or the shore it turns and looks along it instead of being pushed up against it.
+  // The way it faces and how far back it is both change gently. It only turns to a new side when that is clearly better, so it never dithers.
+  const side3 = { yaw: 0, to: 0, back: 0 };
+  const wet3 = (x, z) => { const w = fw(); return w ? x > 14 && x < w.len - 14 && z < w.near(x) - 7 && z > w.far(x) + 7 : x > 14 && bedM(x) - back(z) > 9; };
+  const room3 = (x, z, a, D) => { let d = 12; while (d < D && wet3(x + Math.sin(a) * (d + 6), z + Math.cos(a) * (d + 6))) d += 6; return Math.min(d, D); };
+  const sideStep = (x, z, D, t, dt) => {
+    const good = a => room3(x, z, a, D) - Math.abs(a) * 16; let best = side3.to, top = good(best) + (side3.back ? 26 : 6);
+    for (let i = -9; i <= 9; i++) { const g = good(i * .15); if (g > top) { top = g; best = i * .15; } } side3.to = best;
+    if (!side3.back) { side3.yaw = best; side3.back = room3(x, z, best, D); }
+    side3.yaw += clamp((best - side3.yaw) * (1 - Math.exp(-dt * 1.2)), -.22 * dt, .22 * dt);
+    const a = side3.yaw + Math.sin(t * .15) * .16; side3.back += (Math.max(34, room3(x, z, a, D)) - side3.back) * (1 - Math.exp(-dt * 1.4)); return [a, side3.back]; };
   let tick = 0, made = [], school = [], lastT = 0;
   // go: how hard it swims, in its own lengths a second; left out, it is measured from how far the fish has moved.
   const show = (f, x, y, z, yaw, sc, roll, go) => {
@@ -4414,7 +4425,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const top = cast && view === 'top';
     U.uOp.value += ((top ? .3 : 1) - U.uOp.value) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 98 : 84) + (hooked[0] ? Math.min(26, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 11, -5), hz + Math.cos(a) * D); { const w = fw(); if (w) { camP.x = clamp(camP.x, 14, w.len - 14); camP.z = Math.min(camP.z, w.near(camP.x) - 4); } } { const w = fight?.surge > 0 ? 51 : 45, short = clamp(D / Math.hypot(camP.x - hxm, camP.z - hz), 1, 1.5); /* where a bank stops the view going back, it opens wider instead */ was3.fov += (Math.atan(Math.tan(w * Math.PI / 360) * short) * 360 / Math.PI - was3.fov) * e; } camP.y = Math.max(camP.y, -bedC(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3));
+    if (fol && !top) { const D = (cam.aspect < 1 ? 98 : 84) + (hooked[0] ? Math.min(26, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0), [yaw, back2] = sideStep(hxm, hz, D, t, dt), near = back2 / D; camP.set(hxm + Math.sin(yaw) * back2, Math.min(hy + 11 * near, -5), hz + Math.cos(yaw) * back2); was3.near = near;
+      { const w = fight?.surge > 0 ? 51 : 45; /* where there is no room to go back, it opens wider instead */ was3.fov += (Math.atan(Math.tan(w * Math.PI / 360) * clamp(1 / near, 1, 1.4)) * 360 / Math.PI - was3.fov) * e; } camP.y = Math.max(camP.y, -bedC(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3));
       was3.high = fight?.way === WAYS.leap && depth < 9 || was3.high && depth < 16; if (was3.high) camP.y = 8.5; } // for a leaper near the top the view comes up out of the water and stays there // never under the sea bed, and in the deep high enough to see over the boulders
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 11.5), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 46));
     const off = wind || air ? wind ? windAt() : { x: hx, z: hz } : null; // on a long throw the view goes along with the spot, so you see where it lands
@@ -4424,7 +4436,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 18); }
     if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
-    cam.position.lerp(camP, off && !first ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13) - (was3.lift ?? 13)) * e; if (!fol) was3.high = false; if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
+    cam.position.lerp(camP, off && !first ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13 * (fol && was3.near || 1)) - (was3.lift ?? 13)) * e; if (!fol) { was3.high = false; side3.back = 0; side3.to = 0; } if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
     if (!cast || was3.high) cam.position.y = Math.max(cam.position.y, afloat(cam.position.x, cam.position.z) + 3); // big seas never swallow the view
     if (stall.open) { const m = ud.man.position, tall = cam.aspect < 1, far = tall ? 1.42 : 1; camT.set(m.x + 1.9 * far, m.y + 1.95, 5.2 * far).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 5)); camT.set(m.x, m.y + 1.4, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : 1.15, tall ? -1.02 : 0]; }
     else if (yard.open) { const tall = cam.aspect < 1, f = Math.tan(cam.fov * Math.PI / 360), D = Math.max((ud.L + 7) / 2 / (f * cam.aspect * (tall ? .94 : .52)), 9.5 / (f * (tall ? .84 : 1.7))), q = .5 + (calm?.matches ? 0 : Math.sin(t * .35) * .42); // the whole boat, seen from the quarter, swinging slowly round it
