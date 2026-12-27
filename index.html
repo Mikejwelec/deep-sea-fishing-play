@@ -7792,7 +7792,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     MX, jrFrame, bkFrame, bkShut, bkInfo: () => bk && { flip: bk.flip, fish: !!bk.fish, key: bk.key }, jrShut, jrMem: () => ren.info.memory, jrCut: () => { jrOver = true; }, hutPick, catHit, hutThumb: (id, c) => { const g = boxKit(MADE[id]); portrait(null, c, -.5, g); wreckIt(g); }, hutLeave: () => { cam.clearViewOffset(); hutPan = HUT.pan; for (const o of hutBits.values()) wreckIt(o); hutBits.clear(); },
     // Won badges fly as flags on a line between two poles, the newest nearest the top.
     flags(won) {
-      const ud = boat?.userData; if (!ud) return; if (ud.fl) { boat.remove(ud.fl); ud.fl.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
+      const ud = boat?.userData; if (!ud?.line?.length) return; /* no boat out, such as on the pontoon: no poles for them */ if (ud.fl) { boat.remove(ud.fl); ud.fl.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
       const g = ud.fl = new T.Group(), list = [...won].reverse().slice(0, 5); boat.add(g); ud.cloth = []; if (!list.length) return;
       const wood = mat(0x6b4a2c), x0 = -ud.L / 2 + .3, [x1, low] = ud.line, top = ud.pole, pole = (x, h) => put(BOX, wood, .2, h - .8, .2, x, (h + .8) / 2, 0, g), len = Math.hypot(x1 - x0, top - low);
       pole(x0, top); pole(x1, low); put(BOX, mat(0xffd35c), .34, .34, .34, x0, top + .15, 0, g); put(BOX, mat(0xf0e6cf), len, .06, .06, (x0 + x1) / 2, (top + low) / 2, 0, g).rotation.z = Math.atan2(low - top, x1 - x0);
