@@ -1,0 +1,2 @@
+# Secret password for the admin "remove an entry" command. Pick a long random one.
+ADMIN_KEY=
