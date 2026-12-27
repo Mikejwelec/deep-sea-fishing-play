@@ -8744,11 +8744,11 @@ const THINGS = {
 };
 // The trophy hall at each stage: half its width and its height in metres, and how many trophies it takes.
 const HALL = [[9.5, 8.4, 12], [11, 9, 20], [12.5, 9.6, 32], [14, 10.4, 48]];
-// Where every trophy hangs. Lengths come from how long each fish is beside the angler (longOf), stretched when there is room so that the giants tower over the rest, and one scale k, the same for all, makes them fill the wall. The biggest takes the middle and the rest close in round it. The hearth, y 0 to 3.3, is kept clear.
+// Where every trophy hangs. Lengths come from how long each fish is beside the angler (longOf), stretched when there is room so that the giants tower over the rest, and one scale k, the same for all, makes them fill the wall. None hangs shorter than about a metre at k 1, so a minnow can still be seen. The biggest takes the middle and the rest close in round it. The hearth, y 0 to 3.3, is kept clear.
 const hallMemo = { key: '', out: [] };
 const hallPlan = (fish, stage) => {
   const key = stage + fish.map(f => spKey(f) + f.kg).join(); if (hallMemo.key === key) return hallMemo.out;
-  const [W, H] = HALL[stage], top = H - 1.05, mid = (3.4 + top) / 2, gap = .3, sized = p => fish.map(f => { const r = f.rows.length / f.rows[0].length, max = Math.min(W * 1.15, (top - 3.4) / r * .82) / Math.max(1, r), n = Math.min(2 * (longOf(f) / 2) ** p / Math.max(1, r), max); return { f, max: n * Math.max(1, r), w: n, h: Math.max(.5, n * r) }; }).sort((a, b) => b.w * b.h - a.w * a.h), at = [];
+  const [W, H] = HALL[stage], top = H - 1.05, mid = (3.4 + top) / 2, gap = .3, sized = p => fish.map(f => { const r = f.rows.length / f.rows[0].length, max = Math.min(W * 1.15, (top - 3.4) / r * .82) / Math.max(1, r), n = Math.min(Math.max(.95, 2 * (longOf(f) / 2) ** p) / Math.max(1, r), max); return { f, max: n * Math.max(1, r), w: n, h: Math.max(.5, n * r) }; }).sort((a, b) => b.w * b.h - a.w * a.h), at = [];
   for (let x = 0; x < W; x += .35) for (let y = .9; y < top; y += .35) for (const q of x ? [x, -x] : [0]) at.push([q, y, Math.hypot(q / 2, y - mid) + (y < 3.4 ? 1.5 : 0)]); at.sort((a, b) => a[2] - b[2]); at.unshift([0, mid]);
   // p: how far apart the sizes are. A wall full of giants needs them closer together, or the small ones would shrink to nothing, but the biggest of all still gets half as much again.
   let out = []; hang: for (const p of [1.25, 1, .8, .62, .45]) { const all = sized(p), t0 = all[0], up = p < 1.25 && t0 ? Math.min(1.6, W * 1.1 / t0.w, (top - 3.4) * .7 / t0.h) : 1; if (up > 1) { t0.w *= up; t0.h *= up; t0.max *= up; } const room = all.reduce((n, t) => n + t.w * t.h, 0); for (const k of p > .5 ? [1.35, 1.25, 1.15, 1.05, .95, .87, .79, .72, .66] : [.8, .7, .6, .5, .4, .3]) {
