@@ -4437,6 +4437,15 @@ const skyOf = (n, sea = seaNow()) => {
 };
 const partOf = n => { const h = n * SPELL % 24; return h === 6 ? 'Dawn' : h === 18 ? 'Dusk' : h > 6 && h < 18 ? 'Day' : 'Night'; };
 const skyWord = (k, sea = seaNow()) => ({ clear: 'Clear', fog: 'Fog', cloudy: 'Cloudy', gale: 'Gale', rain: sea === 'arctic' ? 'Snow' : 'Rain', storm: sea === 'arctic' ? 'Blizzard' : 'Storm' }[k]);
+// ---- The neighbour ----
+// Some mornings and evenings fog comes down on the pond, and an old man fishes from a pontoon of his own across the water, under a warm lamp. He waves when he sees you and when you land something, and now and then he catches a small fish. He wants nothing and changes nothing.
+// on: he is there. ODDS: the share of dry mornings and evenings with fog. None in the first hours of a new game.
+const PAL = { on: false, ODDS: .5,
+  fog: n => n > 8 && ['Dawn', 'Dusk'].includes(partOf(n)) && h2(n, 911) < PAL.ODDS,
+  tick() {
+    const may = byPond() && !daily && step1() > 5 && skyOf(spell()) === 'fog'; this.on = may && (this.on || !RIV.ph && !RIV.out); // never both men at once
+  },
+  meet() { if (save.met) return; save.met = 1; store(); msg('Someone else is out in the fog. He gives you a wave.'); } };
 // Weather under water. While it storms the water is black and lightning shows outlines; once the rain stops it turns brown.
 // silt: how muddy the water is, 0 to 1. It builds up while it rains and settles over the three hours after. Snow washes nothing in, and the open sea takes less of it than fresh water.
 // lurks: about one storm in four by day has something in it, and nearly every one at midnight, only near the top, once the first steps are done, and never on top of another visitor.
@@ -4746,15 +4755,6 @@ function noteChart(c, b) {
   if (b.sea === seaNow()) { const u = Math.round(X(boatX / M)), w2 = Math.round(Y(boatZ)); q('#fff8e6', u - 7, w2 - 9, 15, 13); q('#1f5a78', u - 5, w2, 11, 2); q('#1f5a78', u - 4, w2 + 2, 9, 1); q('#1f5a78', u, w2 - 7, 1, 7); q('#2f8fbf', u + 1, w2 - 7, 4, 5); } // you
   for (let i = -4; i < 5; i++) { q('#c22a1a', x + i, y + i, 2, 2); q('#c22a1a', x + i, y - i, 2, 2); }
 }
-// ---- The neighbour ----
-// Some mornings and evenings fog comes down on the pond, and an old man fishes from a pontoon of his own across the water, under a warm lamp. He waves when he sees you and when you land something, and now and then he catches a small fish. He wants nothing and changes nothing.
-// on: he is there. ODDS: the share of dry mornings and evenings with fog. None in the first hours of a new game.
-const PAL = { on: false, ODDS: .5,
-  fog: n => n > 8 && ['Dawn', 'Dusk'].includes(partOf(n)) && h2(n, 911) < PAL.ODDS,
-  tick() {
-    const may = byPond() && !daily && step1() > 5 && skyOf(spell()) === 'fog'; this.on = may && (this.on || !RIV.ph && !RIV.out); // never both men at once
-  },
-  meet() { if (save.met) return; save.met = 1; store(); msg('Someone else is out in the fog. He gives you a wave.'); } };
 // ---- The stranger ----
 // Another fisherman across the water. Every few fish he takes one of your records in the water you are in: you see him land it, and he leaves you a note. Beat his weight and you are paid for that fish twice. Never in the fish-off.
 // ph: 'hook' something pulls his line, 'lift' he holds it up, 'gone' he goes back into the mist. t: seconds into it. fish: what he holds up. save.rival: wait, fish landed since the last one; n, records he has taken; won, how many you took back; mark, the one to beat; note, a paper not read yet; last, the one read before.
