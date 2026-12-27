@@ -1243,7 +1243,7 @@ const STRONG = [3, 12, 40, 100, 250, 600, 1500, 4000], arm = () => STRONG.filter
 // Vision: every new kind of fish landed trains the eye, and at each of these totals it gains a point. A point shows 12% further through murky water. Nobody has any in the fish-off.
 const SHARP = [3, 8, 15, 25, 40, 60, 90, 130], kinds = () => Object.keys(save.log.sp || {}).length, sharpEye = () => SHARP.filter(k => kinds() >= k).length, vision = () => daily ? 1 : 1 + sharpEye() * .12;
 // Murk: round the hook the water is clear for so many metres, and past that things are only dark shapes. [metres with no vision, how thick it is, 0 to 1]. Each vision point clears 30% more. The fish-off is the same for everyone: as if they had 4 points.
-const MURK = { pond: [12, .88], river: [13, .85], north: [16, .45], arctic: [16, .45], dino: [18, .5] }, clearFor = () => (MURK[seaNow()]?.[0] || 0) * (1 + (daily ? 4 : sharpEye()) * .3);
+const MURK = { pond: [8, .97], river: [9, .95], north: [12, .7], arctic: [12, .7], dino: [13, .75] }, clearFor = () => (MURK[seaNow()]?.[0] || 0) * (1 + (daily ? 4 : sharpEye()) * .3);
 const casts = () => daily ? DAY.boat : myBoat().cast, sp = () => (.5 + (daily ? DAY.boat : myBoat().fast) * .3) * (1 + perk('boat')), rx = () => 20 * M * (1 + casts() * .2) * strong() * (COOK.has('far') ? 1.5 : 1), rz = () => rx() / M * .7;
 // How dark it is at a depth, 0 to 1, and how many metres further off fish notice a lure with the torch on it. By daylight the torch makes no difference.
 const darkAt = d => clamp((d - 60) / 140, 0, 1), beamPull = () => ((gear().torch || 0) * 1.5 + perk('dark')) * darkAt(depth);
@@ -4296,7 +4296,7 @@ function make3d() {
         gl_FragColor.rgb += murk(.6) * rim * .55 * exp(-dp / 90.);
         vec3 mk = murkAt(wv);
         if (uMurk > .01) { float hd = distance(vWp, uHook.xyz) / uHook.w; // past the clear water round the hook: first a dark shape, then nothing
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, mk * .3, uMurk * .84 * smoothstep(.8, 1.9, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, uMurk * .9 * smoothstep(1.8, 7., hd)); }
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, mk * .3, uMurk * .84 * smoothstep(.8, 1.9, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, uMurk * .9 * smoothstep(1.6, 5.5, hd)); }
         gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, smoothstep(uFog.x, uFog.y, wd));
       } else if (vWp.y > (uLand > .2 ? -8. : -.5)) gl_FragColor.rgb = mix(gl_FragColor.rgb, tone(sky(normalize(vec3(wv.x, .02, wv.z)), 0.)), 1. - exp(-pow(wd * uHaze / 560., 1.5)));
       else gl_FragColor.rgb = mix(gl_FragColor.rgb * .8, tone(uDeep + uScat * .12), clamp(-vWp.y / 85. + smoothstep(90., 260., wd), 0., .96));`);
