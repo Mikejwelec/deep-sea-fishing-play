@@ -3596,7 +3596,7 @@ function make3d() {
     const g = f.g || (made.push(f), f.g = mk(f), f.boss && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
     if (!g.parent) scene.add(g);
     const u = g.userData; z ??= fz(f);
-    if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - g.rotation.y; u.at = clock; u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
+    if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
       if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / bigOf(f.sp); } } // faster swimming beats faster, and a big body beats slowly
     u.on = tick; g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc); u.move?.(u.beat, u.turn, u.go);
   };
@@ -3679,7 +3679,7 @@ function make3d() {
     Object.assign(h, { k, mid, size: size2, long: size2.x * k, tall: size2.y * k, deep: size2.z * k }); return h;
   };
   // Lays it down with its middle at p, turned by q. spotOn is then a point by ring u, at angle a and `out` metres from the middle.
-  const lay = (h, p, q) => { const g = h.f.g; show(h.f, 0, 0, 0, 0, h.k); g.quaternion.copy(q); g.position.copy(p).sub(tp.copy(h.mid).multiplyScalar(h.k).applyQuaternion(q)); h.p = p.clone(); h.q = q.clone(); };
+  const lay = (h, p, q) => { const g = h.f.g; show(h.f, 0, 0, 0, 0, h.k, 0, 0); g.quaternion.copy(q); g.position.copy(p).sub(tp.copy(h.mid).multiplyScalar(h.k).applyQuaternion(q)); h.p = p.clone(); h.q = q.clone(); };
   const spotOn = (h, u, a, out, o) => o.set(SPOTS[u] * h.size.x * h.k, (Math.sin(a) * out), (Math.cos(a) * out)).applyQuaternion(h.q).add(h.p);
   const loop2 = (h, u, w = .09) => { const l = h.rings[u], n = l.length, p = new T.Vector3(), q = new T.Vector3(); for (const d of [0, 1]) for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; spotOn(h, u, a, l[i] + .02, p); spotOn(h, u, b, l[(i + 1) % n] + .02, q); tk.set((d - .5) * w * 2.3, 0, 0).applyQuaternion(h.q); p.add(tk); q.add(tk); stick(p, q, w); } };
   const towStep = (t, dt) => {
