@@ -143,6 +143,12 @@ button:active{transform:translateY(1px)}
 
 /* The clean screen: the reel button, the prompt and the tension bar at the bottom of the picture, the depth at its side. */
 .pad{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;pointer-events:none}
+/* the first few minutes: what has not come up yet stays away */
+.stage:is([data-first="0"],[data-first="1"],[data-first="2"],[data-first="3"]) :is(.keys .sail,.chip.far){display:none}
+.stage:is([data-first="0"],[data-first="1"],[data-first="2"]) :is(#fg-way,#fg-coins){display:none}
+.stage:is([data-first="0"],[data-first="1"]) :is(#fg-steer,.ten),.stage[data-first="0"] #fg-gauge{display:none}
+.stage[data-first="3"] #fg-way{outline:3px solid #ffc94d;outline-offset:3px;animation:sellhere 1s ease-in-out infinite alternate}
+@keyframes sellhere{to{outline-offset:8px}}@media (prefers-reduced-motion:reduce){.stage[data-first="3"] #fg-way{animation:none}}
 .keys{display:flex;gap:8px;align-items:stretch;pointer-events:auto}
 .keys .sail{width:48px;min-width:0;font-size:15px;background:rgba(10,13,18,.55);border-color:rgba(216,212,200,.28);backdrop-filter:blur(3px)}
 .keys .sail:hover{background:rgba(24,29,37,.8)}
@@ -699,7 +705,7 @@ const owns = n => !!daily || !BAITS[n].cost || !!save.baits?.includes(n);
 const sold = n => !BAITS[n].sea || BAITS[n].sea === seaNow();
 const bait = () => { if (daily?.bait) return daily.bait; const n = save.on?.[seaNow()]; return BAITS[n] && sold(n) && owns(n) ? n : 'Worm'; }; // each sea remembers what was on the line there
 // How keenly a fish comes to the bait as it is now; 0 is not at all. 1 is normal: its favourite draws it from much further off, and moving the bait the way it likes helps too.
-const takes = f => daily?.cup ? !!f.cup : daily?.duel ? f.kg >= daily.duel.kg * .5 : f.gold ? !BOT.ph : noBites() ? false : f.boss ? bossBites(f) : !bossClose() && (!f.low || grounded && lain > 5) && f.kg <= BAITS[bait()].max && f.kg >= BAITS[bait()].min && !fussy(f);
+const takes = f => easy() && f.kg > 2 && !f.hooks ? false : daily?.cup ? !!f.cup : daily?.duel ? f.kg >= daily.duel.kg * .5 : f.gold ? !BOT.ph : noBites() ? false : f.boss ? bossBites(f) : !bossClose() && (!f.low || grounded && lain > 5) && f.kg <= BAITS[bait()].max && f.kg >= BAITS[bait()].min && !fussy(f);
 const keen = f => { const t = TASTE[f.sp]; return !takes(f) ? 0 : f.boss || f.gold ? 4 : f.hooks ? 2.2 : /* it fell for you once and will again */ t ? fancy(f.sp) * ((t.move === 'reel') === held ? 1.25 : .8) : 1; };
 // ---- Tackle ----
 // Lures on top of the first four, sold in every water, and live crab. live: still wriggling. Some fish take nothing else.
@@ -807,6 +813,13 @@ const fx = (k, buzz) => { tell('fx-' + k); const st = cv.parentNode; st.classLis
 let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts. cue: 1 a fish is coming to the lure, 2 it is going for it
    reeled = false, heldT = 0, // reeled: the reel has been touched this cast, so the lure no longer sinks; heldT: seconds the reel has been held
    thr = 0, splash = 0; // thr: seconds of the throw left; splash: seconds of the splash left
+// ---- The first few minutes ----
+// A new player meets one thing at a time. save.first is how far they are: 0 cast, tap once, hold to reel; 1 stop the lure and twitch it; 2 the fish runs; 3 sell; 4 sailing and goals; 5 the lure box; 6 everything.
+// Up to 2 the nearest small fish always comes, and it cannot be lost. A landed fish moves it on, except at 3, where the sale does. Never in the fish-off or a contest: those are the same for everyone.
+const step1 = () => daily ? 6 : save.first ?? 6, easy = () => step1() < 3;
+const NEXT = { 1: 'Next cast: tap to stop the hook at any depth, then tap to twitch it when a fish looks.', 2: 'The next one will run. Keep holding and drag the other way, or use the left and right arrow keys.', 3: 'Now sell your catch. Tap the fish market button and the boat sails there.', 4: 'Hold the arrows to sail. Your goals are top left: finish all three for a badge.', 5: 'You have a lure box now. Each kind of fish has its favourites.', 6: 'That is everything. The market has a tackle shop, clothes and boats, and the menu has the rest.' };
+const learn = () => { if (daily || step1() > 5) return; save.first++; lesson = NEXT[save.first]; };
+let lesson = ''; // said once, when the boat is free again
 // The bite. A fish at the bait looks it over, and every tap twitches the bait. Twitches in the rhythm its kind likes make it keener, and when it is keen enough it lunges and hooks itself.
 // bite: { f, beat, z its size, t seconds since the last twitch, keen 0 to 1, lunge }. BEAT: the soonest and latest a twitch may follow the last. Nothing here is left to chance, so the daily fish-off stays the same for everyone.
 let bite = null;
@@ -826,11 +839,12 @@ function biteStep(f, best, dt, tap, hunter, quick) {
     if (bite.t > .5) { f.strike = true; f.x = hx - f.rows[0].length * f.s / 2; f.y = depth * M - f.rows.length * f.s / 2; f.dz = (f.dz || 0) + hz - fz(f); bite = null; shout('Fish on', true); }
     return;
   }
-  if (heldT > WINDUP) { if (hunter) return lunge(); f.nose = 0; bite = null; return; } // holding winds the lure in: a hunter goes for it, the rest have to catch it up
-  bite.keen += dt * .08; // left alone, it makes up its own mind in the end
+  if (heldT > WINDUP) { if (hunter || !step1()) return lunge(); f.nose = 0; bite = null; return; } // holding winds the lure in: a hunter goes for it, the rest have to catch it up
+  bite.keen += dt * (step1() ? .08 : .2); // left alone, it makes up its own mind in the end
+  if (tap && !step1()) return lunge(); // the first fish wants one tap
   if (tap) {
     const [lo, hi] = BEAT[bite.beat], late = bite.t > hi && bite.keen > .1; nudge.vy = 26; nudge.vx = f.vx > 0 ? -8 : 8;
-    if (bite.t < lo) { bite.keen = Math.max(0, bite.keen - .15); shout('Too fast'); } else { bite.keen += (late ? .45 : 1) / (2 + Math.round(bite.z * 2)) + .01; if (bite.keen < 1) shout(late ? 'Bit slow' : bite.keen > .6 ? 'It wants it' : 'Good', !late); fx('twitch', [15]); }
+    if (bite.t < lo) { bite.keen = Math.max(0, bite.keen - (easy() ? 0 : .15)); shout('Too fast'); } else { bite.keen += (late ? .45 : 1) / (2 + Math.round(bite.z * 2)) + .01; if (bite.keen < 1) shout(late ? 'Bit slow' : bite.keen > .6 ? 'It wants it' : 'Good', !late); fx('twitch', [15]); }
     bite.t = 0;
   }
   if (bite.keen >= 1) lunge();
@@ -847,7 +861,7 @@ function pullStep(g, dt, surge) {
   const ease = v => 1 - Math.exp(-dt * v), way = steering(), against = surge ? -way * g.dir : 1; g.pulling = held || !!way; g.lean += (way - g.lean) * ease(14); g.good = g.pulling && against > .35;
   if (g.good) { g.t += (g.pull - g.t) * ease(3); g.p += dt / (g.need * 1.15 + 1) * (surge ? 1.1 : .75); }
   else if (g.pulling) { g.t += g.snap * (against < -.35 ? 1.7 : .95) * (g.f.boss ? g.act > 0 && ['thrash', 'roll'].includes(BOSS[g.f.boss].trick) ? .6 : 1 : .3 + 1.1 * g.z ** 3) * (g.t < .45 ? 2 : 1) * dt; g.p -= .02 * dt; }
-  else if (surge) { g.t += (.34 - g.t) * ease(5); g.p -= (g.drain ?? .05) * dt; } else g.t -= g.t * ease(.9);
+  else if (surge) { g.t += (.34 - g.t) * ease(5); g.p -= (easy() ? 0 : g.drain ?? .05) * dt; } else g.t -= g.t * ease(.9);
   if (g.z < .45) g.t = Math.min(g.t, .93); // a small fish never breaks the line
   g.p = Math.max(0, g.p);
 }
@@ -898,6 +912,7 @@ const sell = () => {
   const list = save.hold, extra = pays(list) - worth(list), total = pays(list); if (!list.length || state !== 'idle' || !docked()) return;
   reveal = []; going = false; orderSold(); if (pearl()) sirenPaid(); save.hold = []; save.coins += total; save.log.earned += total;
   const shown = [...list].sort((a, b) => b.value - a.value).slice(0, SALE.show).map(r => ({ ...r, fin: FIN[r.fi], rows: SHAPES[r.kind].rows, s: sizeOf(r.kg, r.sp), ...cut(r.seed) }));
+  if (step1() === 3) learn();
   sale = { t: 0, total, list: shown, end: shown.length * SALE.gap + SALE.fly * 2 + .3 };
   fx('sell', [15, 40, 15]); msg('Sold ' + fishes(list.length) + ' at the market for £' + total.toLocaleString() + '.'); store(); shop(); hud(); if (extra) wearNote('£' + extra.toLocaleString() + ' extra for what you wear');
 };
@@ -2579,7 +2594,7 @@ const swimShoals = (dt, chaser) => {
     const gx = (lured ? lx : s.x0) + Math.cos(q) * wide, gz = (lured ? hz - 3 : s.z0) + Math.sin(q) * wide * .6, gd = (lured ? depth + 1 : s.d0) + Math.sin(clock * .4 + s.ph) * 1.6;
     s.a = turnBy(s.a, Math.atan2(gz - s.z, gx - s.x), 1.3 * dt); const v = Math.min(lured ? 7 : 5.5, Math.hypot(gx - s.x, gz - s.z)), C = Math.cos(s.a), N = Math.sin(s.a);
     s.x += C * v * dt; s.z += N * v * dt; s.d = clamp(s.d + clamp(gd - s.d, -3, 3) * dt, 7, Math.max(7, bedAt(s.x * M) - 7));
-    if (out && !daily?.bait && !s.told && !reeled && far(lx, depth, hz) < 26 && s.d > depth - 2) { s.told = true; msg('A shoal of ' + s.sp.toLowerCase() + '. Stop the lure among them for a quick bite.'); }
+    if (out && !easy() && !daily?.bait && !s.told && !reeled && far(lx, depth, hz) < 26 && s.d > depth - 2) { s.told = true; msg('A shoal of ' + s.sp.toLowerCase() + '. Stop the lure among them for a quick bite.'); }
     for (const f of s.list) {
       if (f === chaser) { f.v = [0, 0, 0]; continue; }
       const x = midX(f), d = midD(f), z = fz(f), [u, w, k] = f.slot, big = 1 + s.scare * 1.2;
@@ -2613,7 +2628,7 @@ const sums = (f, p) => { const d = el('div', 'nums', null, p); el('b', '', f.kg.
 // Writes the words when the part or the fish has changed.
 function catchWords() {
   const rev = $('fg-rev'), f = reveal[0], now = f ? part + f.seed + f.kg + (part === 'tank' ? tankSea + prize?.sp : '') : ''; if (now === told) return; const was2 = told; told = now;
-  rev.hidden = !f; $('fg-game').classList.toggle('showing', !!f); $('fg-game').classList.toggle('telling', !!f && part === 'new'); $('fg-game').classList.toggle('tanking', !!f && part === 'tank'); $('fg-rec').hidden = !f || part !== 'hold' || !!f.versus || !!f.go; $('fg-hang').hidden = !f || part !== 'hold' || !!f.versus || !!f.go || !!daily || dcDue || reveal.length > 1 || !(f.fresh || f.kg > f.was); $('fg-shut').hidden = !f || part === 'new';
+  rev.hidden = !f; $('fg-game').classList.toggle('showing', !!f); $('fg-game').classList.toggle('telling', !!f && part === 'new'); $('fg-game').classList.toggle('tanking', !!f && part === 'tank'); $('fg-rec').hidden = !f || step1() < 6 || part !== 'hold' || !!f.versus || !!f.go; $('fg-hang').hidden = !f || step1() < 6 || part !== 'hold' || !!f.versus || !!f.go || !!daily || dcDue || reveal.length > 1 || !(f.fresh || f.kg > f.was); $('fg-shut').hidden = !f || part === 'new';
   for (const id of ['fg-prev', 'fg-nextf']) { $(id).hidden = !f || part !== 'tank'; $(id).disabled = caughtIn(tankSea).length < 2; }
   if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); onShelf(); return; }
   rev.textContent = ''; rev.className = 'on-' + part; if (!f) return; rev.dataset.sea = tankSea;
@@ -2626,7 +2641,7 @@ function catchWords() {
     if (vs) return void el('p', vs.won ? 'gold' : '', Math.abs(f.kg - vs.d.kg).toFixed(1) + ' kg ' + (vs.won ? 'heavier than ' : f.kg === vs.d.kg ? 'in it: the same as ' : 'short of ') + (vs.d.mine ? 'your own' : dcName(vs.d.name)), p);
     if (f.go) cupWords(f, p); else el('p', '', f.fresh ? 'Fish ' + got + ' of ' + seaFish(f.sea).length + ' in the ' + SEA[f.sea].name : best ? 'Your heaviest yet, up ' + (f.kg - f.was).toFixed(1) + ' kg' : 'Your ' + nthOf(f.nth) + ' · best ' + f.was.toFixed(1) + ' kg', p); if (f.pb) el('p', 'gold', 'Your biggest fish of all', p);
     if (gain) { const g = el('p', 'gain', null, p); badge(gain[0], g); el('span', '', gain[1], g); }
-    { const m = el('div', 'mates', null, p); goalBtn('', 'Photo', m, () => openSnap(f)); if (!f.boss) dareBtn(f, m); }
+    if (step1() > 5) { const m = el('div', 'mates', null, p); goalBtn('', 'Photo', m, () => openSnap(f)); if (!f.boss) dareBtn(f, m); }
   }
   if (part === 'tank') {
     const seas = el('div', 'seas', null, rev), p = el('div', 'panel', null, rev); seas.setAttribute('role', 'group'); seas.setAttribute('aria-label', 'Sea');
@@ -2662,23 +2677,25 @@ function hud() {
   $('fg-day').hidden = !daily; 
   if (daily) $('fg-day').textContent = daily.cup ? (kg => kg ? daily.casts + (daily.casts === 1 ? ' cast · best ' : ' casts · best ') + kgs(kg) : 'Contest · ' + daily.casts + ' casts left')(cupRec(daily.cup.wk).kg) : daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
-  $('fg-go').textContent = state === 'idle' ? !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : bite ? bite.lunge ? 'Wait' : 'Twitch' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() ? 'Sinking' : 'Stop' : 'Reel in';
+  $('fg-go').textContent = state === 'idle' ? !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ hunt = fight && theft && !theft.out ? theft.who : '';
   $('fg-fight').className = (fight?.f.boss ? 'boss ' : '') + (fight?.ink ? 'ink ' : '') + (hunt ? 'hunt ' : '') + (fight?.fray > .12 && ten > .6 ? 'fray' : '');
   $('fg-fight').hidden = !fight; // the tension bar is only up while a fish is fighting
   $('fg-ft').style.width = Math.round(Math.min(1, ten) * 100) + '%'; $('fg-ft').style.background = ten > .82 ? '#ff4a3a' : ten > .68 ? '#f2a63a' : '#4fb56f'; // the tension bar fills towards snapping
   $('fg-fp').style.width = fight ? Math.round(fight.p * 100) + '%' : '0';
   $('fg-fn').textContent = on ? (hunt ? hunt + ' · ' + Math.max(1, Math.round(theft.gap)) + ' m away' : (fight ? surge ? wayNow().now + ' · ' : '' : 'Beaten · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg') : 'Line tension';
-  $('fg-bite').hidden = !bite; if (bite) { const [u, w] = $('fg-bite').children, t = BEAT[bite.beat][2]; u.style.width = clamp(bite.lunge ? 1 : bite.keen, 0, 1) * 100 + '%'; if (w.textContent !== t) w.textContent = t; }
+  $('fg-bite').hidden = !bite || !step1(); if (bite) { const [u, w] = $('fg-bite').children, t = BEAT[bite.beat][2]; u.style.width = clamp(bite.lunge ? 1 : bite.keen, 0, 1) * 100 + '%'; if (w.textContent !== t) w.textContent = t; }
   // The steering strip: the fish on the side it runs to, the gold side to pull to, and where your thumb is. In the ink there is only the fish to go by.
   if (fight) { const [gold, thumb, blip] = $('fg-steer').children, right = fight.dir > 0; gold.hidden = blip.hidden = !surge; gold.style.left = right ? '0' : '67.5%'; blip.style.left = right ? '84%' : '4%'; blip.style.transform = right ? 'scaleX(-1)' : ''; thumb.style.left = 50 + fight.lean * 42 + '%'; thumb.className = fight.good ? 'ok' : ''; }
   { const o = $('fg-pull'); o.hidden = !surge || fight.good; if (!o.hidden) { o.className = fight.dir > 0 ? 'l' : 'r'; o.textContent = fight.dir > 0 ? '\u25C0\u25C0' : '\u25B6\u25B6'; } }
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
-  const st = cv.parentNode, idle = state === 'idle';
+  const st = cv.parentNode, idle = state === 'idle', lv = step1(), free1 = idle && !reveal.length && !sale && !dressing && $('fg-menu').hidden && $('fg-waters').hidden;
+  if (st.dataset.first !== '' + lv) st.dataset.first = lv; // the page hides what has not come up yet
+  if (lesson && free1 && $('fg-won').hidden) { msg(lesson); lesson = ''; }
   const ready = bite && !bite.lunge && bite.t >= BEAT[bite.beat][0];
-  const tip = stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : find ? 'You dug something up' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : 'Tap to drag, hold to reel' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : lv === 3 && save.hold.length ? docked() ? 'Tap sell' : 'Tap fish market' : !lv ? 'Tap the water to cast' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? lv ? 'Reeling it in' : 'Keep holding' : lv ? 'Hold to reel' : 'Press and hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? !lv ? 'Tap now!' : ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : find ? 'You dug something up' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : 'Tap to drag, hold to reel' : !lv && state === 'down' && !on ? 'Wait for a fish' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
-  cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
+  cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready || bite && !lv ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
   { // One button at the top: the way to the market while there is something to sell, and the sale itself once there.
     const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !daily?.bait && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, ship().boat, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
@@ -2711,7 +2728,8 @@ function land() {
   if (pearl() && hooked.length) save.siren.owe += hooked.length;
   state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke, got = find; broke = find = null; grounded = false; if (daily?.duel) return landDare(); if (daily?.cup) return landCup();
   for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
-  for (const f of hooked) remember(f); tackleLesson(hooked); goalsLanded(hooked, lost.length > 0); if (hooked.length) fx('hit', [20, 50, 40]);
+  if (hooked.length && step1() !== 3 && !lesson) learn();
+  for (const f of hooked) remember(f); if (step1() > 4) tackleLesson(hooked); goalsLanded(hooked, lost.length > 0); if (hooked.length) fx('hit', [20, 50, 40]);
   const total = hooked.reduce((a, f) => a + f.value, 0);
   // The collection: totals, the 12 most valuable catches, and the best fish of each finish. A record holds just enough to draw the fish again.
   const L = save.log;
@@ -2770,7 +2788,7 @@ const BEDFISH = { pond: ['Crayfish', 'Crayfish', 'Tench', 'Carp', 'Bream'], rive
 // What a drag can turn up: [name, how often, what it fetches, times DEAR in each water].
 const FINDS = { boot: ['Old boot', 5, 1], can: ['Tin can', 5, 1], weed: ['Clump of weed', 4, 0], shell: ['Big shell', 4, 3], teapot: ['Rusty teapot', 3, 3], anchor: ['Lost anchor', 2, 6], coins: ['Old coins', 2, 12], bone: ['Old bone', 6, 3], amber: ['Lump of amber', 2, 12] }, DEAR = { pond: 1, river: 2, north: 5, arctic: 12, tropic: 25, dino: 40 };
 const findsHere = () => Object.keys(FINDS).filter(k => seaNow() === 'dino' ? ['bone', 'amber', 'shell', 'weed'].includes(k) : k !== 'bone' && k !== 'amber' && !(k === 'anchor' && seaNow() === 'pond'));
-const quietBed = () => !!daily || !lureMode || typeof noBites === 'function' && noBites(); // a treasure hunt has the bottom to itself
+const quietBed = () => !!daily || easy() || !lureMode || typeof noBites === 'function' && noBites(); // a treasure hunt has the bottom to itself
 const lowY = (f, d) => (d - f.rows[0].length * f.s * .24 / M) * M - f.rows.length * f.s / 2; // where a fish is that has its belly on the bed, d metres down
 // Three bottom fish round the spot where the lure will land, set out while the view is still above the water. Only kinds and weights the bait will tempt.
 const layBed = () => {
@@ -2805,7 +2823,7 @@ const tugBed = () => {
 const bedStep = (dt, reel, tap) => {
   stir = Math.max(0, stir - dt); if (quietBed()) { grounded = false; return; }
   const d = reach(), on = state === 'down' && thr <= 0 && !reel && !hooked.length && !find && d < maxD() && depth >= d - (grounded ? 5 : .05);
-  if (on && !grounded) { sand += 70; nudge.vy = 7; fx('thud', [35]); if (!bite && (save.bed = (save.bed || 0) + 1) < 3) msg('On the bottom. Tap to drag the hook along and see what you stir up.'); }
+  if (on && !grounded) { sand += 70; nudge.vy = 7; fx('thud', [35]); if (!bite && step1() > 5 && (save.bed = (save.bed || 0) + 1) < 3) msg('On the bottom. Tap to drag the hook along and see what you stir up.'); }
   grounded = on; if (!on) return; lain += dt;
   depth += (d - depth) * (1 - Math.exp(-dt * 8)); // it follows the ground up and down
   if (tap && !bite && !cue) tugBed();
@@ -2834,7 +2852,7 @@ function step(dt) {
   // On the long lines nothing takes the lure while it is falling, or it would hardly ever get past the first few hundred metres.
   if (lureMode && !shy && !find && (state === 'down' || state === 'up') && hooked.length < cap() && (reeled || maxD() <= 480 || depth >= reach() - .3)) {
     // A moving lure is noticed from further away. Only the nearest fish comes, and one that likes this lure and the way it moves counts as nearer. So the lure, the reel, the place and the depth decide what you get.
-    let best = ((held ? NOTICE[1] : NOTICE[0] + clamp(still - 2, 0, 11)) + gear().lure * 2 + beamPull() + perk('see') + TWINE[twineNow()].see) * (reeled || depth >= reach() - .3 ? 1 : .45); // a lure still sinking goes past most fish, so you get to pick the depth
+    let best = ((held ? NOTICE[1] : NOTICE[0] + clamp(still - 2, 0, 11)) + gear().lure * 2 + beamPull() + perk('see') + TWINE[twineNow()].see) * (reeled || depth >= reach() - .3 ? 1 : .45) + (easy() && reeled ? 60 : 0); // a lure still sinking goes past most fish, so you get to pick the depth
     for (const f of nearby) { if (!takes(f)) { if (!snub && !f.boss && !bossClose() && fussy(f) && f.kg <= BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; wearNote(f.sp + ' sniffed the ' + bait().toLowerCase() + ' and left. Live bait only!'); } if (!snub && !daily?.bait && f.kg > BAITS[bait()].max && Math.hypot((hx - f.x) / M, depth - f.y / M, hz - fz(f)) < 13) { snub = true; msg('Something big looked at the ' + bait().toLowerCase() + ' and swam on. It wants a bigger bait.'); } continue; } const d = Math.hypot((hx - f.x - f.rows[0].length * f.s / 2) / M, depth - (f.y + f.rows.length * f.s / 2) / M, hz - fz(f)) / (f.seen ? Math.max(1, eager(f)) : eager(f)), pull = d < best && (f.strike || bite?.f === f) ? 0 : f.seen ? d - 3 : d; if (pull < best) { best = pull; chaser = f; } } // the fish already coming in keeps its turn, so two fish do not swap back and forth
     if (chaser) best = Math.hypot((hx - chaser.x - chaser.rows[0].length * chaser.s / 2) / M, depth - (chaser.y + chaser.rows.length * chaser.s / 2) / M, hz - fz(chaser));
     if (chaser) {
@@ -2843,7 +2861,7 @@ function step(dt) {
       if (best < 12 && !f.told) { f.told = 1; msg('Here comes one.', true); }
       biteStep(f, best, dt, tap, hunter, quick);
       cue = f.strike || bite?.lunge ? 2 : best < 12 ? 1 : 0;
-      const k = bite ? clamp((best - standOff()) * 9 * dt / (best || 1), -.2, 1) : Math.min(1, (f.strike ? Math.max(28, 8 - vy) : hunter && held || quick ? Math.max(13, 4 - vy) : clamp((best - 6.5 - Math.sin((f.nose || 0) * 4)) * 2.5, -3, f.boss ? 12 : 10)) * dt / (best || 1));
+      const k = bite ? clamp((best - standOff()) * 9 * dt / (best || 1), -.2, 1) : Math.min(1, (f.strike ? Math.max(28, 8 - vy) : hunter && held || quick ? Math.max(13, 4 - vy) : clamp((best - 6.5 - Math.sin((f.nose || 0) * 4)) * 2.5, -3, f.boss ? 12 : easy() ? 18 : 10)) * dt / (best || 1));
       f.x += dx * k * M; f.y += dy * k * M; f.dz = (f.dz || 0) + dz * k; if (Math.abs(dx) > .5) f.vx = Math.abs(f.vx) * Math.sign(dx);
     }
   }
@@ -2882,7 +2900,7 @@ function step(dt) {
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
     const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
-    g.surge -= dt; g.next -= dt;
+    g.surge -= dt; g.next -= dt; if (step1() < 2) g.next = 9; else if (easy() && g.surge > 0 && !g.good) g.next = Math.max(g.next, g.surge + 1); // the first two do not run, and the third waits for you to pull the right way
     const ease = v => 1 - Math.exp(-dt * v);
     // A leaper comes up as it is reeled. The first time it is near the top it jumps at once, so it is always seen.
     const high = w === WAYS.leap && depth < 9; if (high && !g.leaps && !surge && g.p > .1 && !(g.act > 0 || g.move < 1.2)) g.next = 0;
@@ -2891,7 +2909,7 @@ function step(dt) {
     if (g.f.boss) bossMoves(g, dt);
     // Every run goes to the other side from the last. dir: 1 right, -1 left.
     { const on = g.surge > 0; if (on && !g.ran) g.dir = -g.dir; if (on) g.a = g.dir > 0 ? .25 : Math.PI - .25; g.ran = on; }
-    pullStep(g, dt, surge); ten = g.t;
+    pullStep(g, dt, surge); if (tap && !step1()) g.p += .05; /* tapping lands the first one too */ if (step1() === 2 && w.on !== 0) { if (g.surge > 0 && !surge) g.runs = (g.runs || 0) + 1; if (g.good && surge || g.runs > 4) g.learnt = true; if (!g.learnt && g.p >= .5) { g.p = .5; if (g.surge <= 0) g.next = Math.min(g.next, .3); } } /* the third is not in until it has run and been held */ ten = g.t;
     // Strands pop out of a line that is held too tight, with a creak at each stage, and lie down again slowly once it is eased.
     { const was2 = g.fray; g.fray = clamp(g.fray + (g.t > .64 ? (g.t - .58) * 5.5 : -.4) * dt, 0, 1); for (const k of [.12, .4, .7]) if (was2 < k && g.fray >= k) { fx('creak', [18]); } }
     // The fish really moves: towards the boat and up as it is beaten, and off to one side, deeper, when it runs.
@@ -2909,7 +2927,7 @@ function step(dt) {
       Object.assign(f, { x: Math.max(minXAt(g.d0), hx - f.rows[0].length * f.s / 2), y: Math.max(4, g.d0) * M - f.rows.length * f.s / 2, dz: (f.dz || 0) + hz - fz(f) }); f.minX = Math.min(f.minX, f.x); if (f.boss) bossOff(g); else {
       noteAway(f); msg(daily || f.gold ? 'The line snapped. The ' + f.sp + ' got away.' : 'The line snapped. The ' + f.sp + ' swam off wearing ' + (had ? 'another of your hooks' : 'your hook') + '. Look for the red float.'); }
     }
-    else if (g.slack > g.slip) { drop(); g.f.gone = 0; bolted.push(g.f); state = lureMode ? 'down' : 'up'; if (g.f.boss) bossOff(g); else msg('Too slack. The ' + g.f.name + ' slipped the hook.'); if (theft) { theft.out ||= 'missed'; theft.t = 0; } }
+    else if (g.slack > g.slip && !easy()) { drop(); g.f.gone = 0; bolted.push(g.f); state = lureMode ? 'down' : 'up'; if (g.f.boss) bossOff(g); else msg('Too slack. The ' + g.f.name + ' slipped the hook.'); if (theft) { theft.out ||= 'missed'; theft.t = 0; } }
     else if (g.p >= 1) { if (g.f.boss) bossDown(g); msg(theft && !theft.out ? 'Got it clear of the ' + theft.who.toLowerCase() + '! Up it comes.' : g.f.name + ' beaten. Up it comes.', true); if (theft && !theft.out) { theft.out = 'missed'; theft.t = 0; } auto = !stalks(g); fight = null; state = lureMode ? 'down' : 'up'; }
     return;
   }
@@ -2927,8 +2945,8 @@ function step(dt) {
   // The throw: the lure is in the air for a moment, then lands with a splash and starts to sink.
   if (thr > 0) { thr -= dt; if (thr <= 0) splash = .7; } splash = Math.max(0, splash - dt);
   // Touching the reel stops the lure sinking for the rest of the cast: line only comes in after that. A press shorter than .15 s is a tap and does not move the lure, so striking does not jerk it.
-  heldT = held ? heldT + dt : 0; if ((held || tap) && thr <= 0) reeled = true;
-  const reel = auto || held && heldT > (bite ? WINDUP : .15);
+  heldT = held ? heldT + dt : 0; if ((held || tap) && thr <= 0 && (step1() || depth > 4) || !step1() && depth > 7) reeled = true;
+  const reel = auto || (step1() || hooked.length) && held && heldT > (bite ? WINDUP : .15);
   const want = thr > 0 ? 0 : lureMode ? (reel ? -(stalk && !auto ? stalk.pace : reelIn()) : reeled ? 0 : sinkBy()) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
   vy += (want - vy) * Math.min(1, dt * (lureMode ? (reeled && !reel ? Math.max(8, vy / 3) /* a heavy lure stops as short as a light one */ : 3.5) : 6)); // stops quickly, starts gently 
   // Reeling only ever shortens the line: the lure travels straight along it to the boat at reel speed, up and in together.
@@ -3035,7 +3053,7 @@ const bossDown = g => { const k = g.f.boss, s = bossRec(k); s.wins++; s.kg = Mat
 const clockOf = h => { const m = Math.floor((h % 24) * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 let huntWas = '';
 function huntCard() {
-  const el = $('fg-hunt'), wx = $('fg-wx'); tile = $('fg-m-hunt'); tile.hidden = wx.disabled = el.hidden = !!daily || !BOSS[seaNow()]; wx.hidden = !!daily; if (daily) return;
+  const el = $('fg-hunt'), wx = $('fg-wx'); tile = $('fg-m-hunt'); tile.hidden = wx.disabled = el.hidden = !!daily || !BOSS[seaNow()]; wx.hidden = step1() < 6; if (daily) return;
   const k = seaNow(), b = BOSS[k], s = b && bossRec(k), n = spell(), sky = skyOf(n), out = bossOut(), at = out ? Math.round(spotOf(k, n) / M) : 0, me = Math.round(boatX / M);
   const chip = clockOf(Math.floor(now() * 6) / 6) + ' · ' + partOf(n) + ' · ' + skyWord(sky) + ', ' + windWord(sky), word = b && out ? b.name + ' is up' : chip; if (wx.textContent !== word) wx.textContent = word; wx.classList.toggle('up', !!(b && out));
   if (!b) return void (huntWas = ''); // no boss in fresh water
@@ -3146,7 +3164,7 @@ const newNote = () => {
   const m = pick(PLACES[sea]), room = Math.min(bedAt(m[1] * M) - 3, LINE[save.line] - 1); return { v, sea, mark: m[0], part: pick(Object.keys(HOURS).filter(p => p !== partOf(spell()))), deep: +pick(Object.keys(FATHOMS).filter((d, i) => !i || +d <= room)), sp: pick(GILDED[sea].slice(2)) };
 };
 // Called as a line is cast: is there a bottle for it? The first comes once a few fish have been landed; after that about one cast in twenty.
-const botCast = () => { BOT.bob = 0; BOT.hit = BOT.slip = false; BOT.right = 0; if (daily || save.bottle || !lureMode || BOT.due) return; const b = bottles(); b.wait++; BOT.due = save.log.n >= 6 && (!b.read || b.wait > 6 && Math.random() < .06 + Math.max(0, b.wait - 25) * .04); };
+const botCast = () => { BOT.bob = 0; BOT.hit = BOT.slip = false; BOT.right = 0; if (daily || save.bottle || !lureMode || BOT.due) return; const b = bottles(); b.wait++; BOT.due = save.log.n >= 9 && step1() > 5 && (!b.read || b.wait > 6 && Math.random() < .06 + Math.max(0, b.wait - 25) * .04); };
 const calm = () => { state = 'idle'; auto = held = false; fight = null; hooked = []; lost = []; depth = vy = 0; hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ; restAt = clock; };
 // Called as the line reaches the boat. True when what came up was not a fish.
 const botLanding = () => {
@@ -6128,7 +6146,7 @@ const targetRow = (t, p, fresh) => { const n = gotOf(t), ok = n >= t.n, d = el('
 const meter = (v, p) => { const m = el('span', 'mtr', null, p); el('i', '', '', m).style.width = Math.round(clamp(v, 0, 1) * 100) + '%'; };
 // The list on the picture. It is only up between casts, so the fishing stays one clean view.
 function goalHud() {
-  const h = $('fg-goal'), up = state === 'idle' && !reveal.length && !daily && !dcDue && !dressing && $('fg-menu').hidden && $('fg-waters').hidden, l = up && tripNow(), o = up && orderNow(), ask = up && !o && docked() && !!ORDERS[seaNow()] && !sale;
+  const h = $('fg-goal'), up = step1() > 3 && state === 'idle' && !reveal.length && !daily && !dcDue && !dressing && $('fg-menu').hidden && $('fg-waters').hidden, l = up && tripNow(), o = up && orderNow(), ask = up && step1() > 5 && !o && docked() && !!ORDERS[seaNow()] && !sale;
   if (up && prizes.length && !sale && $('fg-won').hidden && $('fg-orders').hidden) showPrize();
   const key = up ? JSON.stringify([seaNow(), l && l[0], l && l.slice(3).map(gotOf), o && [o.t, inHold(o)], ask, up && pearl() && save.siren.owe, up && save.bottle && [save.bottle.v, save.bottle.sea]]) : ''; if (key === goalKey) return; goalKey = key; h.hidden = !up || !(l || o || ask || pearl() || save.bottle); if (h.hidden) return; h.textContent = '';
   const part2 = (art, t, small, fn) => { const b = el('button', '', null, h), d = el('span', 'hd', null, b); b.type = 'button'; badge(art, d); const s = el('span', '', t, d); if (small) el('small', '', small, s); b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', fn); return b; };
@@ -6211,7 +6229,7 @@ function stallDraw() {
   const end = el('div', 'end', null, box); btn('', isHer() ? 'See it on him' : 'See it on her', end, () => { save.me = swapAngler(isHer() ? 'Fisherman' : 'Fisherwoman'); store(); R?.dressUp(); styles(); stallDraw(); }); el('span', 'purse', '\u00A3' + save.coins.toLocaleString(), end); btn('', 'Leave stall', end, () => stallShow(false));
 }
 // The button on the picture, up while the boat is alongside the market.
-const stallHud = () => { const b = $('fg-stall'), on = state === 'idle' && docked() && !reveal.length && !dressing && !daily && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden; if (b.hidden === on) b.hidden = $('fg-yard').hidden = !on; };
+const stallHud = () => { const b = $('fg-stall'), on = step1() > 5 && state === 'idle' && docked() && !reveal.length && !dressing && !daily && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden; if (b.hidden === on) b.hidden = $('fg-yard').hidden = !on; };
 const stallTrip = () => { if (daily) return msg(busy()); if (state !== 'idle') return msg('Reel in first.'); menu(false); reveal = []; if (docked()) return stallShow(true); going = stall.trip = true; msg('Sailing to the clothes stall. Tap the sea or an arrow to stop.'); kick(); hud(); };
 $('fg-stall').addEventListener('mousedown', e => e.preventDefault());
 $('fg-stall').addEventListener('click', () => stallShow(true)); $('fg-m-stall').addEventListener('click', stallTrip);
@@ -6347,8 +6365,8 @@ function tackleDraw() {
 }
 // Called by hud(): the button that shows what is on the line, the way into the shop, the rod in the angler's hands, and what the last catch taught.
 const tackleHud = () => {
-  const free = state === 'idle' && !reveal.length && !dressing && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden, b = $('fg-box'), s = $('fg-tkgo'), atShop = free && !daily && docked();
-  const lure = free && !daily?.bait; if (b.hidden === lure) b.hidden = !lure; if (s.hidden === atShop) s.hidden = !atShop;
+  const free = state === 'idle' && !reveal.length && !dressing && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden, b = $('fg-box'), s = $('fg-tkgo'), atShop = free && step1() > 5 && !daily && docked();
+  const lure = free && step1() > 4 && !daily?.bait; if (b.hidden === lure) b.hidden = !lure; if (s.hidden === atShop) s.hidden = !atShop;
   if (R && kit.key !== bait()) { kit.key = bait(); b.textContent = ''; tackleArt(kit.key, b); el('b', '', kit.key, b); el('small', '', 'Lure box', b); }
   const now2 = rodNow() + twineNow(); if (R && kit.worn !== now2) { kit.worn = now2; R.tint(TWINE[twineNow()].col); R.dressUp(); }
   if (free && kit.news.length && $('fg-won').hidden && $('fg-orders').hidden) wearNote(kit.news.shift());
@@ -6445,7 +6463,7 @@ const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false
   busy() { return this.mode === 'leap' || this.mode === 'dash' || this.mode === 'eat'; },
   // Called with what was landed. It leaves alone anything special: a new species, a best, a won back hook, a rare one, or one a buyer has ordered.
   landed(list) {
-    this.fish = null; const f = list[0], o = orderNow(); if (daily || dcDue || list.length !== 1 || save.log.n < 4 || catSave().fed >= CATFULL || stowed.length) return; // stowed: the hold was full, so a fish has just gone back in the water
+    this.fish = null; const f = list[0], o = orderNow(); if (daily || step1() < 6 || dcDue || list.length !== 1 || save.log.n < 4 || catSave().fed >= CATFULL || stowed.length) return; // stowed: the hold was full, so a fish has just gone back in the water
     if (f.kg >= SMALL || f.boss || f.fresh || f.pb || f.kg > f.was || f.won || f.rar > 1 || o && fishFits(o.w, f)) return;
     if (catSave().fed && ++this.turn % 2) return; // hungry it takes every one, otherwise every other
     this.fish = f; this.wait = 1.1;
@@ -6490,10 +6508,11 @@ const boot = d => {
   const old = Object.keys(stored).length || Object.keys(d).length; Object.assign(save, d, stored); save.hold ??= []; ship();
   save.open ??= old ? WATERS.slice(0, 5) : ['pond']; save.sea ??= old ? 'north' : 'pond'; // anyone who played before the pond keeps the five waters there were then
   save.landed ??= Object.values(save.log.sp || {}).reduce((a, s) => a + s.n * s.kg * .4, 0); // from before strength was counted: a fair guess from each kind's number and its record
+  save.first ??= save.log.n || save.sea !== 'pond' ? 6 : 0;
   begin();
   if (!save.blocky) { delete save.style; save.blocky = 1; } // once, when the blocky look came in: everyone starts on it, and can still change back
   try { R = window.THREE ? make3d() : null; } catch (e) { console.error(e.stack); msg('This browser could not start the 3D view.'); }
-  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); takeDare(); takeCup(); draw(); R?.ready(); kick();
+  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(!!step1()); /* a new player starts on the water, not in the menu */ if (!step1()) banner('Deep sea fishing', 'Catch your first one'); $('fg-log').classList.remove('up'); takeDare(); takeCup(); draw(); R?.ready(); kick();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 // ───────── SOUND ─────────
