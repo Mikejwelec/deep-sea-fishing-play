@@ -3868,7 +3868,7 @@ function step(dt) {
 // Each three-hour spell is worked out from its number and the sea, so the forecast is always right and nothing has to be stored.
 const HOUR = 30, SPELL = 3;
 const SKIES = { clear: { rain: 0, wind: .15, cloud: 0 }, cloudy: { rain: 0, wind: .4, cloud: .5 }, rain: { rain: .75, wind: .4, cloud: .85 }, gale: { rain: 0, wind: .95, cloud: .4 }, storm: { rain: 1, wind: 1, cloud: 1 } };
-const ODDS = { north: { clear: 3, cloudy: 4, rain: 4, gale: 3, storm: 2 }, arctic: { clear: 3, cloudy: 4, rain: 4, gale: 2, storm: 2 }, tropic: { clear: 5, cloudy: 3, rain: 3, gale: 1, storm: 1 }, pond: { clear: 5, cloudy: 3, rain: 2 }, river: { clear: 4, cloudy: 3, rain: 3 }, dino: { clear: 5, cloudy: 3, rain: 3, gale: 1, storm: 1 } }; // new waters go at the end: the order sets the forecast
+const ODDS = { north: { clear: 3, cloudy: 4, rain: 4, gale: 3, storm: 2 }, arctic: { clear: 3, cloudy: 4, rain: 4, gale: 2, storm: 2 }, tropic: { clear: 5, cloudy: 3, rain: 3, gale: 1, storm: 1 }, pond: { clear: 5, cloudy: 3, rain: 2, storm: 2 }, river: { clear: 4, cloudy: 3, rain: 3 }, dino: { clear: 5, cloudy: 3, rain: 3, gale: 1, storm: 1 } }; // new waters go at the end: the order sets the forecast
 const now = () => save.t ??= 16; // a new game starts in the late afternoon
 const spell = () => Math.floor(now() / SPELL);
 // Once a day the weather is sure to suit the sea's boss, at one of its own hours, so there is never a long run of days without a visit.
@@ -3879,6 +3879,10 @@ const skyOf = (n, sea = seaNow()) => {
 };
 const partOf = n => { const h = n * SPELL % 24; return h === 6 ? 'Dawn' : h === 18 ? 'Dusk' : h > 6 && h < 18 ? 'Day' : 'Night'; };
 const skyWord = (k, sea = seaNow()) => ({ clear: 'Clear', cloudy: 'Cloudy', gale: 'Gale', rain: sea === 'arctic' ? 'Snow' : 'Rain', storm: sea === 'arctic' ? 'Blizzard' : 'Storm' }[k]);
+// Weather under water. While it storms the water is black and lightning shows outlines; once the rain stops it turns brown.
+// silt: how muddy the water is, 0 to 1. It builds up while it rains and settles over the three hours after. Snow washes nothing in, and the open sea takes less of it than fresh water.
+// lurks: about three storms in five have something in them, only near the top, once the first steps are done, and never on top of another visitor.
+const STORM = { bolts: 0, lurks: () => !daily && step1() > 5 && depth > 1 && depth < 60 && seeded(spell() * 4801 + 7)() < .6 && !noBites() && !bossClose() && !theft && !stalk, silt() { const sea = seaNow(); if (daily || sea === 'arctic') return 0; const n = spell(), u = now() / SPELL - n, wash = i => { const k = SKIES[skyOf(i)].rain; return k === 1 ? 1 : k * .6; }; return Math.max(wash(n) * Math.min(1, u * 3), wash(n - 1) * (1 - u)) * (fw() ? 1 : .55); } };
 const windWord = k => SKIES[k].wind > .8 ? 'strong wind' : SKIES[k].wind > .3 ? 'breeze' : 'calm';
 // pay: what it sells for the first time, a little more after every defeat. out: metres from shore. dep: how deep it hunts. line and lure: the upgrades it takes. sky and part: when it comes. trick: what it does in the fight.
 // steals: takes no lure, only a fish that is already hooked. rare: the chance that it shows at all on a night that suits it. parts: how many nights it takes to land. sign: said when it turns up.
@@ -4427,7 +4431,7 @@ function make3d() {
   const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } const w9 = U.uWhl.value; if (w9.w > .01) { const qx = x - w9.x, qz = z - w9.y, r = Math.hypot(qx, qz) / w9.z, ss = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; y *= 1 - ss(1.6, .9, r) * Math.min(1, w9.w / 8) * .75; if (r < 1.35) y += -w9.w * Math.pow(clamp(1 - r, 0, 1), 1.5) + Math.sin(Math.atan2(qz, qx) * 3 + Math.log(r + .06) * 6 + U.uSpin.value) * .055 * w9.w * ss(1.35, .85, r) * ss(0, .3, r); } return y; };
   const col3 = (r, g, b) => new T.Vector3(r, g, b);
   const U = { uHook: { value: new T.Vector4(0, 0, 0, 9) }, uMurk: { value: 0 }, uPeek: { value: new T.Vector4() }, uT: { value: 0 }, uSwell: { value: 1 }, uHaze: { value: 1 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) }, uAur: { value: 0 }, uShal: { value: new T.Vector4() }, uClear: { value: .5 }, uRkA: { value: col3(.20, .18, .17) }, uRkB: { value: col3(.62, .56, .48) }, uSand: { value: new T.Vector4() },
-    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 }, uWhl: { value: new T.Vector4(0, 0, 44, 0) }, uSpin: { value: 0 } };
+    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 }, uWhl: { value: new T.Vector4(0, 0, 44, 0) }, uSpin: { value: 0 }, uDrops: { value: 0 }, uBolt: { value: 0 }, uBoltD: { value: new T.Vector3(0, 0, -1) } };
   const f1 = n => n.toFixed(5);
   // Blocky water: small blocks that ride the swell, each bobbing a little on its own. uBlk is 1 for it and 0 for the smooth water, which is still under Options.
   // It changes the sea from above and below, the light on the sea bed, the beams and the murk, and takes its colours from each water's own.
@@ -4445,10 +4449,10 @@ function make3d() {
     vec3 murkAt(vec3 d) {
       if (uBlk < .5) return murk(d.y);
       vec2 g = floor(vec2(atan(d.x, -d.z), asin(clamp(d.y, -1., 1.))) / 6.28318 * 56.);
-      return murk(sin((g.y + .5) / 56. * 6.28318) + (hash2(g + 40.) - .5) * .24) * (1. + (hash2(g + 90.) - .5) * .2);
+      return murk(sin((g.y + .5) / 56. * 6.28318) + (hash2(g + 40.) - .5) * .24 * (1. - .6 * uBolt)) * (1. + (hash2(g + 90.) - .5) * .2 * (1. - .6 * uBolt)) * mix(1., mix(.3, 1.12, smoothstep(.45, 1., dot(normalize(d.xz + 1e-4), uBoltD.xz))), uBolt); // a strike lights one side of the water
     }`;
   const GL = `
-    uniform float uT, uUnder, uCov, uAur, uHaze; uniform sampler2D uN; uniform vec3 uSun, uZen, uHor, uSunC, uCld, uDeep, uScat, uBg; uniform vec2 uFog; ${blockGL}
+    uniform float uT, uUnder, uCov, uAur, uHaze; uniform float uDrops, uBolt; uniform vec3 uBoltD; uniform sampler2D uN; uniform vec3 uSun, uZen, uHor, uSunC, uCld, uDeep, uScat, uBg; uniform vec2 uFog; ${blockGL}
     vec3 tone(vec3 c) { c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
     // The colour of the sky in a direction. full 0 leaves out the clouds and the sun's disc (used for haze), .5 has soft clouds (reflections).
     vec3 sky(vec3 d, float full) {
@@ -4508,6 +4512,10 @@ function make3d() {
         if (uUnder > .5) { // from below: lit blocks overhead, dark ones further off
           float w = smoothstep(.05, .5, -V.y - .3 + (r2 - .5) * .5 + (h - .5) * .16), e = smoothstep(.5, .72, r1 * .6 + r2 * .4 + (h - .5) * .12);
           vec3 c = mix(uBg * .75, uBg * 1.9 + .1 + tone(uSunC) * .34 * e, w) + uBg * e * .5; c *= top > .5 ? 1. - rim * .16 : .72;
+          if (uDrops > .01) { // rain landing overhead: small square rings, each opening and fading
+            float rg = 0.; for (int i = 0; i < 2; i++) { float z = i == 0 ? 1.5 : .95; vec2 p = floor(vW.xz / .11) * .11 + float(i) * 3.7, g = floor(p / z); float h1 = hash2(g + 3.1), ph = uT * (1.3 + h1) + h1 * 17., n = floor(ph), u = ph - n; vec2 m = (g + .3 + .4 * vec2(hash2(g + n * 1.3), hash2(g.yx + n * 2.1))) * z, q = abs(p - m); float d = mix(max(q.x, q.y), length(q), .5), r = u * z * .36; rg += step(abs(d - r), .07) * (1. - u) * step(hash2(g + n * .7 + 5.), uDrops); }
+            c += (uBg * 2.2 + .11) * min(rg, 1.) * top * smoothstep(62., 18., dist); }
+          c += vec3(.40, .50, .48) * uBolt * (.3 + .7 * step(.35, r1 * .6 + r2 * .4 + (h - .5) * .3)) * top;
           gl_FragColor = vec4(mix(c, murkAt(-V), smoothstep(uFog.x, uFog.y * .9, dist)), 1.); return;
         }
         // The swell shows in the colour: dark in the troughs, bright towards the crests, in steps so that neighbours differ.
@@ -4551,7 +4559,7 @@ function make3d() {
         if (uBlk > .5) { vec2 g = floor((vWp.xz + vWp.y * .35 + .013) / 1.2) * 1.2; float a = flat2D(g * .021 + uT * vec2(.007, .004)).b * .6 + flat2D(g.yx * .067 - uT * vec2(.009, .006)).b * .4 + (hash2(g) - .5) * .08; ca = smoothstep(.53, .62, a) * .85; } // squares of light instead of ripples
         gl_FragColor.rgb += (diffuseColor.rgb * .8 + .06) * ca * ca * 3.4 * sun * clamp(up * 1.2 + .15, 0., 1.);
         gl_FragColor.rgb += murk(.6) * rim * .55 * exp(-dp / 90.);
-        vec3 mk = murkAt(wv);
+        gl_FragColor.rgb *= 1. - .9 * uBolt; vec3 mk = murkAt(wv); // lightning is behind everything: only its outline shows
         if (uMurk > .01) { float hd = distance(vWp, uHook.xyz) / uHook.w; // past the clear water round the hook: first a dark shape, then nothing
           gl_FragColor.rgb = mix(gl_FragColor.rgb, mk * .3, uMurk * .84 * smoothstep(.8, 1.9, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, uMurk * .9 * smoothstep(1.6, 5.5, hd)); }
         gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, smoothstep(uFog.x, uFog.y, wd));
@@ -5209,12 +5217,12 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // ---- Weather and time of day. The colours above are each sea's own; this moves them through dawn, day, dusk and night, and greys them under cloud. ----
   // The daily fish-off keeps the plain look above, so everyone gets the same picture.
   let skyBase = { c: SEAS.north, W2: WATER.north };
-  const wthr = { rain: 0, wind: .3, cloud: .3, light: 1, flash: 0, snow: false, el: .5 }, calmEyes = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let nextFlash = 6;
+  const wthr = { rain: 0, wind: .3, cloud: .3, light: 1, flash: 0, strike: 0, bolt: 99, snow: false, el: .5 }, calmEyes = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let nextFlash = 6;
   const NIGHTS = [[.006, .013, .038], [.028, .045, .085], [.34, .38, .48], [.035, .045, .065]], ARCDAY = [[.09, .20, .44], [.42, .54, .66], [.95, .86, .74], [.56, .61, .67]];
   const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), ease = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
   const airStep = (dt, first) => {
     const { c, W2 } = skyBase, put3 = (u, v) => u.value.set(...v), sea = seaNow();
-    if (daily) { Object.assign(wthr, { rain: 0, wind: .3, cloud: .3, light: 1, flash: 0 }); [U.uZen, U.uHor, U.uSunC, U.uCld, U.uDeep, U.uScat].forEach((u, i) => put3(u, c[i + 1])); U.uCov.value = c[7]; U.uAur.value = W2.aur; U.uSwell.value = U.uHaze.value = 1; U.uSun.value.set(...W2.sun).normalize(); hemi.color.setRGB(...c[1].map((v, i) => Math.sqrt(v * .6 + c[2][i] * .4))); return; }
+    if (daily) { Object.assign(wthr, { rain: 0, wind: .3, cloud: .3, light: 1, flash: 0, strike: 0, bolt: 99 }); [U.uZen, U.uHor, U.uSunC, U.uCld, U.uDeep, U.uScat].forEach((u, i) => put3(u, c[i + 1])); U.uCov.value = c[7]; U.uAur.value = W2.aur; U.uSwell.value = U.uHaze.value = 1; U.uSun.value.set(...W2.sun).normalize(); hemi.color.setRGB(...c[1].map((v, i) => Math.sqrt(v * .6 + c[2][i] * .4))); return; }
     const to = SKIES[skyOf(spell())], h = now() % 24, e = first ? 1 : 1 - Math.exp(-dt * .8); for (const k of ['rain', 'wind', 'cloud']) wthr[k] += (to[k] - wthr[k]) * e;
     wthr.snow = sea === 'arctic';
     const sunH = h >= 7 && h < 20 ? Math.sin((h - 7) / 13 * Math.PI) : -Math.sin(((h - 20 + 24) % 24) / 11 * Math.PI); wthr.el += (sunH - wthr.el) * (first ? 1 : 1 - Math.exp(-dt * 1.6)); // eased, so resting sweeps the sky round instead of jumping
@@ -5227,7 +5235,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     { const nk = nightK(); if (nk) { const c2 = 1 - .4 * wet2; zen = mix3(zen, NIGHT.zen.map(v => v * c2), nk); hor = mix3(hor, NIGHT.hor.map(v => v * c2), nk); disc = disc.map(v => v * (1 + (NIGHT.moon - 1) * nk)); } }
     wthr.light = (.2 + .8 * day) * (1 - .4 * wet2);
     // Lightning: one soft flash at a time, and none for anyone who has asked for less motion.
-    if (to.rain === 1 && !wthr.snow && !calmEyes && (nextFlash -= dt) < 0) { nextFlash = 7 + Math.random() * 10; wthr.flash = 1; } wthr.flash = Math.max(0, wthr.flash - dt * 2.2);
+    if (to.rain === 1 && !wthr.snow && (nextFlash -= dt) < 0) { nextFlash = 7 + Math.random() * 10; wthr.bolt = 0; STORM.bolts++; }
+    wthr.bolt += dt; { const b = wthr.bolt; wthr.strike = calmEyes ? .55 * ease(0, .9, b) * ease(2.6, .9, b) : b < .07 ? b / .07 : b < .2 ? 1 - (b - .07) * 5 : b < .27 ? .35 + (b - .2) * 9.3 : b < .75 ? 1 : ease(1.7, .75, b); } wthr.flash = calmEyes ? 0 : wthr.strike;
     if (wthr.flash) { const q = wthr.flash * wthr.flash; zen = zen.map((v, i) => v + [.10, .11, .16][i] * q); hor = hor.map((v, i) => v + [.18, .20, .27][i] * q); cld = cld.map((v, i) => v + [.35, .38, .48][i] * q); }
     put3(U.uZen, zen); put3(U.uHor, hor); put3(U.uSunC, disc); put3(U.uCld, cld); put3(U.uDeep, c[5].map(v => v * (.25 + .75 * wthr.light))); put3(U.uScat, c[6].map(v => v * (.12 + .88 * wthr.light)));
     U.uCov.value = c[7] + ((wthr.cloud > .7 ? .12 : c[7] - .1) - c[7]) * wthr.cloud; U.uAur.value = W2.aur * (1 - day) * (1 - Math.min(1, wthr.cloud * 1.6)); U.uHaze.value = hazy + wthr.rain * (wthr.snow ? 2.2 : 1.3); U.uSwell.value = .72 + .72 * wthr.wind; hemi.color.setRGB(...zen.map((v, i) => Math.sqrt(v * .6 + hor[i] * .4)));
@@ -6433,6 +6442,35 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // is left alone. That is sight for a lure 56 m from the view: ambience adds whatever the view hangs further back than that.
   const murky = (sight, d) => sight - Math.max(0, sight - 70) * (.32 + .16 * clamp(d / 160, 0, 1));
   const nightC = new T.Color();
+  // ---- Weather under water ----
+  // squall: what a storm does to the light at depth d. It gives back how muddy the water is there. Nothing of it reaches far down.
+  const MUD = [[.030, .030, .020], [.36, .22, .095]].map(c => new T.Color(...c)), BOLTC = new T.Color(.66, .82, .76), mudC = new T.Color();
+  const squall = (d, far, cast) => {
+    const near = Math.exp(-d / 70), flood = 1 - Math.min(1, wthr.rain), wet9 = wthr.snow ? 0 : wthr.rain * near, silt = STORM.silt() * near * (.55 + .45 * flood), k = wthr.strike * Math.exp(-d / 75), lit = .3 + .7 * wthr.light;
+    bg.multiplyScalar(1 - (.64 - .44 * flood) * wet9); mudC.copy(MUD[0]).lerp(MUD[1], flood).multiplyScalar(lit * (1 - .8 * nightK())); bg.lerp(mudC, silt * (.5 + .42 * flood));
+    const open = scene.fog.far - far; scene.fog.far = far + open * (1 - (.2 + .3 * flood) * silt); scene.fog.near = Math.min(scene.fog.near, far + 6 + 12 * (1 - silt));
+    if (k > .01) { bg.lerp(BOLTC, k * .82 * (fw() ? 1 : .72)); scene.fog.far += (far + 190 - scene.fog.far) * k; scene.fog.near += (far + 10 - scene.fog.near) * k; }
+    scene.fog.color.copy(bg); U.uBolt.value = k; U.uDrops.value = wthr.snow || daily ? 0 : wthr.rain; return silt;
+  };
+  // Drops driven under: each goes in fast as a few pale specks and is gone a metre or two down.
+  const pelt = falling(2600, 1, `void main() { float h = fract(position.y * 91.7), ph = uT * (1.1 + h) + position.y * 40., n = floor(ph), u = ph - n; vec2 b = vec2(70., 70.), p = cameraPosition.xz + mod((position.xz + fract(vec2(n * .377, n * .619))) * b - cameraPosition.xz, b) - b * .5;
+    vec3 q = vec3(p.x, -.25 - (1. + 4.6 * h * h) * (1. - (1. - u) * (1. - u)), p.y); float d = distance(q, cameraPosition); vA = step(fract(position.x * 7.3 + position.z * 3.1), uAmt) * (1. - u) * .8 * smoothstep(60., 20., d); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); gl_PointSize = clamp(95. / d, 1.5, 8.); }`, 'void main() { gl_FragColor = vec4(vec3(.62, .70, .64) * (uTint + .15), vA); }');
+  // Mud in the water: clouds of small blocks that roll past the hook on a slow current.
+  const mudTex = [0, 1, 2].map(n => { const [c, x] = sheet(32, 32); for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const u = (i - 15.5) / 16, v2 = (j - 15.5) / 16, r = Math.hypot(u, v2 * 1.25), q = noise(i * .16 + n * 31, j * .16 + n * 17) * .75 + noise(i * .45 + n * 9, j * .45) * .35, a = clamp((q + .42 - r * 1.15) * 1.7, 0, 1); x.fillStyle = `rgba(255,255,255,${Math.round(a * 5) / 5 * .8})`; x.fillRect(i, j, 1, 1); } const o = new T.CanvasTexture(c); o.magFilter = T.NearestFilter; return o; });
+  const mud = Array.from({ length: 34 }, (_, i) => { const o = new T.Sprite(new T.SpriteMaterial({ map: mudTex[i % 3], transparent: true, depthWrite: false, fog: false })), q = i * .618 % 1; o.userData = { x: q * 110, y: i * .377 % 1, z: i * .271 % 1, s: 9 + (i * .737 % 1) * 17, v: 1.4 + q * 1.8 }; o.material.rotation = i % 4 * Math.PI / 2; o.visible = false; o.renderOrder = 3; scene.add(o); return o; });
+  // The thing in the lightning. It is only ever there while a strike lasts, nearer each time, and never moves while you can see it. After the last strike it is gone for that storm.
+  const lurk = new T.Group(), lurkM = mat(0x050607), HOPS = [[24, 36, .9], [-21, 26, .75], [13, 15, 1.05], [-12, -15, .7]] /* metres to the side of the hook, metres behind it, how far it is turned from side on */; let hop = 0, seenBolt = 0, hopIn = -1;
+  { const b = (w, h, d, x, y, z, rz = 0, ry = 0) => { const o = put(BOX, lurkM, w, h, d, x, y, z, lurk); o.rotation.set(0, ry, rz); };
+    // A long body that never quite ends, a blunt head with no eyes and its mouth a little open, and a torn fin down its back.
+    for (let i = 0; i < 26; i++) { const u = i / 25, w = 3.2 * Math.pow(1 - u, .55) * (.86 + .14 * Math.sin(i * 1.9)) + .3, y = -Math.sin(i * .3) * 3.6 * Math.min(1, u * 2), z = Math.sin(i * .24) * 6 * u; b(2, w, w * .85, 2 + i * 1.7, y, z, -Math.cos(i * .3) * .5 * Math.min(1, u * 2), -Math.cos(i * .24) * .35); if (i % 4 === 2 && i < 22) b(1.5, .9 + i * 7 % 5 * .22, .25, 2.4 + i * 1.7, y + w * .5 + .1, z, -.5); }
+    b(3.4, 2.9, 3.3, -.6, .1, 0); b(2.6, 1.7, 2.8, -3.1, .75, 0, .1); b(1.2, 1.1, 2.1, -4.7, .75, 0, .22); b(3.6, .6, 2.4, -2.9, -1.35, 0, -.13); lurk.visible = false; scene.add(lurk); }
+  const squallStep = (t, dt, px, py, pz, cast) => {
+    const silt = cast ? STORM.silt() * Math.exp(-depth / 70) : 0, on = cast && silt > .04, k = wthr.strike, flood = 1 - Math.min(1, wthr.rain), a0 = .3 + .32 * flood; pelt.visible = cast && wthr.rain > .02 && !wthr.snow && !daily && cam.position.y > -45;
+    for (const o of mud) { o.visible = on; if (!on) continue; const u = o.userData, w = ((u.x + t * u.v) % 110 + 110) % 110; o.position.set(px - 55 + w, Math.min(-3, py + 14 - u.y * 34), pz + 14 - u.z * 46); o.scale.setScalar(u.s); const edge = Math.min(1, w / 16, (110 - w) / 16), dist = o.position.distanceTo(cam.position); o.material.opacity = silt * a0 * edge * clamp((dist - 9) / 14, 0, 1) * (1 - .35 * k); o.material.color.copy(bg).multiplyScalar(.8 + .45 * flood); }
+    if (STORM.bolts !== seenBolt) { seenBolt = STORM.bolts; { const a = Math.atan2(px - cam.position.x, pz - cam.position.z) + (Math.random() - .5) * .9; U.uBoltD.value.set(Math.sin(a), 0, Math.cos(a)); } lurk.userData.on = false; if (hopIn !== spell()) { hopIn = spell(); hop = 0; } if (cast && STORM.lurks()) { const q = HOPS[hop], big = fw() ? 1 : 2; hop++; lurk.userData.on = !!q; if (q) { const yaw = Math.atan2(px - cam.position.x, pz - cam.position.z), at = (w, k) => [px + Math.sin(yaw) * q[1] * k * big - Math.cos(yaw) * w * q[0] * k * big, pz + Math.cos(yaw) * q[1] * k * big + Math.sin(yaw) * w * q[0] * k * big]; let w = 1, p = null; // behind the hook as you see it, on the side where there is water
+        for (const k of [1, .8, .6, .4]) { for (const g of [1, -1]) if (!p && wet3(...at(g, k))) { p = at(g, k); w = g; } } if (!p) return void (lurk.visible = false); const right = w * q[0] > 0; lurk.position.set(p[0], Math.max(-(floorAt(p[0] / S, p[1])) + 5 * big, Math.min(py + 1, -5 * big)), p[1]); lurk.scale.setScalar(big * 1.05); U.uBoltD.value.copy(lurk.position).sub(cam.position).setY(0).normalize(); lurk.rotation.y = yaw + Math.PI + (right ? q[2] : Math.PI - q[2]); } } }
+    if (!cast) lurk.userData.on = false; lurk.visible = !!lurk.userData.on && k > .03 && wthr.bolt > .03;
+  };
   const ambience = (eyeCam, cast) => {
     const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < afloat(cx, cz), d = Math.max(0, -cy); if (airs.g && !under) sun.position.set(22, 50, -80); else sun.position.set(80, 60, 30); // behind what you look at, in the pond
     if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
@@ -6441,10 +6479,11 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     // Out of the lantern's reach the deep is black: a fish is only a pair of eyes until it comes into the light. When the lantern dies there is nothing at all.
     if (under && cast) { const k = DREAD.dark(), o = DREAD.out; scene.fog.near = Math.min(scene.fog.far - 8, scene.fog.near + 12 * k) * (1 - .8 * o); scene.fog.far *= 1 - .7 * o; bg.multiplyScalar(1 - .75 * o); scene.fog.color.copy(bg); }
     const nk = nightK(); if (under && nk) { bg.lerp(nightC.setHex(NIGHT.deep), nk * .94); scene.fog.color.copy(bg); scene.fog.far -= (scene.fog.far - far) * .22 * nk * NIGHT.dark; }
-    U.uHook.value.set(eye.x, eye.y, eye.z, clearFor() || 1); U.uMurk.value = under && cast ? (MURK[seaNow()]?.[1] || 0) * (1 - darkAt(depth)) : 0;
-    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) * (1 - nk) + nk * NIGHT.ray : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
+    const sq = under ? squall(d, far, cast) : 0;
+    U.uHook.value.set(eye.x, eye.y, eye.z, (clearFor() || 1) * (1 - .5 * sq)); U.uMurk.value = under && cast ? Math.max((MURK[seaNow()]?.[1] || 0) * (1 - darkAt(depth)), 0) * (1 - U.uBolt.value) : 0;
+    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) * (1 - nk) + nk * NIGHT.ray : 0; U.uRay.value *= 1 - .85 * Math.max(wthr.rain, sq); rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
     dome.position.copy(eyeCam.position); WHL.ph ? U.uCtr.value.set(WHL.x0, WHL.z0) : U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
-    { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1 - .08 * DREAD.dark(), .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + wthr.flash * .5; sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); if (under && nk) { const f = 1 - (1 - NIGHT.fill) * nk; amb.intensity *= f; sun.intensity *= f; hemi.intensity *= f; } }
+    { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1 - .08 * DREAD.dark(), .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + (under ? 0 : wthr.flash * .5); sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); if (under && nk) { const f = 1 - (1 - NIGHT.fill) * nk; amb.intensity *= f; sun.intensity *= f; hemi.intensity *= f; } }
     lamp.intensity = cast ? clamp(.9 + depth / 50, .9, 2.2) : 0; lamp.color.setHex(bait() === 'Glow squid' ? 0x9dffd0 : 0xffd9a0);
     { const lv = gear().torch || 0, k = darkAt(depth), squid = bait() === 'Glow squid'; if (cast) lamp.intensity = lv ? (1.2 + 1.4 * k) * (1 + lv * .12) : lamp.intensity * (1 - .3 * k); lamp.distance = (lv ? 96 + lv * 11 : 80) - (lv ? 38 + lv * 5 : 34) * DREAD.dark(); lamp.intensity *= (1 + .35 * DREAD.dark()) * (1 - DREAD.out); if (!squid) lamp.color.setHex(LIT[lv]);
       PIERCE.value = under ? .92 * k * (1 - DREAD.hush) : 0; halo.material.color.setHex(squid ? 0x9dffd0 : LIT[lv]); halo.material.opacity = (.5 + .25 * k) * (1 - DREAD.out); halo.scale.setScalar(10 + ((lv ? 20 + lv * 3.4 : 14) - 10) * k); if (nk && !squid) { halo.material.color.lerp(nightC.setHex(NIGHT.lamp), nk); lamp.color.lerp(nightC.setHex(NIGHT.hook), nk); } if (nk) { lamp.intensity *= 1 + nk * .8 * NIGHT.glow; halo.material.opacity *= 1 - nk * .35; lamp.distance *= 1 - .42 * nk * NIGHT.dark; } } // the glow round the hook grows with the dark and with each better torch
@@ -7472,7 +7511,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
-    dreadStep(px, py, pz, t, dt); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
+    dreadStep(px, py, pz, t, dt); squallStep(t, dt, px, py, pz, cast); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, inset = petting || (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
@@ -9866,7 +9905,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 // or is added with fgSound.add(name, fn, secs, true), and stays clear. window.fgSound.played counts each sound by name, for tests.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
+  let blind = false, ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
   // The sounds that reach you through the water or down the line. All the rest come from above, through a lid that shuts as the hook goes under.
@@ -9987,12 +10026,12 @@ const SND = (() => {
   const frame = () => {
     requestAnimationFrame(frame);
     if (!ctx || muted || ctx.state !== 'running') { prev = null; return; }
-    let s; try { s = peek(); } catch (e) { return; }
+    let s; try { s = peek(); } catch (e) { if (!blind) { blind = true; setTimeout(() => { throw e; }); } return; } // said out loud once, so a test of the game sees it: something peek reads has been renamed or removed, and there is no sound until it is put right
     const p = prev || s, t = now(), dt = lim(t - lastT, 0, .1), cast = s.state !== 'idle', wet = cast && s.thr <= 0; prev = s; lastT = t;
     if (cast && p.state === 'idle') fire('cast');
     if (cast && p.thr > 0 && s.thr <= 0) fire('plop');
-    // The lid: shut once the hook is a couple of metres down, open again when the fish is up beside you.
-    const lidOn = wet && !s.side ? lim((s.depth - .3) / 1.7, 0, 1) : 0, was = p.state !== 'idle' && p.thr <= 0 && !p.side ? lim((p.depth - .3) / 1.7, 0, 1) : 0;
+    // The lid: shut once the hook is a couple of metres down, open again as the fish comes up.
+    const lidOn = wet ? lim((s.depth - .3) / 1.7, 0, 1) : 0, was = p.state !== 'idle' && p.thr <= 0 ? lim((p.depth - .3) / 1.7, 0, 1) : 0;
     set(lid.frequency, 20000 * Math.pow(.026, lidOn), lidOn ? .12 : .05); set(leak.gain, lidOn * .16, .12);
     if (lidOn >= .5 && was < .5 && s.state === 'down' && !s.hooked) fire('dive'); if (lidOn < .5 && was >= .5) fire('rise');
     if (s.cue && !p.cue) fire('nibble');                    // a fish is coming to look at the bait
@@ -10015,7 +10054,7 @@ const SND = (() => {
     const sky = s.sky, air = 1 - under * .85;
     set(V.wind.gain, ((s.sea === 'arctic' ? .05 : s.sea === 'north' ? .02 : .006) + (sky === 'gale' ? .09 : sky === 'storm' ? .07 : sky === 'rain' ? .02 : 0)) * air, .8);
     set(V.rain.gain, (sky === 'storm' ? .075 : sky === 'rain' ? .05 : 0) * air, .8);
-    if (sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
+    if (s.bolts > p.bolts) setTimeout(() => { if (ctx && !muted) fire('thunder'); }, 500 + Math.random() * 1500); if (s.bolts === null && sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
     set(V.deep.gain, under * (lim(.05 + s.depth / 600, 0, .16) + .16 * lim((s.depth - 150) / 450, 0, 1)), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
     // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
@@ -10063,13 +10102,13 @@ const SND = (() => {
 // The nearest big fish that is close enough to hear and too far off to see, if there is one. What counts as big goes by the water.
 const HEFTY = { pond: 1.4, river: 7, north: 12, arctic: 5, tropic: 8, dino: 14 }, EARSHOT = 26;
 const looming = () => {
-  if (state !== 'down' && state !== 'up' || thr > 0 || depth < 2 || hooked.length || side || DREAD.kind || GHO.ph || KRA.ph || WHL.ph || sirenBusy()) return null;
+  if (state !== 'down' && state !== 'up' || thr > 0 || depth < 2 || hooked.length || DREAD.kind || GHO.ph || KRA.ph || WHL.ph || sirenBusy()) return null;
   const big = HEFTY[seaNow()] ?? 12, sees = 1.5 * (clearFor() || 20), sight = sees + (Math.min(sees, 16) - sees) * darkAt(depth); let hit = null, best = sight + EARSHOT;
   for (const f of fish) { if (f.kg < big && !f.boss) continue; const dx = (f.x + f.rows[0].length * f.s / 2 - hx) / M; if (Math.abs(dx) > best) continue; const d = Math.hypot(dx, (f.y + f.rows.length * f.s / 2) / M - depth, fz(f) - hz); if (d < best) { best = d; hit = { f, near: 1 - Math.max(0, d - sight) / EARSHOT, pan: .9 * GAZE.flip() * dx / (d || 1), heavy: Math.min(1, Math.log(1 + f.kg) / Math.log(400)), coming: f.seen || !!f.boss, d }; } }
   return best > sight ? hit : null; // the nearest one is in sight: that is the one to watch
 };
 // The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
-function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, heft: fight?.z || 0, side: !!side, loom: looming(), surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+function peek() { return { hour: now() % 24, state, held, depth, cue, ten, thr, fight: !!fight, heft: fight?.z || 0, loom: looming(), surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.length > 0 && part === 'new', auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: byPond() ? 0 : boatX, z: byPond() ? 0 : boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy() || !!KRA.ph || !!WHL.ph, bolts: R ? STORM.bolts : null, sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
 // The deep. A low rumble is part of the sea (V.deep); these are the things in it. Far off ones come by themselves every so often below 150 m, the rest belong to the scares (DREAD).
 // Most of each is too low for a phone's speaker, so every one of them also has something higher up.
 { const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
