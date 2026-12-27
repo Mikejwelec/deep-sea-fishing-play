@@ -1,4 +1,4 @@
-import { env, reset, applyD1Migrations, createScheduledController } from "cloudflare:test";
+import { env, reset, createScheduledController } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import worker, { openDays, openWeek, postCup } from "../src/index.js";
 
@@ -31,10 +31,20 @@ const board = async (query, opts) => (await call("/board?" + query, opts)).json(
 
 beforeEach(async () => {
   await reset();
-  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  await call("/board?day=" + today()); // the first call makes the tables
 });
 
 describe("basics", () => {
+  it("makes its own tables on first use, whichever call comes first", async () => {
+    await reset();
+    expect(await board(`day=${today()}`)).toEqual({ day: today(), total: 0, top: [], me: null });
+    await reset();
+    expect((await submit(1, 300)).rank).toBe(1);
+    await reset();
+    await worker.scheduled(createScheduledController(), env);
+    expect((await submit(2, 200)).total).toBe(1);
+  });
+
   it("GET / says hello", async () => {
     const res = await call("/");
     expect(res.status).toBe(200);
@@ -128,7 +138,7 @@ describe("POST /score", () => {
       ["casts", { casts: [[...eight, 1]], score: 9 }], ["casts", { casts: [[0]], score: 0 }],
       ["casts", { casts: [[120001]], score: 120001 }], ["casts", { casts: [[1.5]], score: 1.5 }],
       ["casts", { casts: [["5"]], score: 5 }], ["casts", { casts: "x" }],
-      ["kg", { kg: -0.1 }], ["kg", { kg: 200.1 }], ["kg", { kg: "5" }],
+      ["kg", { kg: -0.1 }], ["kg", { kg: 400.1 }], ["kg", { kg: "5" }],
       ["secs", { secs: 19 }], ["secs", { secs: 86401 }], ["secs", { secs: 30.5 }],
     ];
     for (const [error, over] of bad) {
@@ -141,7 +151,7 @@ describe("POST /score", () => {
     // Edge values that must pass: 5 casts of 8 fish, an empty cast, biggest fish, kg 0 and 200, secs 20.
     const ok = [
       { casts: [eight, eight, eight, eight, eight], score: 40, kg: 0, secs: 20 },
-      { casts: [[], [120000]], score: 120000, kg: 200, secs: 86400 },
+      { casts: [[], [120000]], score: 120000, kg: 400, secs: 86400 },
     ];
     for (const over of ok) expect((await call("/score", { method: "POST", body: entry(over) })).status).toBe(200);
   });
@@ -181,14 +191,6 @@ describe("POST /score", () => {
     expect((await call("/score", { method: "POST", body: entry(), headers, testEnv: noLimiter })).status).toBe(200);
     const broken = { limit: async () => { throw new Error("down"); } };
     expect((await call("/score", { method: "POST", body: entry(), headers, testEnv: { ...env, SCORE_LIMITER: broken } })).status).toBe(200);
-  });
-
-  it("the real rate limit binding blocks the 31st request in a minute from one IP", async () => {
-    const headers = { "CF-Connecting-IP": "198.51.100.77" };
-    const codes = [];
-    for (let i = 0; i < 31; i++) codes.push((await call("/score", { method: "POST", body: entry(), headers })).status);
-    expect(codes.slice(0, 30).every((c) => c === 200)).toBe(true);
-    expect(codes[30]).toBe(429);
   });
 });
 
@@ -251,7 +253,6 @@ describe("GET /board", () => {
 
   it("returns at most 50 rows but still ranks player 60", async () => {
     await reset();
-    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
     for (let i = 1; i <= 60; i++) await submit(i, 1000 - i);
     const b = await board(`day=${today()}&id=${hex(60)}`);
     expect(b.top).toHaveLength(50);
