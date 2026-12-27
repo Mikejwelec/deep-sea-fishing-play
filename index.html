@@ -4116,7 +4116,7 @@ const RIV = {
   make(m, k) { const sp = SPECIES[m.sea].find(x => x[0] === m.sp), pow = this.powFor(m.sp, m.kg * k) || m.pow, rar = [0, 1, 2, 3, 4].filter(r => fitsRar(sp[1], r) && (KG[r][0] <= pow || r < 2)).pop() ?? 3, f = makeFish(8, { sp, w: [0, 0, 0, 0, 0].map((_, r) => +(r === rar)), fin: PLAIN, plain: true, hue: Math.floor(Math.random() * 360), seed: Math.floor(Math.random() * 1000) }); return Object.assign(f, { pow, kg: trueKg(m.sp, pow), value: priceOf(pow, rar), riv: true, s: sizeOf(trueKg(m.sp, pow), m.sp) }); },
   tick(dt) {
     const m = this.mem(); if (!this.on()) { this.ph = ''; return; } if (!this.free()) return;
-    if (!this.ph) { if (this.due && !m.note && clock - restAt > 1.5) { this.due = false; const p = this.pick(); if (!p) { m.wait = 0; return; } this.mark = p; this.fish = this.make(p, 1); this.go('hook'); tell('stranger'); } return; }
+    if (!this.ph) { if (this.due && !m.note && clock - restAt > 1.5) { this.due = false; let p; for (let i = 0; i < 12 && !p; i++) p = this.pick(); /* the weight is a draw: one can come out too heavy for your bait */ if (!p) { m.wait = 0; return; } this.mark = p; this.fish = this.make(p, 1); this.go('hook'); tell('stranger'); } return; }
     if (this.mark.sea !== seaNow()) { this.go(''); this.due = true; return; } // you left for another water
     this.t += dt; if (this.t < this.LONG[this.ph]) return;
     if (this.ph === 'hook') { this.go('lift'); tell('leap'); } else if (this.ph === 'lift') { this.go('gone'); m.mark = this.mark; m.sp = m.mark.sp; m.note = this.words(TAKEN[m.n++ % TAKEN.length], m.mark); goalKey = ''; store(); } else this.go('');
