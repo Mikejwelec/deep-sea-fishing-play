@@ -1815,7 +1815,7 @@ function makeFish(d, as) {
 }
 function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; for (let d = 4; d < (fw()?.deep || maxD() + 12); d += fw() ? (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7)) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = null; for (const r of runaways()) fish.push(comeBack(r)); }
 // ---- Shoals ----
-// Small loose shoals of 8 to 13 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
+// Small loose shoals of 6 to 10 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
 // The sea is cut into boxes, SPAN metres wide and one band of DEEPS deep, and salt decides which boxes hold a shoal, so the fish-off has the same ones for everyone. Only the shoals near the lure are live and swim.
 // A shoal: x, d, z is its middle in metres (d is down), a the way it is heading, scare 1 just scattered to 0 calm. Each fish keeps its own place in it, slot.
 const SHOALS = { // down to this depth, one of these
@@ -1832,7 +1832,7 @@ const newShoal = (c, b) => {
   const r = seeded(salt + c * 7919 + b * 104729); r(); if (r() > (b < 2 ? .75 : b < 5 ? .6 : .4) && c + b) return null; // there is always one where a new player starts
   const x = (c + .25 + r() * .5) * SPAN, top = fw() ? 6 : Math.max(8, DEEPS[b] + 4), low = Math.min(DEEPS[b + 1] - 4, bedAt(x * M) - (fw() ? 5 : 7)); if (low < top + 2 || fw() && (b || x > fw().len - 25)) return null;
   const d = top + r() * (low - top), key = seaNow(), names = SHOALS[key].find(l => d <= l[0])[1], pick = names[Math.floor(r() * names.length)], sp = SPECIES[key].find(l => l[0] === pick), slots = [];
-  for (let i = 0, n = 8 + Math.floor(r() * 6); i < 400 && slots.length < n; i++) { const p = [(r() - .5) * 24, (r() - .5) * 13, (r() - .5) * 17]; if (Math.hypot(p[0] / 12, p[1] / 6.5, p[2] / 8.5) < 1 && slots.every(q => Math.hypot((p[0] - q[0]) / 1.3, (p[1] - q[1]) * 1.4, p[2] - q[2]) > 4.4)) slots.push(p); }
+  for (let i = 0, n = 6 + Math.floor(r() * 5); i < 400 && slots.length < n; i++) { const p = [(r() - .5) * 24, (r() - .5) * 13, (r() - .5) * 17]; if (Math.hypot(p[0] / 12, p[1] / 6.5, p[2] / 8.5) < 1 && slots.every(q => Math.hypot((p[0] - q[0]) / 1.3, (p[1] - q[1]) * 1.4, p[2] - q[2]) > 4.4)) slots.push(p); }
   const z = r() * 24 - 17, seed = Math.floor(r() * 230) * 4 + Math.floor(r() * 4), hue = Math.floor(SEA[key].hue[0] + r() * SEA[key].hue[1]) % 360, fin = FIN[Math.floor(r() * 5)], s = { x, d, z, x0: x, d0: d, z0: z, a: r() * 6.28, ph: r() * 6.28, turn: r() < .5 ? 1 : -1, scare: 0, sp: sp[0], slots, list: [] };
   s.fill = () => { slots.forEach((slot, i) => { if (s.list.some(f => f.slot === slot)) return; const was = rnd; rnd = seeded(salt + seed + i * 31 + c); const f = makeFish(d, { sp, fin, hue, seed: seed + i * 4 }); rnd = was; f.s *= .6; f.shoal = s; f.slot = slot; s.list.push(f); }); }; // the same skin on all of them, and the same eyes, as a shoal has
   s.fill(); return s;
