@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Deep sea fishing 3D</title>
 <meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat, cast a line, wait for a fish to take the bait and reel it up while it fights, then sail your catch to a floating fish market to sell it. You start in a pond and pay to open a river, then the North sea, the Arctic, the Tropics and a prehistoric sea, with orcas, sharks, trip lists and market orders that win badges, and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
+<meta name="description" content="A 3D fishing game in your browser. Cast, hook it and reel it in. Nothing to install and no account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Beat my catch">
+<meta property="og:description" content="Deep sea fishing, in 3D. Cast, hook it and reel it in. Nothing to install and no account.">
+<meta property="og:url" content="https://mikejwelec.github.io/deep-sea-fishing-play/">
+<meta property="og:image" content="https://mikejwelec.github.io/deep-sea-fishing-play/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -320,6 +329,12 @@ button:active{transform:translateY(1px)}
 @media (max-width:640px){#fg-tk h2{font-size:26px}#fg-tk .case{padding:10px;gap:7px}#fg-tk.box .cell .pic{width:56px}#fg-tk.box .info{padding:7px 10px;gap:3px}#fg-tkgo,#fg-stall{padding:4px 18px}
 #fg-box{width:82px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}#fg-box .pic{width:60px;height:60px}#fg-box b{font-size:14px}.stage:has(#fg-stall:not([hidden])) #fg-box{bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}}
 @media (max-height:480px){#fg-tk .case{width:min(860px,100%);display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto auto 1fr;gap:6px 10px;padding:10px;height:100%}#fg-tk .hd{grid-column:1/-1}#fg-tk h2{font-size:22px}#fg-tk .tabs{grid-column:1/-1}#fg-tk .case>.scroll{min-height:0;grid-row:3;align-self:stretch}#fg-tk .info{grid-row:3;overflow:auto;align-self:start;max-height:100%}#fg-tk .row button{flex-basis:100%;min-height:44px}#fg-box{width:78px}#fg-box .pic{width:52px;height:52px}#fg-box b{font-size:14px}}
+/* Beat my catch: the button under a fresh catch, the card a mate opens, and the result. */
+.mates{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;justify-content:center}.mates button{pointer-events:auto;min-height:44px;padding:0 16px;border:0;border-radius:0;background:#fff8e6;color:#0b0e14;font:600 17px var(--head)}.mates button:hover{background:#fff}
+#fg-orders .dare{align-items:stretch;text-align:center}.dare .pic{display:block;width:100%;height:auto;max-height:26vh;object-fit:contain;background:#1d4552}#fg-orders .dare h2{font-size:40px}.dare .big{font-weight:700;font-size:56px;line-height:1;color:#ffd35c}#fg-orders .dare p{font-size:17px}
+.side2{display:flex;align-items:center;gap:12px;background:#1b2b33;padding:8px 12px 8px 8px;text-align:left;font-weight:600;font-size:19px;line-height:1.2}.side2 .pic{width:92px;flex:none}.side2 span{flex:1;min-width:0}.side2 small{display:block;font:14px/1.3 "Segoe UI",system-ui,sans-serif;color:#cfdadb}.side2 b{font-size:24px;white-space:nowrap}.side2.on{background:#2f6a3c}.side2.on b{color:#ffd35c}
+#fg-orders textarea{width:100%;min-height:120px;background:#1b2b33;color:#fff8e6;border:0;padding:10px;font:16px/1.4 "Segoe UI",system-ui,sans-serif}
+#fg-dares>p{margin:0 0 12px;font:16px/1.45 "Segoe UI",system-ui,sans-serif;color:#d6e0e0}.menu #fg-dares .fish button{margin-top:6px;background:var(--foam);color:#0b0e14;text-align:center;font-weight:600}#fg-dares .as{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font:16px/1.3 "Segoe UI",system-ui,sans-serif}.tiles .wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -375,6 +390,7 @@ button:active{transform:translateY(1px)}
 <button class="prime" id="fg-m-day"><span></span><small></small></button>
 <button class="play" id="fg-m-free"></button>
 <div class="tiles">
+<button class="wide" data-go="dare"><span>Challenge a mate</span><small>Send your catch. They get one cast to beat it</small></button>
 <button id="fg-m-sea" aria-haspopup="dialog"><span>Waters</span><small></small></button>
 <button id="fg-m-box"><span>Lure box</span><small id="fg-m-bait"></small></button>
 <button id="fg-m-shop"><span>Tackle shop</span><small>Lures, bait, rods, lines</small></button>
@@ -409,6 +425,9 @@ button:active{transform:translateY(1px)}
 <li style="--c:#ffc94d">Legendary<small>£50 a kg</small></li>
 </ul>
 </div>
+<div class="page" data-page="dare" data-name="Challenge a mate">
+<div id="fg-dares"></div>
+</div>
 <div class="page" data-page="col" data-name="Collection">
 <section id="fg-col" aria-label="Collection"></section>
 </div>
@@ -434,6 +453,7 @@ button:active{transform:translateY(1px)}
 <div><dt>New waters</dt><dd>Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic, the Tropics and the Prehistoric sea, from Waters in the menu. An open water stays open and you can go back whenever you like.</dd></div>
 <div><dt>Go deeper</dt><dd>At sea, buy longer line, better scent and a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. A heavier sinker gets the lure down faster. Bigger fish only take bigger bait, and the Collection shows what each one you have landed likes.</dd></div>
 <div><dt>Strength</dt><dd>Every kilo you land makes you stronger, and each strength point throws 15% further. It does not count in the daily fish-off.</dd></div>
+<div><dt>Challenge a mate</dt><dd>Send any catch as a link. Your mate gets one cast in the same water, with the same gear, to land a heavier one. An empty hook does not count as the cast.</dd></div>
 <div><dt>Hunt the boss</dt><dd>Each sea has one, and it only comes up in its own weather and at its own time. Boss hunt in the menu shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</dd></div>
 </dl>
 </div>
@@ -561,9 +581,9 @@ const fitsRar = (k, rar) => k === ANGLER ? rar >= 3 : k === SHARK ? rar >= 1 : k
 // Everyone has every bait in the daily fish-off, so it stays fair.
 const owns = n => !!daily || !BAITS[n].cost || !!save.baits?.includes(n);
 const sold = n => !BAITS[n].sea || BAITS[n].sea === seaNow();
-const bait = () => { const n = save.on?.[seaNow()]; return BAITS[n] && sold(n) && owns(n) ? n : 'Worm'; }; // each sea remembers what was on the line there
+const bait = () => { if (daily?.duel) return daily.bait; const n = save.on?.[seaNow()]; return BAITS[n] && sold(n) && owns(n) ? n : 'Worm'; }; // each sea remembers what was on the line there
 // How keenly a fish comes to the bait as it is now; 0 is not at all. 1 is normal: its favourite draws it from much further off, and moving the bait the way it likes helps too.
-const takes = f => f.boss ? bossBites(f) : !bossClose() && f.kg <= BAITS[bait()].max && f.kg >= BAITS[bait()].min && !fussy(f);
+const takes = f => daily?.duel ? f.kg >= daily.duel.kg * .5 : f.boss ? bossBites(f) : !bossClose() && f.kg <= BAITS[bait()].max && f.kg >= BAITS[bait()].min && !fussy(f);
 const keen = f => { const t = TASTE[f.sp]; return !takes(f) ? 0 : f.boss ? 4 : f.hooks ? 2.2 : /* it fell for you once and will again */ t ? fancy(f.sp) * ((t.move === 'reel') === held ? 1.25 : .8) : 1; };
 // ---- Tackle ----
 // Lures on top of the first four, sold in every water, and live crab. live: still wriggling. Some fish take nothing else.
@@ -589,7 +609,7 @@ Reef shark:Popper,Plug|Nurse shark:Live crab,Rubber eel|Hammerhead:Flying fish,B
 Coelacanth:Rubber eel,Jig|Blood Dragonfish:Glow squid,Rubber eel|Megalodon:Bonito,Trolling skirt|Emperor Sailfish:Trolling skirt,Popper
 Bothriolepis:Ammonite meat,Worm|Cephalaspis:Worm,Ammonite meat|Xiphactinus:Plug,Live coelacanth|Tiktaalik:Spoon,Live crab|*Trilobite:Worm,Live crab|*Sea scorpion:Live crab,Live coelacanth|Dunkleosteus:Live coelacanth,Rubber eel|Helicoprion:Popper,Ichthyosaur tail|Archelon:Glow squid,Live crab|Ichthyosaur:Trolling skirt,Popper|Ammonite:Feathers,Ammonite meat|Orthocone:Jig,Glow squid
 Mosasaurus:Ichthyosaur tail,Popper|Elasmosaurus:Glow squid,Rubber eel|Leedsichthys:Glow squid,Trolling skirt|Anomalocaris:Glow squid,Ichthyosaur tail`.split(/[|\n]/)) { const [n, l] = row.split(':'), sp = n.replace('*', ''); LIKES[sp] = l.split(','); if (n[0] === '*') LIVE.add(sp); }
-const fussy = f => LIVE.has(f.sp) && f.kg <= 45 && !BAITS[bait()].live; // the very biggest are not so choosy
+const fussy = f => !daily?.duel && LIVE.has(f.sp) && f.kg <= 45 && !BAITS[bait()].live; // the very biggest are not so choosy
 // A fish with no line above goes by the bait in SPECIES and the baits made for its shape. fancy: how keen it is, 1.7 for its favourite.
 const likesOf = sp => LIKES[sp] ??= [TASTE[sp].bait, ...Object.keys(BAITS).filter(n => n !== TASTE[sp].bait && BAITS[n].kinds?.includes(TASTE[sp].kind))];
 const fancy = sp => { const b = bait(), i = likesOf(sp).indexOf(b); return i === 0 ? 1.7 : i > 0 ? 1.35 : BAITS[b].kinds?.includes(TASTE[sp].kind) ? 1 : .5; };
@@ -772,7 +792,7 @@ const longOf = f => (.62 + .9 * f.kg ** .3) * bigOf(f.sp) ** .7; // how long a f
 const tooBig = f => longOf(f) > ICE, tied = () => save.hold.filter(tooBig);
 // How fast the boat still goes with what it tows: about two thirds with one great fish, and never less than a third. The fish-off is sailed without them.
 const drag = () => daily ? 1 : Math.max(.34, 1 / (1 + tied().reduce((a, f) => a + longOf(f), 0) * .11));
-const seaNow = () => daily ? offOf(daily.date).sea : SEA[save.sea] ? save.sea : 'pond';
+const seaNow = () => daily ? daily.sea || offOf(daily.date).sea : SEA[save.sea] ? save.sea : 'pond';
 const gear = () => daily ? DAY : save;
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const today = () => new Date().toISOString().slice(0, 10); // the UTC date: one day for the whole world
@@ -796,7 +816,7 @@ const spanAt = d => { const w = fw(), l = []; for (let x = 10; x < w.len - 10; x
 const across = (x, z, m) => { const w = fw(); return w ? clamp(z, w.far(x / M) + m, w.near(x / M) - m) : z; }; // keeps a boat or a lure off the banks
 const boatLane = z => { const w = fw(); return w ? across(boatX, clamp(z, ...w.lane), 9) : clamp(z, -ZR, ZR); };
 const boatEnd = () => wide() - (fw() ? 90 : 60);
-const maxD = () => Math.min(LINE[gear().line], fw()?.deep || 9999), reach = () => Math.min(maxD(), bedAt(hx) - 1), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][gear().boat]; // one fish a cast now; the boat sizes are the old rule
+const maxD = () => Math.min(daily?.deep || LINE[gear().line], fw()?.deep || 9999), reach = () => Math.min(maxD(), bedAt(hx) - 1), cap = () => lureMode ? 1 : [3, 5, 8, 12, 16][gear().boat]; // one fish a cast now; the boat sizes are the old rule
 // The boat upgrade: each level sails a quarter faster and casts a fifth further. rx is in game units, rz in metres.
 // Strength: every kilo of fish landed builds the arm, and at each of these totals (save.landed, in kg) it gains a point. A point throws 15% further along the shore. Nobody has any in the fish-off.
 const STRONG = [3, 12, 40, 100, 250, 600, 1500, 4000], arm = () => STRONG.filter(k => save.landed >= k).length, strong = () => daily ? 1 : 1 + arm() * .15;
@@ -2233,7 +2253,7 @@ function makeFish(d, as) {
   while (rar < 4 && r >= w[rar]) r -= w[rar++];
   const deep = rnd() < (d < 500 ? .35 : .6);
   // The day's fish is a little more common than the rest in the fish-off, so five casts give a fair chance at it.
-  const key = seaNow(), some = SPECIES[key].filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
+  const key = seaNow(), some = SPECIES[key].filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily?.sp && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
   // Every fish grew its own way: grow is about 0.6 for a runt to 1.7 for a whopper, most are near 1. Its length follows from its weight (see sizeOf).
   const k = rnd(), grow = 1.7 ** (rnd() + rnd() - 1), kg = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * grow * (1 + Math.max(0, d - 500) / 2500) * 10) / 10;
   let q = rnd() * FIN.reduce((a, b) => a + b.w, 0), fi = 0;
@@ -2317,7 +2337,7 @@ const swimShoals = (dt, chaser) => {
     const gx = (lured ? lx : s.x0) + Math.cos(q) * wide, gz = (lured ? hz - 3 : s.z0) + Math.sin(q) * wide * .6, gd = (lured ? depth + 1 : s.d0) + Math.sin(clock * .4 + s.ph) * 1.6;
     s.a = turnBy(s.a, Math.atan2(gz - s.z, gx - s.x), 1.3 * dt); const v = Math.min(lured ? 7 : 5.5, Math.hypot(gx - s.x, gz - s.z)), C = Math.cos(s.a), N = Math.sin(s.a);
     s.x += C * v * dt; s.z += N * v * dt; s.d = clamp(s.d + clamp(gd - s.d, -3, 3) * dt, 7, Math.max(7, bedAt(s.x * M) - 7));
-    if (out && !s.told && !reeled && far(lx, depth, hz) < 26 && s.d > depth - 2) { s.told = true; msg('A shoal of ' + s.sp.toLowerCase() + '. Stop the lure among them for a quick bite.'); }
+    if (out && !daily?.duel && !s.told && !reeled && far(lx, depth, hz) < 26 && s.d > depth - 2) { s.told = true; msg('A shoal of ' + s.sp.toLowerCase() + '. Stop the lure among them for a quick bite.'); }
     for (const f of s.list) {
       if (f === chaser) { f.v = [0, 0, 0]; continue; }
       const x = midX(f), d = midD(f), z = fz(f), [u, w, k] = f.slot, big = 1 + s.scare * 1.2;
@@ -2338,12 +2358,12 @@ const spKey = f => f.sea + '|' + f.sp, bossNamed = sp => Object.keys(BOSS).find(
 // Called as a fish is landed, before it is counted: notes what is special about it, and keeps the heaviest of each species for the tank.
 const remember = f => {
   const s = (save.log.sp ??= {})[spKey(f)] ??= { n: 0, kg: 0 }; f.fresh = !s.n; f.was = s.kg; f.nth = s.n + 1; f.pb = save.best > 0 && f.kg > save.best; part = f.fresh ? 'new' : 'hold'; landedAt = clock;
-  if (f.kg > s.kg) s.r = { rar: f.rar, value: f.value, fi: f.fi ?? FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue };
+  if (f.kg > s.kg) s.r = { rar: f.rar, value: f.value, fi: f.fi ?? FIN.indexOf(f.fin), hue: f.hue, seed: f.seed, finHue: f.finHue, at: Math.round(f.at || 0) };
 };
 // A fish as it looks in the collection before its own colours are known.
 const plainFish = (sea, sp) => { if (bossNamed(sp)) { const b = BOSS[sea]; return { sea, sp, boss: sea, kind: b.kind, rows: SHAPES[b.kind].rows, rar: 4, fin: bossFin(b), hue: b.hue, finHue: b.finHue, seed: b.seed, ph: 0, ...cut(b.seed) }; } const kind = TASTE[sp].kind, q = [...sp].reduce((h, ch) => h * 31 + ch.charCodeAt(0) & 1023, 7), s = SEA[sea]; return { sea, sp, kind, rows: SHAPES[kind].rows, rar: 0, fin: FIN[q % 5], hue: Math.floor(s.hue[0] + q * 7 % s.hue[1]) % 360, finHue: 20 + q % 140, seed: q, ph: 0, ...cut(q) }; };
 // The heaviest one landed. Saves from before the tank kept its weight only, so its colours come from the 12 best catches if it is there.
-const recordFish = (sea, sp) => { const s = save.log.sp?.[sea + '|' + sp]; if (!s?.n) return null; const r = s.r || save.log.top.find(x => x.sp === sp && x.kg === s.kg), f = plainFish(sea, sp); return Object.assign(f, r ? { rar: r.rar, value: r.value, fin: f.boss ? f.fin : FIN[r.fi], hue: r.hue, seed: r.seed, finHue: r.finHue, ...cut(r.seed) } : { vague: true }, { kg: s.kg, n: s.n, s: sizeOf(s.kg, sp), myth: MYTHS[sea].some(x => x[0] === sp) }); };
+const recordFish = (sea, sp) => { const s = save.log.sp?.[sea + '|' + sp]; if (!s?.n) return null; const r = s.r || save.log.top.find(x => x.sp === sp && x.kg === s.kg), f = plainFish(sea, sp); return Object.assign(f, r ? { rar: r.rar, value: r.value, fin: f.boss ? f.fin : FIN[r.fi], hue: r.hue, seed: r.seed, finHue: r.finHue, at: r.at, ...cut(r.seed) } : { vague: true }, { kg: s.kg, n: s.n, s: sizeOf(s.kg, sp), myth: MYTHS[sea].some(x => x[0] === sp) }); };
 const caughtIn = sea => seaFish(sea).filter(n => save.log.sp?.[sea + '|' + n]?.n);
 const el = (tag, cls, txt, p) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; p.append(e); return e; };
 const facts = (f, p) => { const d = el('div', 'tag', null, p); if (f.vague) return; el('span', 'rar', RAR[f.rar], d).style.background = RCOL[f.rar]; if (f.boss) el('span', 'gold', 'Boss', d); else el('span', '', f.fin.name + ' finish', d); if (f.myth) el('span', 'gold', 'Legend', d); if (f.grow > 1.35 || f.grow < .74) el('span', '', f.grow > 1 ? 'Whopper' : 'Tiddler', d); };
@@ -2351,17 +2371,19 @@ const sums = (f, p) => { const d = el('div', 'nums', null, p); el('b', '', f.kg.
 // Writes the words when the part or the fish has changed.
 function catchWords() {
   const rev = $('fg-rev'), f = reveal[0], now = f ? part + f.seed + f.kg + (part === 'tank' ? tankSea + prize?.sp : '') : ''; if (now === told) return; const was2 = told; told = now;
-  rev.hidden = !f; $('fg-game').classList.toggle('showing', !!f); $('fg-game').classList.toggle('telling', !!f && part === 'new'); $('fg-game').classList.toggle('tanking', !!f && part === 'tank'); $('fg-rec').hidden = !f || part !== 'hold'; $('fg-shut').hidden = !f || part === 'new';
+  rev.hidden = !f; $('fg-game').classList.toggle('showing', !!f); $('fg-game').classList.toggle('telling', !!f && part === 'new'); $('fg-game').classList.toggle('tanking', !!f && part === 'tank'); $('fg-rec').hidden = !f || part !== 'hold' || !!f.versus; $('fg-shut').hidden = !f || part === 'new';
   for (const id of ['fg-prev', 'fg-nextf']) { $(id).hidden = !f || part !== 'tank'; $(id).disabled = caughtIn(tankSea).length < 2; }
   if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); onShelf(); return; }
   rev.textContent = ''; rev.className = 'on-' + part; if (!f) return; rev.dataset.sea = tankSea;
   if (part === 'new') el('b', 'sr', 'New catch: ' + f.sp, rev);
   if (part === 'hold') {
-    const got = caughtIn(f.sea).length, best = !f.fresh && f.kg > f.was; if (best) el('div', 'stamp', 'New best', rev);
-    const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (tooBig(f) && !daily) el('p', 'gold', 'Too big for the ice. Towed behind, so you sail slower.', p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
+    const vs = f.versus, got = caughtIn(f.sea).length, best = !vs && !f.fresh && f.kg > f.was; if (vs?.won) el('div', 'stamp', 'You beat it', rev); if (best) el('div', 'stamp', 'New best', rev);
+    const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (tooBig(f) && !daily && !vs) el('p', 'gold', 'Too big for the ice. Towed behind, so you sail slower.', p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
     if (f.won) el('p', 'gold', (f.hooks > 1 ? f.hooks + ' hooks' : 'Your hook') + ' won back · £' + f.won.toLocaleString() + ' bonus', p);
+    if (vs) return void el('p', vs.won ? 'gold' : '', Math.abs(f.kg - vs.d.kg).toFixed(1) + ' kg ' + (vs.won ? 'heavier than ' : f.kg === vs.d.kg ? 'in it: the same as ' : 'short of ') + (vs.d.mine ? 'your own' : dcName(vs.d.name)), p);
     el('p', '', f.fresh ? 'Fish ' + got + ' of ' + seaFish(f.sea).length + ' in the ' + SEA[f.sea].name : best ? 'Your heaviest yet, up ' + (f.kg - f.was).toFixed(1) + ' kg' : 'Your ' + nthOf(f.nth) + ' · best ' + f.was.toFixed(1) + ' kg', p); if (f.pb) el('p', 'gold', 'Your biggest fish of all', p);
     if (gain) { const g = el('p', 'gain', null, p); badge(gain[0], g); el('span', '', gain[1], g); }
+    if (!f.boss) dareBtn(f, el('div', 'mates', null, p));
   }
   if (part === 'tank') {
     const seas = el('div', 'seas', null, rev), p = el('div', 'panel', null, rev); seas.setAttribute('role', 'group'); seas.setAttribute('aria-label', 'Sea');
@@ -2388,13 +2410,14 @@ const msg = (t, quiet) => { const l = $('fg-log'); l.textContent = t; if (quiet)
 const wayNow = () => fight.way === WAYS.leap && !fight.leap ? WAYS.dash : fight.way; // a leaper still under water is only running
 const nearAway = () => fish.find(f => f.hooks && Math.abs(f.x - hx) < 60 * M);
 function hud() {
+  if (dare && state === 'idle' && !reveal.length && !dressing && !kit.open && !daily && !dcDue && !sale && $('fg-orders').hidden && $('fg-won').hidden) askDare();
   if (dcDue && state === 'idle' && !reveal.length && !dressing && $('fg-menu').hidden) dcTell();
   huntCard(); goalHud(); stallHud(); tackleHud();
   $('fg-coins').textContent = '£' + Math.round(save.coins - (sale ? sale.total * (1 - clamp((sale.t - SALE.fly) / (sale.end - SALE.fly), 0, 1)) : 0)).toLocaleString(); // counts up as the fish are handed over
   $('fg-best').textContent = save.best ? 'Biggest ' + save.best.toFixed(1) + ' kg' : 'Your fish so far';
   $('fg-off').textContent = Math.round(boatX / M) + ' m out';
   $('fg-day').hidden = !daily; 
-  if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
+  if (daily) $('fg-day').textContent = daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
   $('fg-go').textContent = state === 'idle' ? !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? fight.good ? 'Hold it' : fight.dir > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : bite ? bite.lunge ? 'Wait' : 'Twitch' : auto ? 'Got it' : sinking ? 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ hunt = fight && theft && !theft.out ? theft.who : '';
@@ -2410,12 +2433,12 @@ function hud() {
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
   const st = cv.parentNode, idle = state === 'idle';
   const ready = bite && !bite.lunge && bite.t >= BEAT[bite.beat][0];
-  const tip = stalk?.tip ? stalk.tip : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = stalk?.tip ? stalk.tip : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : sinking ? daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
   cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = stalk?.tip ? stalk.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
   { // One button at the top: the way to the market while there is something to sell, and the sale itself once there.
-    const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
+    const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !daily?.duel && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
     if (w.hidden === on) w.hidden = !on;
     if (can) { if (w.dataset.k !== txt) { w.dataset.k = txt; w.className = 'open'; const [l, m, r] = w.children; l.hidden = r.hidden = true; m.children[0].textContent = 'Open the ' + SEA[next].name; m.children[1].textContent = 'You have enough: £' + TOLL[next].toLocaleString(); } }
     else if (on && w.dataset.k !== txt) { w.dataset.k = txt; w.className = here ? 'sell' : ''; const [l, m, r] = w.children, cash = '£' + pays(save.hold).toLocaleString(); l.textContent = !here && gap < 0 ? '\u25C0' : ''; r.textContent = !here && gap > 0 ? '\u25B6' : ''; l.hidden = !l.textContent; r.hidden = !r.textContent; m.children[0].textContent = here ? 'Sell ' + fishes(n) : 'Fish market · ' + Math.round(Math.abs(gap) / 10) * 10 + ' m'; m.children[1].textContent = here ? cash : (tied().length ? n - tied().length + ' on ice, ' + tied().length + ' in tow · ' : fishes(n) + ' to sell · ') + cash; }
@@ -2424,7 +2447,7 @@ function hud() {
     const g = $('fg-gauge'), max = maxD(), at = clamp(depth / max, 0, 1) * 100 + '%', key = max + seaNow();
     if (g.dataset.k !== key) { g.dataset.k = key; let from = 0; g.style.background = 'linear-gradient(' + zones().filter(z => from < max && (z.a = from, from = z.to, true)).map(z => `${z.col} ${z.a / max * 100}% ${Math.min(100, z.to / max * 100)}%`).join(',') + ')'; }
     g.children[0].style.height = (1 - reach() / max) * 100 + '%'; g.children[1].style.top = g.children[2].style.top = at;
-    { const f = nearAway(), m = g.children[3]; m.hidden = !f; if (f) m.style.top = clamp((f.y + f.rows.length * f.s / 2) / M / max, 0, 1) * 100 + '%'; } // where the fish with your hook is
+    { const f = nearAway(), m = g.children[3], y = daily?.duel ? daily.duel.at : f && (f.y + f.rows.length * f.s / 2) / M; m.hidden = !y; if (y) m.style.top = clamp(y / max, 0, 1) * 100 + '%'; } // where the fish with your hook is, or where a mate's fish bit
     const txt = Math.round(Math.max(0, depth)).toLocaleString() + ' m'; if (g.dataset.t !== txt + zoneAt(depth).name) { g.dataset.t = txt + zoneAt(depth).name; g.children[2].innerHTML = txt + '<small>' + zoneAt(depth).name + '</small>'; }
   }
 }
@@ -2442,7 +2465,7 @@ function shop() {
 }
 function land() {
   if (pearl() && hooked.length) save.siren.owe += hooked.length;
-  state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke; broke = null;
+  state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke; broke = null; if (daily?.duel) return landDare();
   for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
   for (const f of hooked) remember(f); tackleLesson(hooked); goalsLanded(hooked, lost.length > 0); if (hooked.length) fx('hit', [20, 50, 40]);
   const total = hooked.reduce((a, f) => a + f.value, 0);
@@ -4626,7 +4649,7 @@ const fishOff = () => {
   if (dressing) dress(false);
   if (state !== 'idle') return msg('Reel in first.');
   reveal = []; dcDue = going = false;
-  if (daily) { daily = null; begin(); stock(); msg('Fish-off abandoned. Nothing was scored.'); }
+  if (daily) { const duel = daily.duel; daily = null; begin(); stock(); msg(duel ? 'Left the challenge. Open the link again to take your cast.' : 'Fish-off abandoned. Nothing was scored.'); }
   else {
     daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp, hauls: [], rar: [], t0: Date.now() }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = 0;
     rnd = seeded([...daily.date].reduce((h, ch) => h * 31 + ch.charCodeAt(0) | 0, 7)); stock(); rnd = Math.random;
@@ -4660,15 +4683,15 @@ const menu = on => {
   $('fg-menu').hidden = !on; page('');
   if (!on) return cv.focus({ preventScroll: true });
   const o = offOf(today()), b = (save.days || {})[today()], [name, more] = $('fg-m-day').children;
-  name.textContent = daily ? 'Back to the fish-off' : 'Daily fish-off';
-  more.textContent = daily ? 'Cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS : o.sp + ' pays double · ' + (b !== undefined ? 'your best £' + b.toLocaleString() : 'new sea in ' + until());
-  $('fg-m-free').textContent = daily ? 'Quit fish-off' : 'Go fishing'; $('fg-m-bait').textContent = bait() + ' on the hook'; $('fg-m-goals').hidden = $('fg-m-stall').hidden = $('fg-m-shop').hidden = !!daily; $('fg-m-goals').lastElementChild.textContent = badgeCount() + ' won';
+  name.textContent = daily ? daily.duel ? 'Back to the challenge' : 'Back to the fish-off' : 'Daily fish-off';
+  more.textContent = daily?.duel ? 'One cast to beat ' + kgs(daily.duel.kg) : daily ? 'Cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS : o.sp + ' pays double · ' + (b !== undefined ? 'your best £' + b.toLocaleString() : 'new sea in ' + until());
+  $('fg-m-free').textContent = daily ? daily.duel ? 'Leave the challenge' : 'Quit fish-off' : 'Go fishing'; $('fg-m-bait').textContent = bait() + ' on the hook'; $('fg-m-goals').hidden = $('fg-m-stall').hidden = $('fg-m-shop').hidden = !!daily; $('fg-m-goals').lastElementChild.textContent = badgeCount() + ' won';
 };
 const page = name => {
   const sheet = document.querySelector('#fg-menu .sheet'), home = document.querySelector('#fg-menu .home'); sheet.hidden = !name; home.hidden = !!name;
   if (!name) return;
   for (const p of sheet.querySelectorAll('.page')) { p.hidden = p.dataset.page !== name; if (!p.hidden) $('fg-title').textContent = p.dataset.name; }
-  if (name === 'col') showCol(); sheet.scrollTop = 0; $('fg-title').focus({ preventScroll: true });
+  if (name === 'col') showCol(); if (name === 'dare') showDares(); sheet.scrollTop = 0; $('fg-title').focus({ preventScroll: true });
 };
 // Opens the menu, on one of its pages if named. Only between casts.
 const openMenu = name => { if (dressing) dress(false); if (state !== 'idle') return msg('Reel in first.'); reveal = []; menu(true); if (name) page(name); hud(); };
@@ -4698,7 +4721,7 @@ globalThis.addEventListener?.('keydown', e => { if (e.key.toLowerCase() === 'f' 
 const WCOL = { pond: '#3f7a3c', river: '#2a7686', north: '#2f5a5a', arctic: '#41708f', tropic: '#137f92', dino: '#7a4a2a' }, WTIP = { pond: 'Small fish, calm water', river: 'A current, and bigger fish', north: 'Out to sea, 3,000 m deep', arctic: 'Ice, halibut and sleeper sharks', tropic: 'Marlin, manta rays and hammerheads', dino: 'Sea reptiles and armoured fish' };
 const waters = on => {
   const box = $('fg-waters'); box.hidden = !on; if (!on) return cv.focus({ preventScroll: true });
-  if (daily) { box.hidden = true; return msg('Finish the daily run first.'); } if (state !== 'idle') { box.hidden = true; return msg('Reel in first.'); }
+  if (daily) { box.hidden = true; return msg(daily.duel ? 'Take your cast first.' : 'Finish the daily run first.'); } if (state !== 'idle') { box.hidden = true; return msg('Reel in first.'); }
   box.textContent = ''; const d = el('div', '', null, box), next = nextWater(); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Waters'); el('h2', '', 'Waters', d); if (next) el('p', 'purse', 'You have £' + save.coins.toLocaleString(), d);
   const row = (k, cls, end) => { const b = el('button', cls, null, d), s = el('span', '', SEA[k].name, b); s.append(document.createElement('br')); el('small', '', WTIP[k], s); el('b', '', end, b); b.style.setProperty('--c', WCOL[k]); return b; };
   for (const k of WATERS) if (isOpen(k)) row(k, k === seaNow() ? 'here' : '', k === seaNow() ? 'You are here' : 'Go').addEventListener('click', () => { waters(false); menu(false); if (k !== seaNow()) seaPick(k); });
@@ -4715,7 +4738,7 @@ const openWater = k => {
 $('fg-m-sea').addEventListener('click', () => waters(true));
 $('fg-waters').addEventListener('keydown', e => { if (e.key === 'Escape') waters(false); });
 const seaPick = k => {
-  if (daily) return msg('Finish the daily run first.'); if (!isOpen(k)) return waters(true); const from = FRESH[save.sea], moved = save.sea !== k; save.sea = k; reveal = []; going = false; sale = null;
+  if (daily) return msg(daily.duel ? 'Take your cast first.' : 'Finish the daily run first.'); if (!isOpen(k)) return waters(true); const from = FRESH[save.sea], moved = save.sea !== k; save.sea = k; reveal = []; going = false; sale = null;
   if (moved && (from || FRESH[k])) begin(); store(); stock(); $('fg-m-sea').lastElementChild.textContent = SEA[k].name; msg(SEA[k].name + ' · its own fish.'); draw();
 };
 const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribute('aria-pressed', b.dataset.view ? b.dataset.view === view : b.dataset.opt === 'fight' ? fightOn : b.dataset.opt === 'lure' ? lureMode : manual); };
@@ -4754,7 +4777,7 @@ const action = () => {
 const buy = k => {
   const u = UP[k], cost = u.cost[save[k]];
   if (state !== 'idle') msg('Reel in first.');
-  else if (daily) msg('Finish the daily run first.');
+  else if (daily) msg(daily.duel ? 'Take your cast first.' : 'Finish the daily run first.');
   else if (cost === undefined) msg('That is already the best one.');
   else if (save.coins < cost) msg('You need £' + (cost - save.coins).toLocaleString() + ' more for that.');
   else { save.coins -= cost; save[k]++; msg(u.name + ' upgraded · ' + u.label(save[k]) + '.' + (k === 'line' ? fw() ? LINE[save.line - 1] >= fw().deep ? ' The ' + SEA[seaNow()].name.toLowerCase() + ' is not this deep: it will count out at sea.' : '' : ' Sail ' + Math.ceil(wallAt(Math.min(LINE[save.line], 2985)) / M).toLocaleString() + ' m out to use all of it.' : k === 'torch' ? ' In the dark, fish see your bait from further off.' : '')); store(); stock(); draw(); }
@@ -4925,6 +4948,7 @@ function dcDone(d) {
 }
 // Called by hud() once the last catch has been looked at. The event is for the sound.
 function dcTell() {
+  if (dareOver) { dcDue = going = false; return dareTell(); }
   const r = dcRec(); dcDue = going = false; if (!r) return;
   dcShow('result'); window.dispatchEvent(new CustomEvent('fg-daily-done', { detail: { score: dcRun.score, best: r.score, rank: r.rank || null } }));
 }
@@ -4932,6 +4956,88 @@ $('fg-m-board').hidden = !DC_API;
 $('fg-m-board').addEventListener('click', () => dcShow('board'));
 $('fg-dc').addEventListener('click', e => { if (e.target === $('fg-dc')) dcClose(); });
 $('fg-dc').addEventListener('keydown', e => { if (e.key === 'Escape') dcClose(); });
+// ---- Beat my catch ----
+// A link that carries one catch: its water, species, weight, how deep it bit and how it looks, and the sender's made-up name. Nothing is sent anywhere but in the link itself.
+// Whoever opens it gets one cast in the same water, with set gear, over the same fish: a few of that species swim there that are heavier, and a few that are not. The heavier catch wins.
+// Fish under half its weight leave the bait alone (see takes), so the cast is not lost to a minnow.
+// It runs as a one-cast fish-off: daily.duel is the challenge, so there are no bosses, weather or thieves. The fish of a challenge are put back: they are neither sold nor recorded.
+const PAGE = 'https://mikejwelec.github.io/deep-sea-fishing-play/', PURSE = 25;
+const homeUrl = () => /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : PAGE; // a copy played somewhere else still sends people to the real game
+const slug = s => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''), kgs = v => v.toFixed(1) + ' kg', mix = s => [...s].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7);
+const dareCode = f => [1, f.sea, slug(f.sp), Math.round(f.kg * 10), Math.round(f.at || 0), Math.max(0, FIN.indexOf(f.fin)), Math.round(f.hue) % 360, f.seed, Math.round(f.finHue || 0), f.rar, ...dcMe().name].join('.');
+const readDare = hash => {
+  const m = /^#beat=([a-z0-9.-]{12,140})$/.exec(hash || ''); if (!m) return null; const q = m[1].split('.'), [, sea, sp, ...rest] = q, n = rest.map(Number); if (q[0] !== '1' || q.length !== 13 || !Object.hasOwn(SEA, sea) || !n.every(v => Number.isInteger(v) && v >= 0)) return null;
+  const hit = [...SPECIES[sea], ...MYTHS[sea]].find(x => slug(x[0]) === sp), [kg, at, fi, hue, seed, finHue, rar, ...name] = n; if (!hit || !kg || kg > 9990 || fi >= FIN.length || rar > 4 || seed > 1e4 || hue > 360 || finHue > 360 || !dcOk(name)) return null;
+  const low = FRESH[sea] ? FRESH[sea].deep - 3 : 2970; // catches from before the depth was kept get a likely one
+  return { code: m[1], id: (mix(m[1]) >>> 0).toString(36), sea, sp: hit[0], kg: kg / 10, at: clamp(at || (FRESH[sea] ? [5, 8, 11, 13, 14] : [15, 30, 60, 140, 260])[rar], 3, low), fi, hue, seed, finHue, rar, name, mine: name.join() === dcMe().name.join() };
+};
+const dareFish = d => Object.assign(plainFish(d.sea, d.sp), { fin: FIN[d.fi], hue: d.hue, seed: d.seed, finHue: d.finHue, rar: d.rar, kg: d.kg, ...cut(d.seed) });
+let dare = null, dareOver = null; // dare: one that has been opened and is waiting to be shown; dareOver: one just fished, whose result waits for the catch screen
+const dropHash = () => { try { if (/^#beat=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
+const takeDare = () => { if (!/^#beat=/.test(location.hash)) return; dare = readDare(location.hash); if (!dare) { dropHash(); msg('That challenge link is broken. Ask your mate to send it again.'); } };
+// Sends words out: the phone's own share sheet if it has one, or else the clipboard. Says which: 'sent', 'copied', 'no' if they changed their mind, or 'copy' if they have to copy it themselves.
+const sendOut = async text => {
+  try { if (navigator.share) { await navigator.share({ text }); return 'sent'; } } catch (e) { if (e.name === 'AbortError') return 'no'; }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch (e) { return 'copy'; }
+};
+// A button that sends. What it says changes for a moment once the words are copied.
+const sendBtn = (cls, t, p, text) => goalBtn(cls, t, p, async e => {
+  const b = e.currentTarget, words = text(), r = await sendOut(words); store();
+  if (r === 'copied') { b.textContent = 'Copied. Paste it to a mate'; setTimeout(() => { b.textContent = t; }, 3500); }
+  if (r === 'copy') { const d = goalBox('Copy this'); el('h2', '', 'Copy this', d); el('p', '', 'Paste it to a mate.', d); const a = el('textarea', '', null, d); a.value = words; a.readOnly = true; a.setAttribute('aria-label', 'Your challenge, to copy'); goalBtn('go', 'Done', d, goalShut); a.focus(); a.select(); }
+});
+const dareText = f => 'My catch: ' + f.sp + ', ' + kgs(f.kg) + '. You get one cast to beat it.\n' + homeUrl() + '#beat=' + dareCode(f);
+const dareBtn = (f, p, cls = '') => sendBtn(cls, 'Challenge a mate', p, () => dareText(f));
+const pic = (fish2, p) => { const f = { ...fish2, g: null, fit: null, pose: null }; paint(f, 480, 240); f.img.className = 'pic'; f.img.setAttribute('role', 'img'); f.img.setAttribute('aria-label', f.sp); p.append(f.img); };
+// What the mate sees first.
+const askDare = () => {
+  const d = dare, was = (save.duels ||= {})[d.id], who = dcName(d.name); dare = null; menu(false); $('fg-log').classList.remove('up');
+  const b = goalBox('Beat my catch'); b.classList.add('dare'); el('h2', '', 'Beat my catch', b); pic(dareFish(d), b); el('b', 'big', kgs(d.kg), b);
+  el('p', '', (d.mine ? 'You landed this ' : who + ' landed this ') + d.sp.toLowerCase() + ' in the ' + (FRESH[d.sea] ? SEA[d.sea].name.toLowerCase() : SEA[d.sea].name) + ', ' + Math.round(d.at) + ' m down.', b);
+  if (was && !d.mine) { el('p', 'gold', was.won ? 'You had your cast and won with ' + kgs(was.kg) + '.' : 'You had your cast' + (was.kg ? ' and got ' + kgs(was.kg) : ', and it got away') + '. This one is theirs.', b); goalBtn('go', 'Go fishing', b, () => { dropHash(); goalShut(); }).focus({ preventScroll: true }); return; }
+  el('p', '', d.mine ? 'This is your own challenge, so it is only a practice cast. Send the link to a mate.' : 'You get one cast in the same water. Land anything heavier and you win £' + PURSE + '.', b);
+  goalBtn('go', 'Take my cast', b, () => { goalShut(); startDare(d); }).focus({ preventScroll: true }); goalBtn('no', 'Not now', b, () => { dropHash(); goalShut(); });
+};
+const startDare = d => {
+  if (state !== 'idle' || daily) return; if (dressing) dress(false); reveal = []; going = false; menu(false);
+  // Down to 150 m the lure has to be stopped at the right depth. Below that it falls too fast for that, so the line ends there.
+  daily = { duel: d, sea: d.sea, bait: likesOf(d.sp).find(n => !BAITS[n].sea || BAITS[n].sea === d.sea) || 'Worm', deep: d.at > 150 ? d.at + 6 : d.at + 25, casts: 1, score: 0, kg: 0, hauls: [], rar: [] };
+  const span = fw() && spanAt(d.at); boatX = clamp(span ? (span[0] + span[1]) / 2 * M : wallAt(d.at + 14) + 100, 200, boatEnd()); hx = aim = tr = boatX + 30; boatZ = hz = aimZ = turn = 0;
+  rnd = seeded(mix(d.code)); stock(); const kind = TASTE[d.sp].kind;
+  for (let i = 0; i < 7; i++) {
+    const fin = FIN[Math.floor(rnd() * 5)], f = makeFish(d.at, { sp: [d.sp, kind], fin, hue: Math.floor(SEA[d.sea].hue[0] + rnd() * SEA[d.sea].hue[1]) % 360, seed: Math.floor(rnd() * 1000) }), k = i < 4 ? Math.max(d.kg + .1, d.kg * (1.04 + rnd() * .32)) : d.kg * (.5 + rnd() * .42);
+    f.kg = Math.max(.1, Math.round(k * 10) / 10); f.rar = d.rar; f.s = sizeOf(f.kg, f.sp); f.value = 0; f.duel = true; f.name = [fin.name === 'Solid' ? '' : fin.name, f.sp].filter(Boolean).join(' ');
+    const w = f.rows[0].length * f.s, h = f.rows.length * f.s; f.minX = Math.max(f.minX, boatX - 300); f.maxX = Math.max(f.minX + w + 60, Math.min(wide() - 60, boatX + 300)); f.x = f.minX + rnd() * (f.maxX - w - f.minX); f.y = Math.max(2, d.at + (rnd() - .5) * 7) * M - h / 2; f.dz = 0; f.dz = (rnd() - .5) * 40 - fz(f); fish.push(f);
+  }
+  rnd = Math.random; hud(); shop(); draw(); msg('One cast. It bit ' + Math.round(d.at) + ' m down, and there are heavier ones about. Tap the water to cast.');
+};
+// Called by land() for the one cast. An empty hook costs nothing.
+const landDare = () => {
+  const d = daily.duel, f = hooked[0], gone = lost[0]; hx = aim = tr = boatX + 30; hooked = []; lost = []; away = null;
+  if (!f && !gone) return msg('Nothing took it, so that cast was free. Go again: it bit ' + Math.round(d.at) + ' m down.');
+  const kg = f?.kg || 0, won = kg > d.kg, first = !d.mine && !(save.duels ||= {})[d.id]; dareOver = { d, f, gone, won, purse: won && first ? PURSE : 0 }; dcDue = true; dropHash(); gain = null;
+  if (first) { save.duels[d.id] = { won, kg, them: d.name, sp: d.sp, kg2: d.kg, on: Date.now() }; for (const k of Object.keys(save.duels).sort((a, b) => save.duels[b].on - save.duels[a].on).slice(30)) delete save.duels[k]; if (won) { save.coins += PURSE; save.log.earned += PURSE; } }
+  daily = null; begin(); stock(); if (f) { Object.assign(f, { value: 0, fresh: false, was: 0, nth: 1, pb: false, versus: dareOver }); part = 'hold'; landedAt = clock; more = 0; reveal = [f]; fx(won ? 'badge' : 'hit', [20, 50, 40]); } $('fg-log').classList.remove('up'); store(); shop();
+};
+// Called by dcTell() once the catch has been looked at.
+const dareTell = () => {
+  const { d, f, gone, won, purse } = dareOver, who = dcName(d.name), b = goalBox('Challenge result'); dareOver = null; b.classList.add('dare'); el('h2', '', won ? 'You win' : f ? 'Not this time' : 'It got away', b);
+  const row = (name, x, kg, on) => { const r = el('div', 'side2' + (on ? ' on' : ''), null, b); if (x) pic(x, r); const s = el('span', '', name, r); el('small', '', x ? x.sp : gone.sp + ', off the hook', s); el('b', '', kg ? kgs(kg) : '0 kg', r); };
+  row('You', f, f?.kg || 0, won); row(d.mine ? 'Your challenge' : who, dareFish(d), d.kg, !won);
+  if (purse) el('p', 'gold', '£' + purse + ' winner’s purse. The fish went back in the water.', b); else if (d.mine) el('p', '', 'Practice only: this was your own link.', b);
+  if (won && !d.mine) { sendBtn('go', 'Send it back', b, () => 'I beat your ' + d.sp.toLowerCase() + ', ' + kgs(d.kg) + ', with ' + kgs(f.kg) + '. One cast. Your turn.\n' + homeUrl() + '#beat=' + dareCode(f)).focus({ preventScroll: true }); goalBtn('', 'Keep fishing', b, goalShut); }
+  else { goalBtn('go', 'Keep fishing', b, goalShut).focus({ preventScroll: true }); if (!d.mine) sendBtn('', 'Tell them they won', b, () => (f ? 'My one cast got ' + kgs(f.kg) : 'Mine got away') + ', so your ' + d.sp.toLowerCase() + ', ' + kgs(d.kg) + ', still wins. I will land one for you to beat.\n' + homeUrl()); }
+};
+// The page in the menu: the heaviest catches, each ready to send, and how the challenges taken so far went.
+const showDares = () => {
+  const p = $('fg-dares'); p.textContent = ''; const all = Object.keys(save.log.sp || {}).map(k => k.split('|')).filter(([s, n]) => SEA[s] && !bossNamed(n) && TASTE[n]).map(([s, n]) => recordFish(s, n)).filter(Boolean).sort((a, b) => b.kg - a.kg).slice(0, 6);
+  el('p', '', all.length ? 'Pick a catch and send the link. Your mate gets one cast in the same water to beat it. They need no account.' : 'Land a fish first. Then you can send it to a mate, who gets one cast to beat it.', p);
+  const g = el('div', 'grid', null, p); for (const f of all) { const c = el('div', 'fish', null, g); paint(f); f.img.setAttribute('aria-hidden', 'true'); c.append(f.img); el('b', '', f.sp, c); el('span', 'gold', kgs(f.kg), c); sendBtn('', 'Send', c, () => dareText(f)).setAttribute('aria-label', 'Send ' + f.sp + ', ' + kgs(f.kg)); }
+  if (all.length) { const n = el('div', 'as', null, p); el('span', '', 'You are ' + dcName(dcMe().name), n); goalBtn('', 'New name', n, () => { dcMe().name = dcRoll(); if (dcRec()) dcRec().sent = false; store(); showDares(); }); }
+  const took = Object.values(save.duels || {}).sort((a, b) => b.on - a.on).slice(0, 10); if (!took.length) return; el('h2', '', 'Challenges taken · ' + took.filter(x => x.won).length + ' of ' + took.length + ' won', p);
+  const u = el('ul', 'days', null, p); for (const x of took) { const li = el('li', x.won ? 'top' : '', dcName(x.them) + ' · ' + x.sp + ' ' + kgs(x.kg2), u); el('b', '', x.won ? 'Won, ' + kgs(x.kg) : x.kg ? 'Lost, ' + kgs(x.kg) : 'Got away', li); }
+};
+globalThis.addEventListener?.('hashchange', takeDare);
 // ---- Goals and badges ----
 // Two things to go for. The trip list: three small targets in the water you are in, and all three win that list's badge. The market orders: buyers at the
 // fish market want certain fish and pay extra; three orders for one buyer win theirs. A won badge flies as a flag on the boat. The daily fish-off counts for neither.
@@ -5153,7 +5259,7 @@ function stallDraw() {
 }
 // The button on the picture, up while the boat is alongside the market.
 const stallHud = () => { const b = $('fg-stall'), on = state === 'idle' && docked() && !reveal.length && !dressing && !daily && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden; if (b.hidden === on) b.hidden = !on; };
-const stallTrip = () => { if (daily) return msg('Finish the daily run first.'); if (state !== 'idle') return msg('Reel in first.'); menu(false); reveal = []; if (docked()) return stallShow(true); going = stall.trip = true; msg('Sailing to the clothes stall. Tap the sea or an arrow to stop.'); kick(); hud(); };
+const stallTrip = () => { if (daily) return msg(daily.duel ? 'Take your cast first.' : 'Finish the daily run first.'); if (state !== 'idle') return msg('Reel in first.'); menu(false); reveal = []; if (docked()) return stallShow(true); going = stall.trip = true; msg('Sailing to the clothes stall. Tap the sea or an arrow to stop.'); kick(); hud(); };
 $('fg-stall').addEventListener('mousedown', e => e.preventDefault());
 $('fg-stall').addEventListener('click', () => stallShow(true)); $('fg-m-stall').addEventListener('click', stallTrip);
 globalThis.addEventListener?.('keydown', e => { if (!stall.open) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') stallShow(false); else if (d) stallLook(d); else return; e.preventDefault(); e.stopPropagation(); }, true);
@@ -5211,16 +5317,16 @@ function tackleDraw() {
 // Called by hud(): the button that shows what is on the line, the way into the shop, the rod in the angler's hands, and what the last catch taught.
 const tackleHud = () => {
   const free = state === 'idle' && !reveal.length && !dressing && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden, b = $('fg-box'), s = $('fg-tkgo'), atShop = free && !daily && docked();
-  if (b.hidden === free) b.hidden = !free; if (s.hidden === atShop) s.hidden = !atShop;
+  const lure = free && !daily?.duel; if (b.hidden === lure) b.hidden = !lure; if (s.hidden === atShop) s.hidden = !atShop;
   if (R && kit.key !== bait()) { kit.key = bait(); b.textContent = ''; tackleArt(kit.key, b); el('b', '', kit.key, b); el('small', '', 'Lure box', b); }
   const now2 = rodNow() + twineNow(); if (R && kit.worn !== now2) { kit.worn = now2; R.tint(TWINE[twineNow()].col); R.dressUp(); }
   if (free && kit.news.length && $('fg-won').hidden && $('fg-orders').hidden) wearNote(kit.news.shift());
 };
 // The first of a kind to be landed shows what it likes.
 const tackleLesson = list => { for (const f of list) if (!f.boss && TASTE[f.sp] && !save.log.sp?.[f.sea + '|' + f.sp]) { const l = likesOf(f.sp).filter(sold).slice(0, 2), t = 'New: ' + f.sp + '. Likes ' + l.join(' and ').toLowerCase() + (LIVE.has(f.sp) ? '. Live bait only!' : ''); if (!kit.news.includes(t)) kit.news.push(t); } };
-const tackleTrip = () => { if (daily) return msg('Finish the daily run first.'); if (state !== 'idle') return msg('Reel in first.'); menu(false); reveal = []; if (docked()) return tackleShow('shop'); going = true; stall.trip = 'tackle'; msg('Sailing to the tackle shop. Tap the sea or an arrow to stop.'); kick(); hud(); };
+const tackleTrip = () => { if (daily) return msg(daily.duel ? 'Take your cast first.' : 'Finish the daily run first.'); if (state !== 'idle') return msg('Reel in first.'); menu(false); reveal = []; if (docked()) return tackleShow('shop'); going = true; stall.trip = 'tackle'; msg('Sailing to the tackle shop. Tap the sea or an arrow to stop.'); kick(); hud(); };
 for (const id of ['fg-tkgo', 'fg-box']) $(id).addEventListener('mousedown', e => e.preventDefault());
-$('fg-tkgo').addEventListener('click', () => tackleShow('shop')); $('fg-box').addEventListener('click', () => tackleShow('box')); $('fg-m-shop').addEventListener('click', tackleTrip); $('fg-m-box').addEventListener('click', () => { if (state !== 'idle') return msg('Reel in first.'); menu(false); tackleShow('box'); });
+$('fg-tkgo').addEventListener('click', () => tackleShow('shop')); $('fg-box').addEventListener('click', () => tackleShow('box')); $('fg-m-shop').addEventListener('click', tackleTrip); $('fg-m-box').addEventListener('click', () => { if (state !== 'idle') return msg('Reel in first.'); if (daily?.duel) return msg('The lure is set for this cast.'); menu(false); tackleShow('box'); });
 $('fg-tk').addEventListener('click', e => { if (e.target === $('fg-tk')) tackleShow(''); });
 globalThis.addEventListener?.('keydown', e => { if (!kit.open) return; if (e.key === 'Escape') { tackleShow(''); e.preventDefault(); } if (!['Tab', 'Enter', ' '].includes(e.key) || e.key === 'Escape') e.stopPropagation(); }, true);
 const boot = d => {
@@ -5230,7 +5336,7 @@ const boot = d => {
   begin();
   if (!save.blocky) { delete save.style; save.blocky = 1; } // once, when the blocky look came in: everyone starts on it, and can still change back
   try { R = window.THREE ? make3d() : null; } catch (e) { console.error(e.stack); msg('This browser could not start the 3D view.'); }
-  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); draw(); kick();
+  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); takeDare(); draw(); kick();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
