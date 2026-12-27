@@ -2851,7 +2851,7 @@ const callStep = (dt, chaser) => {
 // chum: x, z where it went in (m), t how long ago, next when the next fish turns up. A fish that came for it has fed, its own place in the crowd; guest means it came from further off and leaves again.
 let chum = null;
 const LINGER = 100, CHUM = { pond: 5, river: 10, north: 25, arctic: 35, tropic: 50, dino: 80 }, crowdMax = () => fw() ? 9 : 14;
-const canChum = () => !daily && !chum && !noBites() && !bossClose() && !stalk && !hooked.length && !bite && !cue && thr <= 0 && (state === 'idle' ? !reveal.length && !dressing && !wind : state === 'down');
+const canChum = () => !daily && !chum && !noBites() && !DREAD.kind && !bossClose() && !stalk && !hooked.length && !bite && !cue && thr <= 0 && (state === 'idle' ? !reveal.length && !dressing && !wind : state === 'down');
 const throwChum = () => {
   const cost = CHUM[seaNow()]; if (!canChum()) return;
   if (save.coins < cost) return msg('A bucket of chum is £' + cost + ' here. Sell some fish first.');
@@ -7066,7 +7066,7 @@ const SCARE = { pass: 25, out: 12.2 }, SCARE_DEEP = 250;
 const DREAD = { kind: '', next: '', t: 0, out: 0, hush: 0, amt: 0, wait: 20, n: 0, done: {}, cut: false,
   dark() { return state === 'idle' ? 0 : clamp((depth - 150) / 450, 0, 1); }, // the water itself is darker too, between 150 and 600 m
   calm() { return state !== 'idle' && !fight && !bite && !broke && !theft && !find && !hooked.length && thr <= 0; },
-  free() { return this.calm() && !daily && !cue && !grounded && !quiet && !stalk && !noBites() && !sirenBusy() && depth > SCARE_DEEP && !fw(); },
+  free() { return this.calm() && !daily && !cue && !grounded && !quiet && !stalk && !noBites() && !chum && !sirenBusy() && depth > SCARE_DEEP && !fw(); },
   // The giant needs open water behind the hook, and without a torch there is no lantern to go out.
   can(k) { return k === 'out' ? !!gear().torch : hx > wallAt(Math.min(depth + 50, 2985)) + 110 * M; },
   start(k) { this.kind = k; this.t = 0; this.n++; this.amt = 1; this.cut = false; this.done = {}; this.next = k === 'out' ? 'pass' : 'out'; window.fgSound?.hush?.(SCARE[k] - 1); cv.parentNode.classList.add('scare'); },
