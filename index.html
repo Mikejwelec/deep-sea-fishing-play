@@ -219,6 +219,7 @@ button:active{transform:translateY(1px)}
 #fg-rec{min-height:56px;border-radius:30px;padding:0 18px;font-family:var(--head);font-weight:500;font-size:16px;letter-spacing:.08em;text-transform:uppercase;background:rgba(17,21,27,.86);border-color:rgba(216,212,200,.5)}
 #fg-shut{position:absolute;right:var(--side);top:calc(var(--top) + 10px);z-index:4;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;background:rgba(10,13,18,.72);border-color:rgba(216,212,200,.4)}
 #fg-chum{pointer-events:auto;font-family:var(--head);letter-spacing:.04em;min-height:44px;padding:4px 18px;border-radius:24px;font-size:15px;background:rgba(17,21,27,.78);border-color:rgba(216,212,200,.4)}#fg-chum[hidden],.showing #fg-chum,.siren #fg-chum{display:none}#fg-chum:disabled{opacity:.85;cursor:default}#fg-chum b{color:var(--gold);font-weight:inherit}
+@media (max-width:820px){#fg-chum{position:absolute;left:10px;bottom:80px;width:82px;padding:8px 4px;border-radius:0;font-size:14px;line-height:1.2}#fg-chum b{display:block;font-size:16px}.stage:has(#fg-stall:not([hidden])) #fg-chum{bottom:176px}}
 .keys .flip{width:56px;border-radius:30px;background:rgba(17,21,27,.86);border-color:rgba(216,212,200,.5)}
 :is(#fg-rec,#fg-shut,.keys .flip)[hidden]{display:none}
 .panel{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(80px + env(safe-area-inset-bottom,0px));background:rgba(8,18,25,.97);display:flex;flex-direction:column;gap:9px;animation:rise .3s ease-out .15s both}
@@ -2317,9 +2318,9 @@ function makeFish(d, as) {
   }
   return f;
 }
-// How far apart the fish live. At 1 about thirty were in the picture at once; now it is a handful, as in real water, and a crowd means a shoal or chum.
+// How far apart the fish live. At 1 about thirty were in the picture at once; now it is a handful, as in real water, and a crowd means a shoal or chum. The pond and the river are small, so they keep a few more.
 const SPARSE = 9;
-function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; for (let d = 4; d < (fw()?.deep || maxD() + 12); d += SPARSE * (fw() ? (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7))) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = caller = chum = null; for (const r of runaways()) fish.push(comeBack(r)); }
+function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; for (let d = 4; d < (fw()?.deep || maxD() + 12); d += SPARSE * (fw() ? .6 * (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7))) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = caller = chum = null; for (const r of runaways()) fish.push(comeBack(r)); }
 // ---- Shoals ----
 // Small loose shoals of 6 to 10 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
 // The sea is cut into boxes, SPAN metres wide and one band of DEEPS deep, and salt decides which boxes hold a shoal, so the fish-off has the same ones for everyone. Only the shoals near the lure are live and swim.
