@@ -618,7 +618,7 @@ body *{text-transform:none!important;letter-spacing:0!important}
 <div class="trial" role="group" aria-label="Screen"><button id="fg-fullb" aria-pressed="false">Full screen</button></div>
 <div class="trial" id="fg-trial" role="group" aria-label="Fishing"><button data-opt="fight">Fish fight</button></div>
 <div class="trial" id="fg-extra" role="group" aria-label="View"><button id="fg-pipb" aria-pressed="false">Boat close-up</button></div>
-<div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="water"></button><button data-kind="man"></button></div>
+<div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="water"></button></div>
 </div>
 <div class="page" data-page="help" data-name="How to play">
 <dl class="help">
@@ -993,7 +993,7 @@ const REACH = 12, ZR = 35, fz = f => { const z = (bigOf(f.sp) > 1 ? -6 - h2(f.se
 // The angler's look, kept in save.me. Colours are [name, colour]; plain words are shapes.
 const CLOTH = [['Yellow', 0xe0a81c], ['Orange', 0xd9601f], ['Red', 0xb02a26], ['Pink', 0xd06a92], ['Purple', 0x6a4a94], ['Navy', 0x2a4468], ['Teal', 0x1f7f80], ['Green', 0x3f6b3a], ['Cream', 0xe6dcc4], ['Black', 0x2a2d31]];
 const LOOK = {
-  who: ['Fisherman', 'Fisherwoman'], build: ['Blocky', 'Cartoon', 'Natural'],
+  who: ['Fisherman', 'Fisherwoman'],
   outfit: ['Jacket', 'Hoodie', 'Oilskins', 'Life vest', 'Jumper', 'Dungarees'], coat: CLOTH,
   hat: ['Beanie', 'Bucket hat', 'Cap', 'Backwards cap', "Sou'wester", 'Captain', 'No hat'], hatCol: CLOTH,
   face: ['Shades', 'Round glasses', 'Eyepatch', 'Nothing'],
@@ -1001,13 +1001,13 @@ const LOOK = {
   hair: [['Black', 0x1d1a19], ['Dark brown', 0x3b2618], ['Brown', 0x6b4426], ['Ginger', 0xa8501f], ['Blond', 0xcfa45a], ['Grey', 0x8d8f90], ['White', 0xe4e2dc], ['Blue', 0x2f6fb0]],
   skin: [['Porcelain', 0xf0cdb4], ['Fair', 0xdfae8c], ['Tan', 0xc48e66], ['Olive', 0xa9784f], ['Brown', 0x7f5334], ['Deep', 0x4f3122]],
 };
-const LOOKS = { who: 'Angler', build: 'Style', outfit: 'Outfit', coat: 'Outfit colour', hat: 'Hat', hatCol: 'Hat colour', face: 'Glasses', style: 'Hair', beard: 'Beard', hair: 'Hair colour', skin: 'Skin' };
-const nameOf = o => Array.isArray(o) ? o[0] : o, FIRST = { who: 'Fisherman', build: 'Blocky', outfit: 'Jacket', coat: 'Yellow', hat: 'Beanie', hatCol: 'Black', face: 'Shades', style: 'Short', beard: 'Short beard', hair: 'Dark brown', skin: 'Fair' };
+const LOOKS = { who: 'Angler', outfit: 'Outfit', coat: 'Outfit colour', hat: 'Hat', hatCol: 'Hat colour', face: 'Glasses', style: 'Hair', beard: 'Beard', hair: 'Hair colour', skin: 'Skin' };
+const nameOf = o => Array.isArray(o) ? o[0] : o, FIRST = { who: 'Fisherman', outfit: 'Jacket', coat: 'Yellow', hat: 'Beanie', hatCol: 'Black', face: 'Shades', style: 'Short', beard: 'Short beard', hair: 'Dark brown', skin: 'Fair' };
 const HER = { ...FIRST, who: 'Fisherwoman', outfit: 'Dungarees', coat: 'Teal', hat: 'Bucket hat', hatCol: 'Yellow', face: 'Nothing', style: 'Plaits', beard: 'Clean shaven', hair: 'Ginger' };
 const isHer = () => save.me?.who === 'Fisherwoman';
 const myLook = () => { const first = isHer() ? HER : FIRST, me = Object.fromEntries(Object.keys(LOOK).map(k => [k, LOOK[k].some(o => nameOf(o) === save.me?.[k]) ? save.me[k] : first[k]])); if (isHer()) me.beard = 'Clean shaven'; return me; }; // anything unknown falls back to the first look
 // The fisherman and the fisherwoman each keep their own clothes: the one who steps off waits in save.mate.
-const swapAngler = who => { const me = myLook(); if (me.who === who) return me; const next = save.mate?.who === who ? save.mate : { ...(who === 'Fisherwoman' ? HER : FIRST), build: me.build }; save.mate = me; return next; };
+const swapAngler = who => { const me = myLook(); if (me.who === who) return me; const next = save.mate?.who === who ? save.mate : { ...(who === 'Fisherwoman' ? HER : FIRST) }; save.mate = me; return next; };
 let dressing = false;
 // How the land, the fish and the water are drawn, kept in save.style. The first of each is the normal look, blocky like the angler. Blocky and By map land are different in every sea.
 const STYLES = { land: ['Blocky', 'By map', 'Headland', 'Storybook'], fish: ['Blocky', 'Natural', 'Cartoon', 'Low-poly'], water: ['Blocky', 'Smooth'] };
@@ -4670,27 +4670,22 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     scene.add(boat); dressUp(); R?.flags(goalSave().won);
   };
   // The angler, built from the player's choices in save.me. Stands at the group's origin, facing +x, hands on the rod.
-  const lathe = pts => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), 24), DOME = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  const TORSO = lathe([[.36, .82], [.39, .95], [.37, 1.15], [.41, 1.5], [.42, 1.72], [.34, 1.92], [.17, 2.03], [.13, 2.12]]), COAT = lathe([[.5, .5], [.49, .52], [.43, .95], [.41, 1.15], [.45, 1.5], [.45, 1.74], [.37, 1.94], [.2, 2.04], [.2, 2.14], [.24, 2.18]]), VEST = lathe([[.4, .98], [.47, 1.02], [.48, 1.2], [.45, 1.26], [.5, 1.32], [.51, 1.52], [.47, 1.57], [.5, 1.63], [.48, 1.8], [.38, 1.9], [.3, 1.9]]), BRIM = lathe([[.26, .05], [.34, .02], [.5, -.07], [.5, -.09], [.26, .02]]), RIM = new T.TorusGeometry(1, .16, 10, 28).rotateX(Math.PI / 2), PEAK = new T.CylinderGeometry(1, 1, 1, 20, 1, false, 0, Math.PI), LIMB = new T.CylinderGeometry(.82, 1, 1, 14), ORB = new T.SphereGeometry(1, 20, 14);
-  // Three builds from the same parts. Blocky swaps every part for a box of the same size; Natural has a smaller head, finer features and matt, woven cloth.
-  const boxes = new Map(), boxed = geo => { if (!boxes.has(geo)) { geo.computeBoundingBox(); const b = geo.boundingBox, d = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); boxes.set(geo, new T.BoxGeometry(d.x, Math.max(d.y, .06), d.z).translate(c.x, c.y, c.z)); } return boxes.get(geo); };
-  const weave = (() => { const [c, x] = sheet(128, 128); for (let y = 0; y < 128; y += 2) for (let u = 0; u < 128; u += 2) { const v = 105 + ((u + y) / 2 % 2) * 70 + rs() * 40 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(u, y, 2, 2); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); return t; })();
-  // A box with soft edges, at its real size. The Blocky build is made of these.
+  const ORB = new T.SphereGeometry(1, 20, 14);
+  // A box with soft edges, at its real size. The angler is made of these.
   const softBox = new Map(), soften = (w, h, d, e = .045) => { const key = [w, h, d, e].map(v => v.toFixed(3)).join(); if (!softBox.has(key)) { const g = new T.BoxGeometry(w, h, d, 5, 5, 5), p = g.attributes.position, n = g.attributes.normal, q = Math.min(e, w * .45, h * .45, d * .45), c = new T.Vector3(), o = new T.Vector3(), half = [w / 2 - q, h / 2 - q, d / 2 - q]; for (let i = 0; i < p.count; i++) { o.fromBufferAttribute(p, i); const snap = (v, k, full) => Math.abs(v) > full / 2 - 1e-4 ? v : v / (full / 2) > .3 ? half[k] : v / (full / 2) < -.3 ? -half[k] : v; o.set(snap(o.x, 0, w), snap(o.y, 1, h), snap(o.z, 2, d)); c.set(clamp(o.x, -half[0], half[0]), clamp(o.y, -half[1], half[1]), clamp(o.z, -half[2], half[2])); o.sub(c).normalize(); n.setXYZ(i, o.x, o.y, o.z); c.addScaledVector(o, q); p.setXYZ(i, c.x, c.y, c.z); } softBox.set(key, g); } return softBox.get(key); };
   const HIP = .95, SHOULDER = 1.76;
   const dressUp = () => {
     const g = boat?.userData.man; if (!g) return;
     const kept = g.userData.rig; g.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.userData.own) o.geometry.dispose(); } }); g.clear();
-    const me = myLook(), on = dressedIn(); if (on.hat || on.top) me.build = 'Blocky'; const real = me.build === 'Natural', cube = me.build === 'Blocky', neck = cube ? 1.9 : 2.1, her = me.who === 'Fisherwoman', slight = her ? .86 : 1; // slight: how wide the shoulders and chest are
+    const me = myLook(), on = dressedIn(), her = me.who === 'Fisherwoman', slight = her ? .86 : 1; // slight: how wide the shoulders and chest are
     // The joints: hips, neck, the near shoulder, and the rod with its own springy sections. origin is where each one stands, so parts can be placed in whole-body measurements.
     const joint = (x, y, z, parent) => { const o = new T.Group(), q = parent.userData.origin || [0, 0, 0]; o.position.set(x - q[0], y - q[1], z - q[2]); o.userData.origin = [x, y, z]; parent.add(o); return o; };
-    g.userData = {}; const upper = joint(0, HIP, 0, g), hd = joint(0, neck, 0, upper), armR = joint(.02, SHOULDER, (cube ? .47 : .36) * slight, upper), armL = joint(0, HIP, 0, upper), hold = joint(0, HIP, 0, upper), stand = joint(0, HIP, 0, upper), rodG = joint(.405, 1.685, 0, upper); let into = g;
-    g.scale.set(1, 1, 1); if (real) { hd.scale.set(.76, .74, .74); g.scale.y = 1.12; }
-    const col = k => LOOK[k].find(c => c[0] === me[k])[1], sm = (c, o) => mat(c, { flatShading: false, shininess: 12, side: T.DoubleSide, ...(real ? { bumpMap: weave, bumpScale: .005 } : {}), ...o }), slim = (real ? [.86, .84] : [1, 1]).map(v => v * (her ? .9 : 1));
+    g.userData = {}; const upper = joint(0, HIP, 0, g), hd = joint(0, 1.9, 0, upper), armR = joint(.02, SHOULDER, .47 * slight, upper), armL = joint(0, HIP, 0, upper), hold = joint(0, HIP, 0, upper), stand = joint(0, HIP, 0, upper), rodG = joint(.405, 1.685, 0, upper); let into = g;
+    g.scale.set(1, 1, 1);
+    const col = k => LOOK[k].find(c => c[0] === me[k])[1], sm = (c, o) => mat(c, { flatShading: false, shininess: 12, side: T.DoubleSide, ...o });
     const add = (geo, m, sx, sy, sz, x, y, z) => { const q = into.userData.origin || [0, 0, 0]; return put(geo, m, sx, sy, sz, x - q[0], y - q[1], z - q[2], into); };
-    const a = (geo, m, sx, sy, sz, x, y, z) => { if (geo === TORSO || geo === COAT || geo === VEST || geo === RIM && into !== hd) { sx *= slim[0]; sz *= slim[1]; } return add(geo, m, sx, sy, sz, x, y, z); };
     let trim = 1; const b = (m, w, h, d, x, y, z, e) => add(soften(w, h, d * trim, e), m, 1, 1, 1, x, y, z * trim);
-    const slick = { shininess: 60, specular: 0x4a4a4a }, wear = on.top ? 'Stall' : me.outfit, main = sm(on.top ? 0x888888 : col('coat'), wear === 'Oilskins' ? slick : wear === 'Jacket' ? { shininess: 35, specular: 0x2a2a2a } : {}), skin = sm(col('skin'), { bumpMap: null }), hair = sm(col('hair')), dark = sm(0x1d2429), boot = sm(0x23282d, { shininess: 50 }), sole = sm(0xd8cfba), plain = sm(0xf0ebe0), navy = sm(0x27374a), jean = sm(0x35506e), brass = sm(0xc9a24a, { shininess: 90 }), black = sm(0x0b0d10, { shininess: 130, specular: 0x9aa4ae, bumpMap: null }), shine = glow(0xdfeaf2), hc = sm(col('hatCol'), me.hat === "Sou'wester" ? slick : {}), lip = sm(her ? 0xb8434a : 0x8a4a40, { bumpMap: null }), blush = sm(new T.Color(col('skin')).lerp(new T.Color(0xe0605a), .2).getHex(), { bumpMap: null });
+    const slick = { shininess: 60, specular: 0x4a4a4a }, wear = on.top ? 'Stall' : me.outfit, main = sm(on.top ? 0x888888 : col('coat'), wear === 'Oilskins' ? slick : wear === 'Jacket' ? { shininess: 35, specular: 0x2a2a2a } : {}), skin = sm(col('skin')), hair = sm(col('hair')), dark = sm(0x1d2429), boot = sm(0x23282d, { shininess: 50 }), sole = sm(0xd8cfba), plain = sm(0xf0ebe0), navy = sm(0x27374a), jean = sm(0x35506e), brass = sm(0xc9a24a, { shininess: 90 }), black = sm(0x0b0d10, { shininess: 130, specular: 0x9aa4ae }), shine = glow(0xdfeaf2), hc = sm(col('hatCol'), me.hat === "Sou'wester" ? slick : {}), lip = sm(her ? 0xb8434a : 0x8a4a40), blush = sm(new T.Color(col('skin')).lerp(new T.Color(0xe0605a), .2).getHex());
     // ---- What the clothes stall sells. b(colour, w, h, d, x, y, z, edge) is a box; the front of the angler is +x. top() dresses the body, hat() the head (Y is its middle, H the top of it).
     const inks = {}, k0 = c => inks[c] ??= sm(c), B = (c, w, h, d, x, y, z, e) => b(typeof c === 'number' ? k0(c) : c, w, h, d, x, y, z, e), both = f => { f(1); f(-1); }, GOLD = 0xe0a92e, IRON = 0x8d979d;
     const WEAR = {
@@ -4717,38 +4712,26 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     // Turned so that y runs along the limb while its flat sides stay square to the body.
     const along = (o, p, q) => { const Y = new T.Vector3(...q).sub(new T.Vector3(...p)).normalize(), X = new T.Vector3().crossVectors(Y, new T.Vector3(0, 0, 1)).normalize(), Z = new T.Vector3().crossVectors(X, Y); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z)); return o; };
     const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2), span = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
-    const limb = (m, k, p, q) => cube ? along(b(m, k * 1.9, span(p, q) + k * 1.1, k * 1.9, ...mid(p, q)), p, q) : along(a(LIMB, m, k * (real ? .86 : 1), span(p, q), k * (real ? .86 : 1), ...mid(p, q)), p, q);
+    const limb = (m, k, p, q) => along(b(m, k * 1.9, span(p, q) + k * 1.1, k * 1.9, ...mid(p, q)), p, q);
     const suit = wear === 'Dungarees' || wear === 'Oilskins', legs = CT ? k0(CT.legs) : suit ? main : wear === 'Hoodie' || wear === 'Jacket' ? jean : navy, body = wear === 'Dungarees' ? plain : wear === 'Life vest' ? navy : main; if (CT) { main.color.setHex(CT.coat); boot.color.setHex(CT.boot); }
-    if (cube) {
-      for (const s of [1, -1]) { b(legs, .31, .66, .3, 0, .62, s * .19); b(boot, .34, .34, .33, 0, .22, s * .19); b(boot, .2, .2, .33, .24, .15, s * .19); b(sole, .56, .08, .36, .08, .04, s * .19, .03); if (!suit && !CT) b(jean, .35, .1, .34, 0, .4, s * .19); }
-      into = upper; b(dark, .5, .11, .78, 0, .98, 0); b(brass, .04, .1, .14, .25, .98, 0, .015); trim = slight; b(body, .48, .84, .76, 0, 1.42, 0, .07); b(skin, .24, .16, .24, 0, 1.87, 0);
-      if (CT) CT.top(); CS?.();
-      if (wear === 'Jacket') { b(plain, .04, .78, .22, .235, 1.42, 0, .015); b(main, .52, .74, .27, .015, 1.46, .265, .05); b(main, .52, .74, .27, .015, 1.46, -.265, .05); b(dark, .53, .1, .8, 0, 1.07, 0); b(main, .3, .2, .56, -.12, 1.85, 0, .06); for (const s of [1, -1]) { b(main, .2, .14, .12, .16, 1.83, s * .19); b(dark, .03, .72, .03, .27, 1.46, s * .125, .01); } b(plain, .02, .13, .15, .28, 1.6, .27, .01); b(hc, .02, .06, .06, .292, 1.6, .27, .01); b(dark, .02, .03, .18, .28, 1.3, .27, .01); b(dark, .02, .03, .18, .28, 1.3, -.27, .01); }
-      if (wear === 'Hoodie') { b(main, .34, .3, .62, -.2, 1.84, 0, .1); b(main, .2, .12, .5, .12, 1.84, 0, .05); b(main, .08, .28, .52, .25, 1.2, 0, .035); b(dark, .02, .03, .36, .29, 1.32, 0, .01); for (const s of [1, -1]) b(plain, .025, .26, .03, .25, 1.68, s * .1, .01); b(plain, .02, .16, .2, .245, 1.52, -.2, .01); }
-      if (wear === 'Oilskins') { b(main, .56, .56, .84, 0, .86, 0, .06); b(main, .3, .26, .56, -.18, 1.86, 0, .08); b(main, .5, .13, .6, .02, 1.84, 0, .05); b(dark, .02, 1.1, .03, .275, 1.2, 0, .008); for (let i = 0; i < 4; i++) b(i % 2 ? brass : dark, .04, .05, .15, .275, 1.68 - i * .25, 0, .015); b(plain, .575, .06, .855, 0, .98, 0, .015); }
-      if (wear === 'Life vest') { for (const s of [1, -1]) b(main, .6, .66, .4, .01, 1.44, s * .21, .08); b(main, .3, .16, .62, -.14, 1.84, 0, .06); for (const y of [1.24, 1.5]) { b(dark, .62, .06, .85, .01, y, 0, .015); b(plain, .05, .1, .15, .32, y, 0, .015); } b(plain, .02, .07, .22, .315, 1.66, .22, .01); }
-      if (wear === 'Jumper') { b(main, .36, .16, .42, 0, 1.88, 0, .06); b(main, .52, .12, .8, 0, 1.06, 0); for (const y of [1.36, 1.54]) b(plain, .495, .08, .775, 0, y, 0, .02); }
-      if (wear === 'Dungarees') { for (const y of [1.3, 1.48, 1.66, 1.8]) b(navy, .49, .05, .77, 0, y, 0, .015); b(main, .53, .24, .81, 0, 1.08, 0); b(main, .06, .46, .5, .245, 1.42, 0); b(dark, .02, .13, .2, .28, 1.46, 0, .01); for (const s of [1, -1]) { b(main, .54, .05, .1, 0, 1.845, s * .2); b(main, .05, .26, .1, .25, 1.74, s * .2); b(main, .05, .72, .1, -.25, 1.5, s * .2); b(brass, .03, .07, .07, .28, 1.64, s * .2, .015); } }
-    } else {
-      for (const s of [1, -1]) { limb(legs, .19, [0, .35, s * .19], [0, .98, s * .17]); limb(boot, .185, [0, 0, s * .2], [0, .48, s * .19]); a(ORB, boot, .25, .12, .15, .09, .08, s * .2); }
-      into = upper; a(wear === 'Oilskins' ? COAT : TORSO, body, 1, 1, .84, 0, 0, 0);
-      if (wear === 'Jacket') { a(BOX, plain, .05, .8, .16, .385 * slim[0], 1.42, 0); a(RIM, dark, .39, .4, .33, 0, .92, 0); a(RIM, main, .21, .6, .2, -.02, 2, 0); for (const s of [1, -1]) a(BOX, dark, .03, .8, .02, .41 * slim[0], 1.42, s * .09); }
-      if (wear === 'Hoodie') { a(RIM, main, .26, 1.1, .25, -.08, 1.98, 0).rotation.z = .35; a(RIM, main, .38, .4, .32, 0, .9, 0); a(BOX, main, .07, .24, .4, .37 * slim[0], 1.18, 0); for (const s of [1, -1]) a(BOX, plain, .02, .26, .02, .4 * slim[0], 1.72, s * .08); }
-      if (wear === 'Oilskins') for (let i = 0; i < 4; i++) a(ORB, dark, .035, .035, .035, (.425 + (i === 3 ? .03 : 0)) * slim[0], 1.75 - i * .27, 0);
-      if (wear === 'Jumper') { a(RIM, main, .17, .3, .16, 0, 2.07, 0); a(RIM, main, .37, .3, .32, 0, .86, 0); for (const y of [1.42, 1.56]) a(RIM, plain, .39, .16, .335, 0, y, 0); }
-      if (wear === 'Life vest') { a(VEST, main, 1, 1, .86, 0, 0, 0); a(BOX, dark, .05, .8, .035, .475 * slim[0], 1.42, 0); for (const y of [1.2, 1.48]) { a(RIM, dark, .46, .18, .395, 0, y, 0); a(BOX, plain, .04, .08, .13, .54 * slim[0], y, 0); } }
-      if (wear === 'Dungarees') { a(ORB, main, .43, .3, .36, 0, .95, 0); a(BOX, main, .05, .55, .46, .4 * slim[0], 1.42, 0); a(RIM, main, .37, .5, .32, 0, 1.08, 0); for (const s of [1, -1]) { limb(main, .045, [.4, 1.66, s * .19], [.16, 2, s * .2]); limb(main, .045, [.16, 2, s * .2], [-.36, 1.5, s * .1]); a(ORB, brass, .04, .04, .04, .43, 1.64, s * .19); } for (const y of [1.2, 1.36, 1.52, 1.68]) a(RIM, navy, y > 1.6 ? .395 : .385, .1, .33, -.012, y, 0); }
-    }
+    for (const s of [1, -1]) { b(legs, .31, .66, .3, 0, .62, s * .19); b(boot, .34, .34, .33, 0, .22, s * .19); b(boot, .2, .2, .33, .24, .15, s * .19); b(sole, .56, .08, .36, .08, .04, s * .19, .03); if (!suit && !CT) b(jean, .35, .1, .34, 0, .4, s * .19); }
+    into = upper; b(dark, .5, .11, .78, 0, .98, 0); b(brass, .04, .1, .14, .25, .98, 0, .015); trim = slight; b(body, .48, .84, .76, 0, 1.42, 0, .07); b(skin, .24, .16, .24, 0, 1.87, 0);
+    if (CT) CT.top(); CS?.();
+    if (wear === 'Jacket') { b(plain, .04, .78, .22, .235, 1.42, 0, .015); b(main, .52, .74, .27, .015, 1.46, .265, .05); b(main, .52, .74, .27, .015, 1.46, -.265, .05); b(dark, .53, .1, .8, 0, 1.07, 0); b(main, .3, .2, .56, -.12, 1.85, 0, .06); for (const s of [1, -1]) { b(main, .2, .14, .12, .16, 1.83, s * .19); b(dark, .03, .72, .03, .27, 1.46, s * .125, .01); } b(plain, .02, .13, .15, .28, 1.6, .27, .01); b(hc, .02, .06, .06, .292, 1.6, .27, .01); b(dark, .02, .03, .18, .28, 1.3, .27, .01); b(dark, .02, .03, .18, .28, 1.3, -.27, .01); }
+    if (wear === 'Hoodie') { b(main, .34, .3, .62, -.2, 1.84, 0, .1); b(main, .2, .12, .5, .12, 1.84, 0, .05); b(main, .08, .28, .52, .25, 1.2, 0, .035); b(dark, .02, .03, .36, .29, 1.32, 0, .01); for (const s of [1, -1]) b(plain, .025, .26, .03, .25, 1.68, s * .1, .01); b(plain, .02, .16, .2, .245, 1.52, -.2, .01); }
+    if (wear === 'Oilskins') { b(main, .56, .56, .84, 0, .86, 0, .06); b(main, .3, .26, .56, -.18, 1.86, 0, .08); b(main, .5, .13, .6, .02, 1.84, 0, .05); b(dark, .02, 1.1, .03, .275, 1.2, 0, .008); for (let i = 0; i < 4; i++) b(i % 2 ? brass : dark, .04, .05, .15, .275, 1.68 - i * .25, 0, .015); b(plain, .575, .06, .855, 0, .98, 0, .015); }
+    if (wear === 'Life vest') { for (const s of [1, -1]) b(main, .6, .66, .4, .01, 1.44, s * .21, .08); b(main, .3, .16, .62, -.14, 1.84, 0, .06); for (const y of [1.24, 1.5]) { b(dark, .62, .06, .85, .01, y, 0, .015); b(plain, .05, .1, .15, .32, y, 0, .015); } b(plain, .02, .07, .22, .315, 1.66, .22, .01); }
+    if (wear === 'Jumper') { b(main, .36, .16, .42, 0, 1.88, 0, .06); b(main, .52, .12, .8, 0, 1.06, 0); for (const y of [1.36, 1.54]) b(plain, .495, .08, .775, 0, y, 0, .02); }
+    if (wear === 'Dungarees') { for (const y of [1.3, 1.48, 1.66, 1.8]) b(navy, .49, .05, .77, 0, y, 0, .015); b(main, .53, .24, .81, 0, 1.08, 0); b(main, .06, .46, .5, .245, 1.42, 0); b(dark, .02, .13, .2, .28, 1.46, 0, .01); for (const s of [1, -1]) { b(main, .54, .05, .1, 0, 1.845, s * .2); b(main, .05, .26, .1, .25, 1.74, s * .2); b(main, .05, .72, .1, -.25, 1.5, s * .2); b(brass, .03, .07, .07, .28, 1.64, s * .2, .015); } }
     trim = 1;
     // Arms to the rod: the near hand works the reel and can let go to celebrate, the other holds the rod.
     for (const [s, h] of [[1, [.52, 1.7, .12]], [-1, [.8, 2.05, -.03]]]) {
-      into = s > 0 ? armR : armL; const sh = [.02, SHOULDER, s * slight * (cube ? .47 : real ? .32 : .36)], el = [s > 0 ? .14 : .38, 1.38, s * slight * (cube ? .5 : real ? .4 : .46)], cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, at = k => el.map((v, i) => v + (h[i] - v) * k);
-      if (!cube) { a(ORB, body, real ? .135 : .16, real ? .14 : .16, real ? .13 : .15, ...sh); a(ORB, body, real ? .108 : .125, real ? .108 : .125, real ? .108 : .125, ...el); }
-      const w = her && cube ? .88 : 1; limb(body, .125 * w, sh, el); limb(body, .12 * w, el, at(.72)); limb(cuff, .128 * w, at(.6), at(.74)); limb(skin, .085, at(.74), h); if (cube) b(skin, .19, .17, .19, ...h); else a(ORB, skin, .11, .1, .1, ...h);
+      into = s > 0 ? armR : armL; const sh = [.02, SHOULDER, s * slight * .47], el = [s > 0 ? .14 : .38, 1.38, s * slight * .5], cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, at = k => el.map((v, i) => v + (h[i] - v) * k);
+      const w = her ? .88 : 1; limb(body, .125 * w, sh, el); limb(body, .12 * w, el, at(.72)); limb(cuff, .128 * w, at(.6), at(.74)); limb(skin, .085, at(.74), h); b(skin, .19, .17, .19, ...h);
     }
     // Both arms up, shown in place of the other two when a catch is held up.
     into = hold; hold.visible = false; for (const s of [1, -1]) { const w = armR.position.z, sh = [.02, SHOULDER, s * w], el = [.12, 2.18, s * (w + .19)], h = [.2, 2.7, s * (w + .03)], cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, at = k => el.map((v, i) => v + (h[i] - v) * k);
-      if (!cube) { a(ORB, body, .15, .15, .15, ...sh); a(ORB, body, .12, .12, .12, ...el); } limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.66)); limb(skin, .085, at(.66), h); b(skin, .2, .18, .2, ...h); }
+      limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.66)); limb(skin, .085, at(.66), h); b(skin, .2, .18, .2, ...h); }
     into = stand; stand.visible = false; for (const s of [1, -1]) { const w = armR.position.z, sh = [.02, SHOULDER, s * w], el = [0, 1.36, s * (w + .07)], h = [.1, .98, s * (w + .08)], at = k => el.map((v, i) => v + (h[i] - v) * k), cuff = CT?.cuff ? k0(CT.cuff) : body; limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.7)); limb(skin, .085, at(.7), h); b(skin, .19, .18, .19, ...h); }
     // Arms for the photo: each pose is [side, elbow, hand] twice.
     const poses = {}; for (const [n, l] of Object.entries({ Cuddle: w => [[1, [.34, 1.3, w + .1], [.62, 1.2, .3]], [-1, [.34, 1.3, -w - .1], [.62, 1.2, -.3]]], 'Side by side': w => [[1, [-.02, 1.38, w + .34], [.2, 1.08, w + .04]], [-1, [.12, 1.72, -w - .24], [.3, 1.9, -w - .46]]], Kiss: w => [[1, [.52, 1.52, .16], [.46, 1.72, -.5]], [-1, [.3, 1.5, -w - .22], [.42, 1.72, -w - .42]]],
@@ -4759,46 +4742,27 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     }
     // The head.
     into = hd;
-    if (cube) {
-      const Y = 2.2, bald = me.style === 'Bald', bare = me.hat === 'No hat', f = me.beard === 'Full beard', sb = me.beard === 'Short beard'; b(skin, .56, .56, .56, 0, Y, 0, .075); b(skin, .08, .11, .1, .3, Y - .02, 0, .03); for (const s of [1, -1]) b(skin, .13, .15, .06, -.02, Y - .01, s * .3, .03);
-      if (!bald) { b(hair, .36, .4, .6, -.13, Y + .1, 0, .05); b(hair, .6, .14, .6, -.005, Y + .25, 0, .05); if (bare) { b(hair, .62, .16, .62, -.01, Y + .32, 0, .07); b(hair, .24, .17, .5, .2, Y + .38, 0, .06); } if (me.style === 'Long') b(hair, .22, .66, .62, -.22, Y - .1, 0, .06); if (me.style === 'Ponytail') { b(hair, .16, .16, .18, -.36, Y + .1, 0, .05); b(hair, .14, .46, .16, -.42, Y - .14, 0, .05).rotation.z = -.15; }
-        if (me.style === 'Plaits') for (const s of [1, -1]) { b(hair, .2, .3, .1, .02, Y - .06, s * .33, .04); for (let n = 0; n < 4; n++) b(hair, .17 - n * .012, .13, .15 - n * .01, .07 + n * .015, Y - .26 - n * .12, s * (.34 + n % 2 * .02), .05); b(hc, .15, .05, .14, .13, Y - .71, s * .35, .015); b(hair, .11, .11, .1, .135, Y - .78, s * .35, .035); } // tied off in the hat's colour
-        if (me.style === 'Bun') { const [X, V] = bare ? [-.12, Y + .52] : [-.4, Y + .1]; b(hair, .26, .24, .3, X, V, 0, .08); if (bare) b(hc, .22, .06, .24, X, V - .13, 0, .02); else b(hc, .05, .2, .24, X + .1, V, 0, .015); for (const s of [1, -1]) b(hair, .07, .3, .05, .2, Y - .04, s * .29, .02); } }
-      if (sb || f) { b(hair, .36, .16, .6, .13, Y - .22, 0, .05); for (const s of [1, -1]) b(hair, .16, .3, .05, .02, Y - .1, s * .285, .02); if (f) { b(hair, .34, .26, .5, .17, Y - .36, 0, .07); b(hair, .24, .16, .32, .2, Y - .5, 0, .06); } }
-      if (f || sb || me.beard === 'Moustache') b(hair, .07, .08, .34, .3, Y - .11, 0, .03); if (me.beard === 'Moustache') for (const s of [1, -1]) b(hair, .07, .12, .07, .3, Y - .15, s * .17, .03);
-      if (her) { b(lip, .025, .06, .15, .283, Y - .185, 0, .015); for (const s of [1, -1]) b(blush, .012, .07, .1, .28, Y - .07, s * .2, .01); }
-      else if (!f) b(sb ? plain : lip, .02, .035, .17, sb ? .312 : .283, Y - .19, .03, .008); // a bit of a grin
-      const eye = s => { b(plain, .02, .12, .13, .28, Y + .07, s * .14, .008); b(dark, .02, .08, .07, .288, Y + .07, s * .13, .008); if (her) { b(dark, .03, .03, .16, .292, Y + .135, s * .145, .008); b(dark, .03, .05, .03, .292, Y + .15, s * .225, .008); } };
-      if (me.face === 'Shades') { for (const s of [1, -1]) { b(black, .06, .16, .235, .3, Y + .07, s * .135, .035); b(black, .32, .045, .03, .14, Y + .11, s * .295, .01); b(shine, .008, .022, .09, .331, Y + .105, s * .135 + .03, .003).rotation.x = -.5; } b(black, .05, .05, .1, .3, Y + .11, 0, .015); }
-      else { if (me.face !== 'Eyepatch') eye(1); eye(-1); for (const s of [1, -1]) b(hair, .04, her ? .028 : .045, .16, .288, Y + (her ? .2 : .175), s * .14, .012).rotation.x = s * (her ? .1 : -.12); }
-      if (me.face === 'Eyepatch') { b(black, .04, .17, .19, .29, Y + .07, .14, .03); b(black, .585, .04, .585, 0, Y + .15, 0, .01); }
-      if (me.face === 'Round glasses') for (const s of [1, -1]) { add(TYRE, brass, .27, .27, .27, .315, Y + .07, s * .14).rotation.y = Math.PI / 2; b(brass, .32, .025, .02, .15, Y + .09, s * .295, .006); }
-      const H = Y + .28; if (CH) CH(Y, H);
-      if (me.hat === 'Beanie') { b(hc, .62, .3, .62, -.02, H + .1, 0, .11); b(hc, .67, .15, .67, 0, H - .03, 0, .05); b(plain, .02, .08, .13, .335, H - .03, .14, .008); }
-      if (me.hat === 'Bucket hat') { b(hc, .58, .26, .58, 0, H + .1, 0, .07); b(dark, .595, .05, .595, 0, H + .01, 0, .015); b(hc, .9, .07, .9, 0, H - .04, 0, .035); for (const s of [1, -1]) b(brass, .02, .03, .03, .1 * s, H + .12, .295, .008); }
-      if (me.hat === 'Cap' || me.hat === 'Backwards cap') { const w = me.hat === 'Cap' ? 1 : -1; b(hc, .61, .24, .61, 0, H + .04, 0, .09); b(hc, .34, .055, .52, w * .44, H - .045, 0, .025).rotation.z = w * -.1; b(hc, .07, .05, .07, 0, H + .17, 0, .02); if (w > 0) b(plain, .02, .13, .2, .305, H + .05, 0, .01); else { b(skin, .02, .09, .24, .3, H - .02, 0, .01); b(dark, .025, .03, .26, .305, H - .06, 0, .008); } }
-      if (me.hat === "Sou'wester") { b(hc, .6, .26, .6, 0, H + .08, 0, .1); b(hc, 1.08, .06, .84, -.12, H - .03, 0, .03).rotation.z = .12; }
-      if (me.hat === 'Captain') { b(dark, .61, .14, .61, 0, H, 0, .03); b(plain, .8, .15, .78, -.01, H + .13, 0, .06); b(hc, .62, .035, .62, 0, H + .04, 0, .01); b(black, .22, .04, .5, .4, H - .055, 0, .02).rotation.z = -.2; b(brass, .03, .12, .14, .315, H + .02, 0, .015); }
-    } else {
-      const Y = 2.42; a(ORB, skin, .265, .31, .25, 0, Y, 0); if (real) { a(ORB, skin, .2, .17, .17, .06, Y - .17, 0); a(ORB, skin, .035, .1, .035, .262, Y + .02, 0).rotation.z = .25; for (const s of [1, -1]) a(ORB, skin, .05, .03, .06, .225, Y + .088, s * .095); } limb(skin, .13, [0, 2, 0], [0, 2.25, 0]); a(ORB, skin, real ? .05 : .07, real ? .035 : .055, real ? .045 : .05, .275, Y - .03, 0);
-      for (const s of [1, -1]) { a(ORB, skin, .05, .075, .035, -.01, Y - .01, s * .25); if (me.face !== 'Shades' && !(me.face === 'Eyepatch' && s > 0)) { a(ORB, glow(real ? 0xd8d2c8 : 0xf4f1ea), .035, real ? .022 : .042, real ? .036 : .045, .234, Y + .055, s * .095); a(ORB, glow(real ? 0x33261c : 0x1a1512), .02, real ? .019 : .026, real ? .018 : .024, .258, Y + .052, s * .095); } a(BOX, hair, .03, real ? .018 : .025, .1, .25, Y + .125, s * .1).rotation.x = s * -.15; }
-      if (me.face === 'Shades') { for (const s of [1, -1]) { a(ORB, black, .035, .06, .085, .255, Y + .05, s * .098); a(BOX, black, .27, .02, .015, .13, Y + .07, s * .235); } a(BOX, black, .025, .02, .07, .28, Y + .07, 0); }
-      if (me.face === 'Round glasses') for (const s of [1, -1]) { a(TYRE, brass, .17, .17, .17, .275, Y + .05, s * .098).rotation.y = Math.PI / 2; a(BOX, brass, .27, .012, .012, .13, Y + .07, s * .235); }
-      if (me.face === 'Eyepatch') { a(ORB, black, .03, .065, .07, .25, Y + .05, .1); a(RIM, black, .262, .06, .25, 0, Y + .11, 0).rotation.x = -.15; }
-      if (me.beard === 'Moustache' || me.beard === 'Full beard') for (const s of [1, -1]) a(ORB, hair, .05, .035, .085, .262, Y - .095, s * .06).rotation.x = s * .3;
-      if (me.beard === 'Short beard' || me.beard === 'Full beard') { const f = me.beard === 'Full beard'; a(ORB, hair, .2, f ? .24 : .14, .225, f ? .1 : .085, Y - (f ? .26 : .2), 0); }
-      if (me.beard !== 'Full beard' && me.beard !== 'Moustache') a(BOX, lip, .02, her ? .03 : .018, .09, real ? .252 : .245, Y - .135, 0);
-      if (me.style !== 'Bald') { a(ORB, hair, .27, .29, .272, -.045, Y + .05, 0); if (me.hat === 'No hat') a(DOME, hair, .285, .25, .28, -.005, Y + .13, 0); if (me.style === 'Long') a(ORB, hair, .17, .42, .26, -.15, Y - .18, 0); if (me.style === 'Ponytail') { a(ORB, hair, .09, .09, .09, -.32, Y + .08, 0); a(ORB, hair, .08, .26, .09, -.4, Y - .13, 0).rotation.z = -.25; }
-        if (me.style === 'Bun') a(ORB, hair, .13, .13, .14, -.34, Y + .1, 0); if (me.style === 'Plaits') for (const s of [1, -1]) { for (let n = 0; n < 5; n++) a(ORB, hair, .07 - n * .004, .075, .07 - n * .004, .02 + n * .02, Y - .12 - n * .11, s * (.25 + n * .012)); a(ORB, hc, .045, .03, .045, .11, Y - .63, s * .3); } }
-      const H = Y + .13;
-      if (me.hat === "Sou'wester") { a(DOME, hc, .31, .29, .305, 0, H, 0); a(BRIM, hc, 1.12, 1, 1.02, -.07, H, 0).rotation.z = .16; }
-      if (me.hat === 'Bucket hat') { a(CYL, hc, .285, .24, .28, 0, H + .12, 0); a(RIM, dark, .285, .1, .28, 0, H + .02, 0); a(BRIM, hc, .9, 1.4, .9, 0, H - .03, 0); }
-      if (me.hat === 'Beanie') { a(DOME, hc, .305, .32, .3, 0, H + .02, 0); a(RIM, hc, .285, .55, .28, 0, H + .03, 0); }
-      if (me.hat === 'Cap' || me.hat === 'Backwards cap') { const w = me.hat === 'Cap' ? 1 : -1; a(DOME, hc, .3, .27, .295, 0, H, 0); a(PEAK, hc, .24, .03, .26, w * .2, H + .015, 0).rotation.set(0, w > 0 ? 0 : Math.PI, w * -.12); a(ORB, hc, .03, .02, .03, 0, H + .27, 0); }
-      if (me.hat === 'Captain') { a(CYL, dark, .3, .13, .295, 0, H + .07, 0); a(ORB, plain, .39, .1, .37, -.01, H + .2, 0); a(PEAK, dark, .2, .025, .24, .22, H + .02, 0).rotation.set(0, 0, -.25); a(ORB, brass, .025, .06, .06, .31, H + .1, 0); a(RIM, hc, .302, .12, .297, 0, H + .1, 0); }
-    }
+    const Y = 2.2, bald = me.style === 'Bald', bare = me.hat === 'No hat', f = me.beard === 'Full beard', sb = me.beard === 'Short beard'; b(skin, .56, .56, .56, 0, Y, 0, .075); b(skin, .08, .11, .1, .3, Y - .02, 0, .03); for (const s of [1, -1]) b(skin, .13, .15, .06, -.02, Y - .01, s * .3, .03);
+    if (!bald) { b(hair, .36, .4, .6, -.13, Y + .1, 0, .05); b(hair, .6, .14, .6, -.005, Y + .25, 0, .05); if (bare) { b(hair, .62, .16, .62, -.01, Y + .32, 0, .07); b(hair, .24, .17, .5, .2, Y + .38, 0, .06); } if (me.style === 'Long') b(hair, .22, .66, .62, -.22, Y - .1, 0, .06); if (me.style === 'Ponytail') { b(hair, .16, .16, .18, -.36, Y + .1, 0, .05); b(hair, .14, .46, .16, -.42, Y - .14, 0, .05).rotation.z = -.15; }
+      if (me.style === 'Plaits') for (const s of [1, -1]) { b(hair, .2, .3, .1, .02, Y - .06, s * .33, .04); for (let n = 0; n < 4; n++) b(hair, .17 - n * .012, .13, .15 - n * .01, .07 + n * .015, Y - .26 - n * .12, s * (.34 + n % 2 * .02), .05); b(hc, .15, .05, .14, .13, Y - .71, s * .35, .015); b(hair, .11, .11, .1, .135, Y - .78, s * .35, .035); } // tied off in the hat's colour
+      if (me.style === 'Bun') { const [X, V] = bare ? [-.12, Y + .52] : [-.4, Y + .1]; b(hair, .26, .24, .3, X, V, 0, .08); if (bare) b(hc, .22, .06, .24, X, V - .13, 0, .02); else b(hc, .05, .2, .24, X + .1, V, 0, .015); for (const s of [1, -1]) b(hair, .07, .3, .05, .2, Y - .04, s * .29, .02); } }
+    if (sb || f) { b(hair, .36, .16, .6, .13, Y - .22, 0, .05); for (const s of [1, -1]) b(hair, .16, .3, .05, .02, Y - .1, s * .285, .02); if (f) { b(hair, .34, .26, .5, .17, Y - .36, 0, .07); b(hair, .24, .16, .32, .2, Y - .5, 0, .06); } }
+    if (f || sb || me.beard === 'Moustache') b(hair, .07, .08, .34, .3, Y - .11, 0, .03); if (me.beard === 'Moustache') for (const s of [1, -1]) b(hair, .07, .12, .07, .3, Y - .15, s * .17, .03);
+    if (her) { b(lip, .025, .06, .15, .283, Y - .185, 0, .015); for (const s of [1, -1]) b(blush, .012, .07, .1, .28, Y - .07, s * .2, .01); }
+    else if (!f) b(sb ? plain : lip, .02, .035, .17, sb ? .312 : .283, Y - .19, .03, .008); // a bit of a grin
+    const eye = s => { b(plain, .02, .12, .13, .28, Y + .07, s * .14, .008); b(dark, .02, .08, .07, .288, Y + .07, s * .13, .008); if (her) { b(dark, .03, .03, .16, .292, Y + .135, s * .145, .008); b(dark, .03, .05, .03, .292, Y + .15, s * .225, .008); } };
+    if (me.face === 'Shades') { for (const s of [1, -1]) { b(black, .06, .16, .235, .3, Y + .07, s * .135, .035); b(black, .32, .045, .03, .14, Y + .11, s * .295, .01); b(shine, .008, .022, .09, .331, Y + .105, s * .135 + .03, .003).rotation.x = -.5; } b(black, .05, .05, .1, .3, Y + .11, 0, .015); }
+    else { if (me.face !== 'Eyepatch') eye(1); eye(-1); for (const s of [1, -1]) b(hair, .04, her ? .028 : .045, .16, .288, Y + (her ? .2 : .175), s * .14, .012).rotation.x = s * (her ? .1 : -.12); }
+    if (me.face === 'Eyepatch') { b(black, .04, .17, .19, .29, Y + .07, .14, .03); b(black, .585, .04, .585, 0, Y + .15, 0, .01); }
+    if (me.face === 'Round glasses') for (const s of [1, -1]) { add(TYRE, brass, .27, .27, .27, .315, Y + .07, s * .14).rotation.y = Math.PI / 2; b(brass, .32, .025, .02, .15, Y + .09, s * .295, .006); }
+    const H = Y + .28; if (CH) CH(Y, H);
+    if (me.hat === 'Beanie') { b(hc, .62, .3, .62, -.02, H + .1, 0, .11); b(hc, .67, .15, .67, 0, H - .03, 0, .05); b(plain, .02, .08, .13, .335, H - .03, .14, .008); }
+    if (me.hat === 'Bucket hat') { b(hc, .58, .26, .58, 0, H + .1, 0, .07); b(dark, .595, .05, .595, 0, H + .01, 0, .015); b(hc, .9, .07, .9, 0, H - .04, 0, .035); for (const s of [1, -1]) b(brass, .02, .03, .03, .1 * s, H + .12, .295, .008); }
+    if (me.hat === 'Cap' || me.hat === 'Backwards cap') { const w = me.hat === 'Cap' ? 1 : -1; b(hc, .61, .24, .61, 0, H + .04, 0, .09); b(hc, .34, .055, .52, w * .44, H - .045, 0, .025).rotation.z = w * -.1; b(hc, .07, .05, .07, 0, H + .17, 0, .02); if (w > 0) b(plain, .02, .13, .2, .305, H + .05, 0, .01); else { b(skin, .02, .09, .24, .3, H - .02, 0, .01); b(dark, .025, .03, .26, .305, H - .06, 0, .008); } }
+    if (me.hat === "Sou'wester") { b(hc, .6, .26, .6, 0, H + .08, 0, .1); b(hc, 1.08, .06, .84, -.12, H - .03, 0, .03).rotation.z = .12; }
+    if (me.hat === 'Captain') { b(dark, .61, .14, .61, 0, H, 0, .03); b(plain, .8, .15, .78, -.01, H + .13, 0, .06); b(hc, .62, .035, .62, 0, H + .04, 0, .01); b(black, .22, .04, .5, .4, H - .055, 0, .02).rotation.z = -.2; b(brass, .03, .12, .14, .315, H + .02, 0, .015); }
     // The rod: eight sections, each hinged on the last, so it can bend. Cork grip, reel with a turning handle.
-    rodG.rotation.z = .75; const rodAt = rodG.position.clone(), RD = RODS[rodNow()], cane = sm(RD.col, { shininess: 90, specular: 0x777777, bumpMap: null }), wrap = sm(RD.wrap, { bumpMap: null }), cork = sm(0xc79a62), rods = []; let at = rodG;
+    rodG.rotation.z = .75; const rodAt = rodG.position.clone(), RD = RODS[rodNow()], cane = sm(RD.col, { shininess: 90, specular: 0x777777 }), wrap = sm(RD.wrap), cork = sm(0xc79a62), rods = []; let at = rodG;
     const bit = (geo, m, sx, sy, sz, x, y, z, parent) => put(geo, m, sx, sy, sz, x, y, z, parent);
     bit(CYL, cork, .052, .75, .052, .05, 0, 0, rodG).rotation.z = Math.PI / 2; bit(CYL, dark, .06, .07, .06, -.34, 0, 0, rodG).rotation.z = Math.PI / 2;
     for (let i = 0; i < 8; i++) { const o = new T.Group(); o.position.x = i ? .75 : 0; at.add(o); at = o; rods.push(o); const w = (.036 - i * .0032) * RD.w; bit(CYL, cane, w, .76, w, .375, 0, 0, o).rotation.z = Math.PI / 2; bit(CYL, wrap, w * 1.35, .05, w * 1.35, .72, 0, 0, o).rotation.z = Math.PI / 2; if (i) bit(TYRE, steelM, .1, .1, .1, .7, -.055, 0, o).rotation.y = Math.PI / 2; }
@@ -6533,7 +6497,7 @@ const dress = on => {
   msg(on ? 'Pick a look. It is saved as you go.' : 'Looking sharp. Tap the water to cast.', true); if (!on) cv.focus();
 };
 const editor = () => {
-  const el = $('fg-me'), me = myLook(), wear = m => { save.me = m; store(); R?.dressUp(); editor(); styles(); }, was = document.activeElement?.dataset?.pick; el.textContent = '';
+  const el = $('fg-me'), me = myLook(), wear = m => { save.me = m; store(); R?.dressUp(); editor(); }, was = document.activeElement?.dataset?.pick; el.textContent = '';
   const btn = (text, parent, go, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.addEventListener('click', go); parent.append(b); return b; };
   for (const p in PARTS) if (rackOf(p).some(id => ownsWear(p, id))) { const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = p === 'top' ? 'Outfit with a perk' : 'Accessory with a perk'; f.append(l); el.append(f); for (const id of ['', ...rackOf(p).filter(id => ownsWear(p, id))]) { const b = btn(id ? partName(p, id) : 'None', f, () => { putOn(p, id); editor(); }), now = worn(p); b.dataset.pick = p + '.' + id; b.setAttribute('aria-pressed', now === id); if (id) b.title = PERKS[RIGS[id][3]](RIGS[id][4]); if (was === p + '.' + id) queueMicrotask(() => b.focus()); } }
   for (const k in LOOK) {
@@ -6618,10 +6582,10 @@ for (const b of $('fg-trial').children || []) b.addEventListener('click', () => 
 });
 const sizes = b => b.max > 900 ? 'Fish over ' + b.min + ' kg' : b.min ? 'Fish of ' + b.min + ' to ' + b.max + ' kg' : 'Fish up to ' + b.max + ' kg';
 // The style buttons step through the looks.
-const styles = () => { for (const b of $('fg-style').children) { const k = b.dataset.kind; b.textContent = k === 'man' ? myLook().who + ': ' + myLook().build : { land: 'Land: ', fish: 'Fish: ', water: 'Water: ' }[k] + styleOf(k); } };
+const styles = () => { for (const b of $('fg-style').children) { const k = b.dataset.kind; b.textContent = { land: 'Land: ', fish: 'Fish: ', water: 'Water: ' }[k] + styleOf(k); } };
 for (const b of $('fg-style').children) b.addEventListener('click', () => {
   const k = b.dataset.kind, next = (list, now) => list[(list.indexOf(now) + 1) % list.length];
-  if (k === 'man') { save.me = { ...myLook(), build: next(LOOK.build, myLook().build) }; R?.dressUp(); } else { save.style = { ...save.style, [k]: next(STYLES[k], styleOf(k)) }; R?.restyle(); }
+  save.style = { ...save.style, [k]: next(STYLES[k], styleOf(k)) }; R?.restyle();
   store(); styles(); draw();
 });
 // The small picture of the angler during a cast is off unless asked for: the cast stays one clean view.
@@ -7305,7 +7269,7 @@ function stallDraw() {
   const hd = el('div', 'hd', null, box); btn('ar', '\u25C0', hd, () => stallLook(-1)).setAttribute('aria-label', 'Previous'); const t = el('div', '', null, hd); el('h2', '', partName(p, id), t); el('small', '', stall.at[p] + 1 + ' of ' + rack.length, t); btn('ar', '\u25B6', hd, () => stallLook(1)).setAttribute('aria-label', 'Next');
   el('p', 'perk', PERKS[k](v), box); const mate = top && partName(p === 'top' ? 'hat' : 'top', id); el('p', 'note', mate ? 'Twice that with the ' + mate + ' on too' : 'Goes with any outfit', box);
   const b = btn('main ' + (own ? on ? 'worn' : 'wear' : 'buy'), null, box, stallTake); el('span', '', own ? on ? 'Take it off' : 'Wear it' : 'Buy it', b); if (!own) { el('b', '', '\u00A3' + cost.toLocaleString(), b); if (save.coins < cost) { b.disabled = true; b.firstChild.textContent = '\u00A3' + (cost - save.coins).toLocaleString() + ' more to buy it'; b.lastChild.remove(); } }
-  const end = el('div', 'end', null, box); btn('', isHer() ? 'See it on him' : 'See it on her', end, () => { save.me = swapAngler(isHer() ? 'Fisherman' : 'Fisherwoman'); store(); R?.dressUp(); styles(); stallDraw(); }); el('span', 'purse', '\u00A3' + save.coins.toLocaleString(), end); btn('', 'Leave stall', end, () => stallShow(false));
+  const end = el('div', 'end', null, box); btn('', isHer() ? 'See it on him' : 'See it on her', end, () => { save.me = swapAngler(isHer() ? 'Fisherman' : 'Fisherwoman'); store(); R?.dressUp(); stallDraw(); }); el('span', 'purse', '\u00A3' + save.coins.toLocaleString(), end); btn('', 'Leave stall', end, () => stallShow(false));
 }
 // The button on the picture, up while the boat is alongside the market.
 const stallHud = () => { const b = $('fg-stall'), on = step1() > 5 && state === 'idle' && docked() && !reveal.length && !dressing && !daily && !sale && !kit.open && $('fg-menu').hidden && $('fg-waters').hidden; if (b.hidden === on) b.hidden = $('fg-yard').hidden = !on; };
