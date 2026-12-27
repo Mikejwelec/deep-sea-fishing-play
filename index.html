@@ -382,7 +382,7 @@ main{width:100%}
 </div>
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail, then tap the water to cast.</div>
 <section id="fg-hunt" aria-label="Boss hunt"><div><h2></h2><p></p></div><ul class="needs"></ul><div class="sky"></div></section>
-<p class="help"><b>Cast.</b> Tap the water, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Bite.</b> The fish goes for the bait and hooks itself. There is nothing to time. <b>Reel.</b> When the line goes tight, hold to reel the fish in. When it runs, let go and let it take line, or the tension fills up and the line snaps. Leave the line slack too long and it slips the hook. Heavier fish fight longer, and each kind has its own way: sharks run far, eels twist, squid ink the water, rays dive and marlin leap. If the line snaps, the fish keeps your hook: find the red float, catch it again and there is a bonus. Now and then an orca or a shark goes for the fish on your line, so get it in first. <b>Goals.</b> The list on the picture has three targets; tick off all three to win its badge. Tap it to swap lists or to rest until the right weather. The buyers at the fish market give orders too, and pay extra for them. Badges fly as flags on your boat. <b>Sell.</b> What you land goes in the hold. Sail to the floating fish market to turn it into money. The button at the top points the way: tap it and the boat sails there by itself. <b>New waters.</b> Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic and the Tropics, from Waters in the menu. An open water stays open and you can go back whenever you like. <b>Go deeper.</b> At sea, buy longer line, better scent and a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. <b>Hunt the boss.</b> Each sea has one, and it only comes up in its own weather and at its own time. The boss hunt card shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</p>
+<p class="help"><b>Cast.</b> Tap the water, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Bite.</b> The fish goes for the bait and hooks itself. There is nothing to time. <b>Reel.</b> When the line goes tight, hold to reel the fish in. When it runs, let go and let it take line, or the tension fills up and the line snaps. Leave the line slack too long and it slips the hook. Heavier fish fight longer, and each kind has its own way: sharks run far, eels twist, squid ink the water, rays dive and marlin leap. If the line snaps, the fish keeps your hook: find the red float, catch it again and there is a bonus. Now and then an orca or a shark goes for the fish on your line, so get it in first. <b>Goals.</b> The list on the picture has three targets; tick off all three to win its badge. Tap it to swap lists or to rest until the right weather. The buyers at the fish market give orders too, and pay extra for them. Badges fly as flags on your boat. <b>Sell.</b> What you land goes in the hold. Sail to the floating fish market to turn it into money. The button at the top points the way: tap it and the boat sails there by itself. A fish too big for the ice is towed behind on a rope, and the more you tow, the slower you sail. <b>New waters.</b> Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic and the Tropics, from Waters in the menu. An open water stays open and you can go back whenever you like. <b>Go deeper.</b> At sea, buy longer line, better scent and a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. <b>Hunt the boss.</b> Each sea has one, and it only comes up in its own weather and at its own time. The boss hunt card shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</p>
 <section id="fg-bait" aria-label="Bait shop"><h2>Bait shop <small id="fg-bait-s"></small></h2><div class="baits"></div></section>
 </div>
 </div>
@@ -608,6 +608,13 @@ const sell = () => {
   sale = { t: 0, total, list: shown, end: shown.length * SALE.gap + SALE.fly * 2 + .3 };
   fx('sell', [15, 40, 15]); msg('Sold ' + fishes(list.length) + ' at the market for £' + total.toLocaleString() + '.'); store(); shop(); hud();
 };
+// ---- Too big for the ice ----
+// A fish longer than ICE metres does not fit in the ice box. It is towed behind the boat on a rope until it is sold. It is still in save.hold like the rest. The newest TOWS of them are drawn.
+const ICE = 3.3, TOWS = 3;
+const longOf = f => (.62 + .9 * f.kg ** .3) * bigOf(f.sp) ** .7; // how long a fish is next to the angler, in metres
+const tooBig = f => longOf(f) > ICE, tied = () => save.hold.filter(tooBig);
+// How fast the boat still goes with what it tows: about two thirds with one great fish, and never less than a third. The fish-off is sailed without them.
+const drag = () => daily ? 1 : Math.max(.34, 1 / (1 + tied().reduce((a, f) => a + longOf(f), 0) * .11));
 const seaNow = () => daily ? offOf(daily.date).sea : SEA[save.sea] ? save.sea : 'pond';
 const gear = () => daily ? DAY : save;
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1915,7 +1922,7 @@ function catchWords() {
   if (part === 'new') el('b', 'sr', 'New catch: ' + f.sp, rev);
   if (part === 'hold') {
     const got = caughtIn(f.sea).length, best = !f.fresh && f.kg > f.was; if (best) el('div', 'stamp', 'New best', rev);
-    const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
+    const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (tooBig(f) && !daily) el('p', 'gold', 'Too big for the ice. Towed behind, so you sail slower.', p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
     if (f.won) el('p', 'gold', (f.hooks > 1 ? f.hooks + ' hooks' : 'Your hook') + ' won back · £' + f.won.toLocaleString() + ' bonus', p);
     el('p', '', f.fresh ? 'Fish ' + got + ' of ' + seaFish(f.sea).length + ' in the ' + SEA[f.sea].name : best ? 'Your heaviest yet, up ' + (f.kg - f.was).toFixed(1) + ' kg' : 'Your ' + nthOf(f.nth) + ' · best ' + f.was.toFixed(1) + ' kg', p); if (f.pb) el('p', 'gold', 'Your biggest fish of all', p);
     if (gain) { const g = el('p', 'gain', null, p); badge(gain[0], g); el('span', '', gain[1], g); }
@@ -1963,7 +1970,7 @@ function hud() {
     const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
     if (w.hidden === on) w.hidden = !on;
     if (can) { if (w.dataset.k !== txt) { w.dataset.k = txt; w.className = 'open'; const [l, m, r] = w.children; l.hidden = r.hidden = true; m.children[0].textContent = 'Open the ' + SEA[next].name; m.children[1].textContent = 'You have enough: £' + TOLL[next].toLocaleString(); } }
-    else if (on && w.dataset.k !== txt) { w.dataset.k = txt; w.className = here ? 'sell' : ''; const [l, m, r] = w.children, cash = '£' + worth(save.hold).toLocaleString(); l.textContent = !here && gap < 0 ? '\u25C0' : ''; r.textContent = !here && gap > 0 ? '\u25B6' : ''; l.hidden = !l.textContent; r.hidden = !r.textContent; m.children[0].textContent = here ? 'Sell ' + fishes(n) : 'Fish market · ' + Math.round(Math.abs(gap) / 10) * 10 + ' m'; m.children[1].textContent = here ? cash : fishes(n) + ' to sell · ' + cash; }
+    else if (on && w.dataset.k !== txt) { w.dataset.k = txt; w.className = here ? 'sell' : ''; const [l, m, r] = w.children, cash = '£' + worth(save.hold).toLocaleString(); l.textContent = !here && gap < 0 ? '\u25C0' : ''; r.textContent = !here && gap > 0 ? '\u25B6' : ''; l.hidden = !l.textContent; r.hidden = !r.textContent; m.children[0].textContent = here ? 'Sell ' + fishes(n) : 'Fish market · ' + Math.round(Math.abs(gap) / 10) * 10 + ' m'; m.children[1].textContent = here ? cash : (tied().length ? n - tied().length + ' on ice, ' + tied().length + ' in tow · ' : fishes(n) + ' to sell · ') + cash; }
   }
   if (!idle) {
     const g = $('fg-gauge'), max = maxD(), at = clamp(depth / max, 0, 1) * 100 + '%', key = max + seaNow();
@@ -2083,7 +2090,7 @@ function step(dt) {
   swimShoals(dt, chaser);
   if (state !== 'idle' || dressing || kd + sail || kz + sailZ) going = false; // any other order ends the trip
   if (going) { const gap = MARKET.x - boatX / M, side = (fw() ? fw().lane[0] + 3 : MARKET.z + 25) - boatZ; if (Math.abs(gap) > 9) kd = Math.sign(gap); if (Math.abs(side) > 2) kz = Math.sign(side); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); } }
-  if (state === 'idle') { if (dressing) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + (kz + sailZ) * 28 * sp() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+  if (state === 'idle') { if (dressing) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + (kz + sailZ) * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
     const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
@@ -3499,7 +3506,6 @@ function make3d() {
     const [size2, mid] = f.fit, k = Math.max(.01, long / Math.max(size2.x, size2.y, size2.z)); show(f, p.x - (mid.x * Math.cos(yaw)) * k, p.y + (stand ? size2.y * .34 : 0) * k - mid.y * k, p.z + mid.x * Math.sin(yaw) * k, yaw, k, roll);
   };
   // The fish next to the angler, in metres: a small one fits in the hands, a giant dwarfs them.
-  const longOf = f => (.62 + .9 * f.kg ** .3) * bigOf(f.sp) ** .7;
   const trophy = () => reveal.length > 0 && part === 'hold';
   const catchView = t => {
     const f = part === 'tank' ? prize : reveal[0], key = reveal.length ? part + (part === 'tank' ? tankSea : '') + cam.aspect.toFixed(2) : '';
@@ -3510,6 +3516,41 @@ function make3d() {
     else if (up) { const g = boat.userData.man, hop = u < 1.05 ? Math.abs(Math.sin(u * 9)) * .16 : 0; g.position.y = .87 + hop; g.rotation.y = camSide * -Math.PI / 2 + .3 + Math.sin(t * .8) * .08; R.upper.rotation.set(0, 0, -.04); R.hd.rotation.set(0, Math.sin(t * .9) * .1, .06); boat.updateMatrixWorld();
       const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, 0); R.upper.localToWorld(v); pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
     else { tank.userData.move(u, t); tank.updateMatrixWorld(true); stageG.updateMatrixWorld(true); if (!f) return; if (f !== shownPrize) { shownPrize = f; cameIn = t; } const { inn, k } = tank.userData, long = Math.min(clamp(6.4 + (f.s - 2.4) * 1.1, 6, 9.6), f.kind === JELLY || f.kind === SEAHORSE ? 6.6 : 99), sw = Math.sin(t * .5); v.set(sw * (10.2 - long) * .4, .75 + Math.sin(t * 1.1) * .3, .4); inn.localToWorld(v); pose(f, v, long * k * outBack((Math.min(u - .15, calm?.matches ? 9 : t - cameIn)) / .4), inn.rotation.y + .12 * sw, 0); }
+  };
+  // ---- Fish towed behind the boat ----
+  // Each one is built once from its record and measured: rings are how thick it is at the places the ropes go round, found by looking in from outside.
+  const hung = new Map(), ropeM = many2(400, mat(0xd9bf8a, { flatShading: false, shininess: 0 })), rayT = new T.Raycaster(), tq = new T.Quaternion(), tq2 = new T.Quaternion(), tp = new T.Vector3(), ta = new T.Vector3(), tb = new T.Vector3(), tk = new T.Vector3(), AX = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)];
+  const stick = (a, b, w) => { const o = ropeM; if (o.count >= o.instanceMatrix.count) return; dO.position.copy(a).lerp(b, .5); dO.quaternion.setFromUnitVectors(AX[0], tk.copy(b).sub(a).normalize()); dO.scale.set(a.distanceTo(b) + w * .6, w, w); dO.updateMatrix(); o.setMatrixAt(o.count++, dO.matrix); };
+  // A rope through points, sagging between the first and the last by `sag`.
+  const rope = (a, b, sag, w = .09, n = 8) => { const p = a.clone(), q = new T.Vector3(); for (let i = 1; i <= n; i++) { const u = i / n; q.copy(a).lerp(b, u); q.y -= Math.sin(Math.PI * u) * sag; stick(p, q, w); p.copy(q); } };
+  const SPOTS = [-.27, .37]; // where the ropes go round, as parts of its length: behind the nose and at the root of the tail
+  const tiedOf = r => {
+    let h = hung.get(r); if (h?.f.g) return h; h = { ...h, f: { ph: r.seed % 6, ...r, fin: FIN[r.fi], rows: SHAPES[r.kind].rows, s: sizeOf(r.kg, r.sp), ...cut(r.seed) } }; hung.set(r, h); const boss = Object.values(BOSS).find(b => b.name === r.sp); if (boss) h.f.fin = bossFin(boss);
+    show(h.f, 0, 0, 0, 0, 1); const g = h.f.g; g.updateMatrixWorld(true); box3.setFromObject(g); const size2 = box3.getSize(new T.Vector3()), mid = box3.getCenter(new T.Vector3()), k = longOf(r) / Math.max(size2.x, size2.y, size2.z), m = g.userData.skin; if (m.emissive) { m.emissive.setScalar(.03); m.color.setScalar(1.05); }
+    const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o); });
+    h.rings = SPOTS.map(u => { const x = mid.x + u * size2.x, R = 40, l = []; for (let i = 0; i < 14; i++) { const q = i / 14 * Math.PI * 2, d = tp.set(0, Math.sin(q), Math.cos(q)); rayT.set(ta.set(x, mid.y, 0).addScaledVector(d, R), tb.copy(d).negate()); const hit = rayT.intersectObjects(meshes, false)[0]; l.push(hit ? R - hit.distance : .2); } const mean = [...l].sort((a, b) => a - b)[7]; return l.map(v2 => Math.min(v2, mean * 1.5) * k + .05); });
+    Object.assign(h, { k, mid, size: size2, long: size2.x * k, tall: size2.y * k, deep: size2.z * k }); return h;
+  };
+  // Lays it down with its middle at p, turned by q. spotOn is then a point by ring u, at angle a and `out` metres from the middle.
+  const lay = (h, p, q) => { const g = h.f.g; show(h.f, 0, 0, 0, 0, h.k); g.quaternion.copy(q); g.position.copy(p).sub(tp.copy(h.mid).multiplyScalar(h.k).applyQuaternion(q)); h.p = p.clone(); h.q = q.clone(); };
+  const spotOn = (h, u, a, out, o) => o.set(SPOTS[u] * h.size.x * h.k, (Math.sin(a) * out), (Math.cos(a) * out)).applyQuaternion(h.q).add(h.p);
+  const loop2 = (h, u, w = .09) => { const l = h.rings[u], n = l.length, p = new T.Vector3(), q = new T.Vector3(); for (const d of [0, 1]) for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; spotOn(h, u, a, l[i] + .02, p); spotOn(h, u, b, l[(i + 1) % n] + .02, q); tk.set((d - .5) * w * 2.3, 0, 0).applyQuaternion(h.q); p.add(tk); q.add(tk); stick(p, q, w); } };
+  const towStep = (t, dt) => {
+    ropeM.count = 0;
+    const ud = boat.userData, L = ud.L, B = ud.B, now = reveal[0], list = (daily || sale ? [] : tied()).filter(r => !(now && r.seed === now.seed && r.kg === now.kg)).slice(-TOWS), yaw = boat.rotation.y, c = Math.cos(yaw);
+    for (const r of hung.keys()) if (!save.hold.includes(r)) hung.delete(r); boat.updateMatrixWorld();
+    list.forEach((r, i) => {
+      const h = tiedOf(r), half = h.long / 2;
+      // It follows on its rope: it is only pulled when the rope is tight, and it keeps off the hull.
+      ta.set(-L / 2 + .1, 1.35, (i - (list.length - 1) / 2) * .9).applyMatrix4(boat.matrixWorld); const D = 4.6 + half + list.slice(0, i).reduce((a, o) => a + longOf(o) * .8, 0); h.x ??= boat.position.x - Math.cos(turn) * (D + L / 2); h.z ??= boatZ + Math.sin(turn) * (D + L / 2) + (i - (list.length - 1) / 2) * 3; if (Math.hypot(h.x - ta.x, h.z - ta.z) > 60) { h.x = ta.x - c * D; h.z = ta.z + Math.sin(yaw) * D; }
+      { const S2 = Math.sin(yaw), rx2 = h.x - boat.position.x, rz2 = h.z - boatZ; let lx = rx2 * c - rz2 * S2, lz = rx2 * S2 + rz2 * c; const room = B + h.deep * .5 + .8 + i * 1.4; if (Math.abs(lx) < L / 2 + half && Math.abs(lz) < room) { const s = lz < 0 ? -1 : 1; lz += s * Math.min(room - Math.abs(lz), Math.max(dt, .001) * 9); h.x = boat.position.x + lx * c + lz * S2; h.z = boatZ - lx * S2 + lz * c; } }
+      let dx = ta.x - h.x, dz = ta.z - h.z, d = Math.hypot(dx, dz) || 1; if (d > D) { h.x += dx / d * (d - D); h.z += dz / d * (d - D); } h.a ??= Math.atan2(dz, -dx); const want = Math.atan2(dz, -dx) - h.a; h.a += Math.atan2(Math.sin(want), Math.cos(want)) * Math.min(1, (dt || 1) * 3);
+      const y = heave(h.x, h.z), n1 = heave(h.x - Math.cos(h.a) * half * .7, h.z + Math.sin(h.a) * half * .7), n2 = heave(h.x + Math.cos(h.a) * half * .7, h.z - Math.sin(h.a) * half * .7), v2 = U.uWake.value;
+      tq.setFromAxisAngle(AX[1], h.a).multiply(tq2.setFromAxisAngle(AX[2], -Math.atan2(n1 - n2, half * 1.4) - v2 * .07)).multiply(tq2.setFromAxisAngle(AX[0], .3 + Math.sin(t * 1.2 + i) * .16)); tb.set(h.x, y + h.tall * .06 + .05, h.z); lay(h, tb, tq);
+      loop2(h, 0, .11); loop2(h, 1, .1); const l = h.rings[0]; let near = null; for (let a = 0; a < 14; a++) { spotOn(h, 0, a / 14 * 6.2832, l[a], tb); if (tb.y > y - .2 && (!near || tb.distanceTo(ta) < near.distanceTo(ta))) near = tb.clone(); } if (near) { const slack = clamp(1 - (Math.hypot(dx, dz) / D - .86) / .14, 0, 1); rope(ta, near, .25 + slack * 1.4, .12, 10); }
+      if (dt && v2 > .15) for (let j = 0; j < 2; j++) if (Math.random() < dt * 26 * v2) { const w = Math.random() < .5 ? 1 : -1, X = h.x - Math.cos(h.a) * half * .8, Z = h.z + Math.sin(h.a) * half * .8; fling(X, heave(X, Z) + .2, Z, -Math.cos(h.a) * 3 + (Math.random() - .5) * 2, 2 + Math.random() * 3, Math.sin(h.a) * 3 + w * 3.4, .6 + Math.random() * .4); }
+    });
+    ropeM.visible = ropeM.count > 0; ropeM.instanceMatrix.needsUpdate = true;
   };
   let shownPrize = null, cameIn = 0;
   // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
@@ -3590,6 +3631,7 @@ function make3d() {
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
     act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catchView(t);
     marketStep(t, dt, state !== 'idle');
+    towStep(t, dt);
     made = made.filter(f => f.g.userData.on === tick || theft?.f === f && theft.out || (scrap(f), false)); if (theft?.f?.g && theft.t >= 2.6) theft.f.g.visible = false;
     boat.updateMatrixWorld(); boat.userData.man.userData.rig.end.getWorldPosition(tip);
     let px = hxm, py = hy, pz = hz;
