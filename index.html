@@ -1682,18 +1682,22 @@ const BLOCKS = {
       q.part(14, 0, 0, 'y', .24, 3.6, 1, () => { q.b(M, 13, 12, 10, 3, 0); q.b(R, 2.4, 13.4, 11.4, 4, 0); for (const s of [1, -1]) { q.b(D, 17, 8, 4, 10, s * 9, 0, s * 1.1); q.b(D, 11, 5, 3, 16, s * 17.4, 0, s); q.b(A, 14, 2.2, 5, 9, s * 11, 0, s * 1.1); q.b(D, 6, 3, 2.4, 15, s * 9, 0, s * .3); } }); });
   },
   // Deep-bodied fish and seahorses.
-  Puffer: q => {
-    q.b('s', 58, 52, 48, -6, 1); q.b('s', 48, 57, 42, -5, 1); q.b('s', 47, 41, 53, -5, 5); q.b('l', 50, 15, 50.5, -7, -19.4); q.b('l', 40, 5, 38, -6, -27.4); // blown up into a cube, pale below
-    q.b('s', 10, 23, 28, -38, -1); q.b(0x3a0b0d, 8, 13, 21, -43, -1.5); // the muzzle, and a beak of four great plates
-    for (const z of [-5, 5]) { q.b(0xf1ead6, 7, 6.5, 9.2, -46.5, 4, z, .12); q.b(0xe2d8bc, 6, 6, 8.6, -45.5, -7, z, -.12); }
-    q.b('d', 7, 4, 25, -43, 9.5, 0, .15); q.b('l', 8, 4, 24, -42, -12);
-    const spike = (x, y, z, rz, rx) => { q.b('d', 6.4, 9, 6.4, x, y, z, rz, 0, rx); const c = Math.cos(rz), s = Math.sin(rz); q.b(0xf1ead6, 3.4, 10, 3.4, x - s * 7, y + c * Math.cos(rx) * 7, z + c * Math.sin(rx) * 7, rz, 0, rx); };
-    for (const x of [-22, -5, 12]) for (const z of [-13, 13]) { spike(x, 30, z, -(x + 5) * .02, z * .025); spike(x, -29, z, Math.PI + (x + 5) * .02, -z * .025); } // spikes above and below
-    for (const x of [-10, 9]) for (const y of [15, 0, -16]) for (const s of [1, -1]) if (y || x > 0) spike(x, y, s * 27, 0, s * (1.57 - y * .015)); // and out of the flanks
-    for (const y of [16, -14]) for (const z of [-14, 14]) spike(23, y, z, -1.4 + y * .015, 0);
-    q.eye(5, -24, 11, 26);
-    q.parts(-8, -3, 26, 'y', .4, 6, 0, () => { q.b('f', 12, 13, 2.4, 6, 0, 3, 0, -.5); q.b('f', 6, 9, 2.2, 13, 0, 7, 0, -.5); });
-    q.part(22, 1, 0, 'y', .3, 6, .5, () => { q.b('s', 14, 15, 14, 6, 0); q.b('f', 6, 11, 3, 4, 12, 0, -.5); q.b('f', 6, 9, 3, 4, -11, 0, .5); q.b('f', 13, 10, 3.4, 19, 5, 0, .15); q.b('f', 13, 10, 3, 19, -5, 0, -.15); });
+  Puffer: q => { // a ball of small blocks, drawn blown right up; flow lets the air out of it. 'swell' is the ball, 'spike' its spines, and the rest of the face and fins ride on its skin
+    const R = 27, L = 3.9, C = -6, deep = (x, y) => { const k = 1 - (x * x + y * y) / R ** 2; return k > 0 ? R * k ** .5 : 0; };
+    q.part(C, 0, 0, 'swell', 0, 0, 0, () => { for (let i = -6; i < 7; i++) for (let j = -6; j < 7; j++) { const x = i * L, y = j * L, z = deep(x, y), r = h2(i + 20, j + 40); if (z < 5) continue;
+      q.b(y > 12 + r * 6 ? 'd' : y < -5 - r * 5 + x * .12 ? 'l' : r > .84 ? 'd' : 's', L + .1, L + .1, z * 2 + r * 1.1, x, y); } });
+    q.part(C, 0, 0, 'spike', 0, 0, 0, () => { for (let i = 0; i < 74; i++) { // spread evenly over the ball, none on the face or where the tail is
+      const y = 1 - (i + .5) / 37, a = i * 2.39996, h = Math.sqrt(1 - y * y), x = Math.cos(a) * h, z = Math.sin(a) * h; if (x < -.66 || x > .84 || Math.abs(y - .28) < .3 && x < -.3) continue;
+      const rz = Math.atan2(-x, Math.hypot(y, z)), rx = Math.atan2(z, y), at = (d, w, l, c) => q.b(c, w, l, w, x * d, y * d, z * d, rz, 0, rx);
+      at(R + .6, 4.4, 4, y < -.3 ? 'l' : 'd'); at(R + 4.6, 2.9, 5.4, 0xf1ead6); at(R + 9, 1.6, 5, 0xfffaf0); } });
+    q.part(C - 25, -1, 0, 'y', 0, 0, 0, () => { // pouting lips round a beak of four plates
+      q.b('s', 9, 15, 17, 1, 0); q.b('l', 5, 4.4, 15, -4.4, 5.6, 0, .12); q.b('l', 5, 4.4, 14, -4.4, -5.6, 0, -.12); for (const z of [-6.6, 6.6]) q.b('l', 5, 9, 3.4, -4.2, 0, z); q.b(0x3a0b0d, 5, 7.6, 10.6, -3.4, 0);
+      for (const z of [-2.6, 2.6]) { q.b(0xf1ead6, 3.6, 3.6, 4.8, -5.6, 2, z, .1); q.b(0xe2d8bc, 3.4, 3.2, 4.6, -5.2, -2.2, z, -.1); } });
+    q.parts(C - 14, 9, 20.4, 'y', 0, 0, 0, () => { q.b(0x0d0f12, 13.4, 12.6, 3, 0, 0, 0, 0, -.5); q.b('e', 10.6, 9.8, 3, -.4, -.2, 1, 0, -.5); q.b('#000000', 3, 8, 3, -.8, -.2, 1.8, 0, -.5); q.b('#ffffff', 2.2, 2.2, 3, -3, 2.6, 2, 0, -.5); q.b('d', 16, 4.4, 5.4, .2, 6.2, 1, .26, -.5); }); // great round eyes under a cross brow
+    q.parts(C + 5, -3, 25, 'y', .5, 7, 0, () => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) q.b(i ? 'f' : 'd', 3.6, 3.5 + i * .5, 1.8, 2 + i * 3.3, (j - 1.5) * (3.2 + i * .7), 1 + i * 1.7, 0, -.45); }); // side fins in rays
+    q.part(22, 1, 0, 'y', .3, 6, .5, () => { for (let i = 0; i < 6; i++) q.b(i % 3 === 1 ? 'd' : 's', 3.8, 14 - i * 1.3, 13 - i * 1.5, -7 + i * 3.6, 0); // the wrist of the tail
+      for (const s of [1, -1]) for (let i = 0; i < 4; i++) q.b(i ? 'f' : 'd', 3.2, 9.6 - i * 1.7, 2.2, -5 + i * 2.8, s * (10 - i * .5), 0, -s * .4);
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) q.b(i ? 'f' : 'd', 3.7, 3.5 + i * .5, 2.4 - i * .25, 14.6 + i * 3.4 - Math.abs(j - 2) * .5, (j - 2) * (2.7 + i * .75)); });
   },
   Sunfish: q => {
     q.b('s', 78, 24, 18, -6, 0); q.b('s', 69, 40, 17, -4, 0); q.b('s', 56, 50, 16, -2, 0); q.b('s', 38, 57, 15, 0, 0); q.b('l', 46, 7, 16.6, -5, -22.6); // one huge flat disc
@@ -4546,7 +4550,10 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (jelly) { const q = pulse(0); bones[0].scale.set(1 + q * .09, 1 - q * .09, 1 + q * .09); body.position.y = pulse(1.4) * w * .05; }
     if (ray) body.position.y = -Math.sin(t * beat + ph - .5) * w * .025; // the body sinks as the wings go up
     const more = squid ? 1.5 : jelly ? 1.6 : ray ? 1.25 : 1;
-    for (let i = B.spineN; i < bones.length; i++) { const p = B.bones[i], b = bones[i]; b.rotation[p.axis] = Math.sin(t * p.speed * (G.fins || 1) + ph - p.delay * (G.lag || 1)) * p.swing * (G.row || 1) * (1 - rest * .7) * (p.chain ? more : 1);
+    const air = smooth(f.puff ?? 1) + (f.puff > .9 ? .03 * Math.sin(t * 4) : 0), wide = .66 + .34 * air, long = .84 + .16 * air; // a puffer: how far it is blown up, 1 is all the way. Its face and fins stay the same size and move out with the skin
+    for (let i = B.spineN; i < bones.length; i++) { const p = B.bones[i], b = bones[i];
+      if (f.sp === 'Puffer') { if (p.axis === 'swell') { b.scale.set(long, wide, wide); continue; } if (p.axis === 'spike') { const k = .7 + .3 * air; b.scale.set(long * k, wide * k, wide * k); continue; } b.position.set(p.at[0] * long / 100, p.at[1] * wide / 100, p.at[2] * wide / 100); }
+      b.rotation[p.axis] = Math.sin(t * p.speed * (G.fins || 1) + ph - p.delay * (G.lag || 1)) * p.swing * (G.row || 1) * (1 - rest * .7) * (p.chain ? more : 1);
       if (squid && p.chain) { const s = 1 + pulse(.6 + p.deep * .45) * .32 * hard; b.position.y = p.at[1] / 100 * s; b.position.z = p.at[2] / 100 * s; } } // the arms open and shut like an umbrella, the tips last
   };
   const mkBlocky = f => {
@@ -4694,11 +4701,16 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     washBits.forEach((q, i) => { if (q.l > 0) { q.l -= dt; const drag3 = Math.exp(-dt * (q.kind === 'bubble' ? .8 : 2)); q.a *= drag3; q.c *= drag3; q.b = q.kind === 'bubble' ? q.b : q.b * drag3 - (q.kind === 'curl' ? 0 : .7 * dt); q.x += q.a * dt; q.y += q.b * dt; q.z += q.c * dt; if (q.y > -1) q.l = 0; any = true; }
       const u = Math.max(0, q.l) / (q.long || 1); washO.position.set(q.x || 0, q.l > 0 ? q.y : -9999, q.z || 0); washO.rotation.set(q.spin + q.l * (q.kind === 'scale' ? 7 : 1), q.spin * 2, 0); washO.scale.setScalar(q.l > 0 ? q.size * Math.min(1, u * 2.2, (1 - u) * 8 + .3) : .001); if (q.kind === 'scale') washO.scale.z *= .25; washO.updateMatrix(); wash.setMatrixAt(i, washO.matrix); });
     wash.instanceMatrix.needsUpdate = true; if (!any) washOn = 0; };
+  // A puffer gulps itself full in half a second when it is hooked, when a hooked fish thrashes beside it or when a shark, a boss or the Siren is about, and lets it out again over about seven. Out of the water it is always shown full.
+  const alarmed = (f, x, y, z) => f.flee > 0 || hooked.includes(f) || bolted.includes(f) || theft?.f === f || bossClose() || !!stalk || !!fight && Math.hypot(hx * S - x, depth + y, hz - z) < 24 || !!raid && Math.hypot(raid.x - x, raid.d + y, raid.z - z) < 50 || roam.some(c => c.g.visible && Math.hypot(c.g.position.x - x, c.g.position.y - y, c.g.position.z - z) < 22);
+  const puffUp = (f, x, y, z, d) => { if (!fish.includes(f) && !hooked.includes(f) && !bolted.includes(f) && theft?.f !== f) { f.puff = 1; return; }
+    f.puff ??= 0; const on = alarmed(f, x, y, z), len = f.rows[0].length * f.s * S; if (on && f.puff < .1 && d > 0) for (let i = 0; i < 12; i++) { const a = i * 2.4; shed('bubble', x + Math.cos(a) * len * .3, y + (Math.random() - .3) * len * .4, z + Math.sin(a) * len * .3, Math.cos(a) * 2, 2 + Math.random() * 3, Math.sin(a) * 2, len * (.03 + Math.random() * .04), .9 + Math.random() * .9, '#d8f4f2'); }
+    f.puff = clamp(f.puff + (on ? d * 2 : -d / 7), 0, 1); };
   const show = (f, x, y, z, yaw, sc, roll, go) => {
     const g = f.g || (made.push(f), f.g = asleep(mk(f)), f.boss && f.boss !== 'dino' && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
     if (!g.parent) scene.add(g);
     const u = g.userData; z ??= fz(f);
-    if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
+    if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; if (f.sp === 'Puffer') puffUp(f, x, y, z, clamp(d, 0, .2)); u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
       if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / (gaitOf(f) === GAIT.hunt ? 1 : bigOf(f.sp)) * (gaitOf(f).beat || 1); if (sc === 1) stirUp(x, y, z, yaw, f.rows[0].length * f.s * S, u.go, u.turn, d, fight?.f === f && u.go > 1 ? f.hue : undefined); } } // faster swimming beats faster, and a big body beats slowly, but not a tuna's
     u.on = tick; g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc); u.move?.(u.beat, u.turn, u.go);
   };
