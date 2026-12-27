@@ -377,6 +377,16 @@ button:active{transform:translateY(1px)}
 #fg-hang[hidden]{display:none}.at-hut :is(#fg-log,#fg-rev){display:none}
 @media (max-width:640px){#fg-hut .tabs button{padding:0 11px}#fg-hut .line button{padding:0 10px}#fg-hut .line{font-size:17px}.keys:has(#fg-hang:not([hidden])) :is(#fg-rec,#fg-hang){width:88px;padding:0 6px;font-size:13px;line-height:1.25;letter-spacing:.04em}.keys:has(#fg-hang:not([hidden])) #fg-go{padding:0 14px;font-size:17px;letter-spacing:.06em}}
 @media (max-height:480px){#fg-hut{gap:4px;padding-top:6px}#fg-hut .tray canvas{height:40px}#fg-hut .line{min-height:34px}#fg-hut .hd small{display:none}#fg-hut .build{min-height:46px}}
+/* The ship's cat. */
+#fg-pip.cat{left:var(--side);top:calc(var(--top) + var(--hud) + 6px);width:min(42%,300px);height:21%;border:3px solid var(--slab);border-radius:0;z-index:2}#fg-pip.cat.hiss{border-color:#e0432e}
+#fg-hiss{position:absolute;left:var(--side);top:calc(var(--top) + var(--hud) + 6px + 21%);z-index:2;width:min(42%,300px);padding:7px 10px;background:var(--slab);color:var(--foam);font:500 17px/1.25 var(--head);pointer-events:none}#fg-hiss.hiss{background:#c23323}
+.stage:has(#fg-pip.cat:not([hidden])) #fg-shout{top:41%}.stage:has(#fg-pip.cat:not([hidden])) #fg-pull{top:44%}
+.catting #fg-rev,.catting #fg-shut,.catting .keys{visibility:hidden}
+.at-cat .bar,.at-cat .pad,.at-cat :is(#fg-goal,#fg-way,#fg-box,#fg-gauge){display:none!important}
+#fg-cat{position:absolute;left:0;right:0;bottom:0;z-index:6;margin:0 auto;width:min(520px,100%);padding:14px 16px max(14px,env(safe-area-inset-bottom,0px));background:rgba(15,26,32,.96);color:var(--foam);font-family:var(--head);display:flex;flex-direction:column;gap:10px}
+#fg-cat .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#fg-cat h2{margin:0;font-weight:700;font-size:28px;line-height:1.05}#fg-cat b{font-weight:500;font-size:18px;color:var(--gold)}#fg-cat p{margin:0;font:16px/1.4 "Segoe UI",system-ui,sans-serif;color:#dfe6e4}
+#fg-cat .coats,#fg-cat .end{display:flex;gap:6px}#fg-cat button{flex:1 1 0;min-width:0;min-height:48px;padding:2px 4px;border:0;border-radius:0;background:var(--tile);color:var(--foam);font:500 16px/1.15 var(--head)}#fg-cat [aria-pressed=true]{background:var(--foam);color:#0b0e14}#fg-cat .go{background:var(--gold);color:#0b0e14;font-weight:600}
+#fg-cat .coats{display:grid;grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
@@ -384,6 +394,7 @@ button:active{transform:translateY(1px)}
 <div class="stage">
 <canvas id="fg-c" tabindex="0" role="img" aria-label="Fishing game view in 3D. Click a spot or press space to cast; hold to throw further. Hold the mouse button or space to reel up; let go and the lure sinks. The four arrow keys sail the boat."></canvas>
 <div id="fg-pip" hidden></div>
+<div id="fg-hiss" aria-live="assertive" hidden></div>
 <div id="fg-shout" aria-hidden="true" hidden></div>
 <div id="fg-pull" aria-hidden="true" hidden></div>
 <div class="bar">
@@ -420,6 +431,7 @@ button:active{transform:translateY(1px)}
 <div id="fg-new" aria-live="polite" hidden></div>
 <div id="fg-waters" hidden></div>
 <div id="fg-dread"></div><div id="fg-siren" hidden></div>
+<div id="fg-cat" role="dialog" aria-label="Ship’s cat" hidden></div>
 <div id="fg-rack" role="dialog" aria-label="Clothes stall" hidden></div>
 <section id="fg-dock" aria-label="Boatyard" hidden></section>
 <div id="fg-tk" role="dialog" aria-label="Tackle" hidden></div>
@@ -445,6 +457,7 @@ button:active{transform:translateY(1px)}
 <button id="fg-m-shop"><span>Tackle shop</span><small>Lures, bait, rods, lines</small></button>
 <button data-go="gear"><span>Upgrades</span><small>Line, sinker, torch, scent</small></button>
 <button id="fg-m-dress"><span>Your angler</span><small>Clothes and looks</small></button>
+<button id="fg-m-cat"><span>Ship’s cat</span><small></small></button>
 <button id="fg-m-stall"><span>Clothes stall</span><small>Outfits with perks</small></button>
 <button id="fg-m-yard"><span>Boatyard</span><small></small></button>
 <button id="fg-m-hut"><span>Your hut</span><small></small></button>
@@ -506,6 +519,7 @@ button:active{transform:translateY(1px)}
 <div><dt>Tackle</dt><dd>The market has a tackle shop with lures, bait, rods and lines. The picture of your lure opens the lure box, where you swap them between casts. Every fish has its favourites, and landing one shows you what they are. Some take live bait only. A rod tires fish of its own weight sooner, and lines are strong or hard to see. In the daily fish-off everyone has every bait and the same plain rod and line.</dd></div>
 <div><dt>Clothes</dt><dd>The market has a clothes stall. Outfits and accessories are sold apart, and each has a perk; an outfit with its own accessory gives twice as much. Change what you own at any time under Your angler. Perks do not count in the daily fish-off.</dd></div>
 <div><dt>Your hut</dt><dd>It stands on the shore of every water. Save up to build it from a shack into a lighthouse. Your heaviest catches hang outside by themselves; inside you pick what goes on the wall, and buy furniture. Go there from the menu, or straight from a record catch.</dd></div>
+<div><dt>Ship’s cat</dt><dd>It naps on the cool box and helps itself to a small fish now and then. Each one buys a warning: a fed cat hisses before an orca or a shark comes for the fish on your line, or when the boss is close. A hungry cat sleeps through it. It never touches a new species, a rare fish or one a buyer wants, and in the daily fish-off it only naps.</dd></div>
 <div><dt>New waters</dt><dd>Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic, the Tropics and the Prehistoric sea, from Waters in the menu. An open water stays open and you can go back whenever you like.</dd></div>
 <div><dt>Go deeper</dt><dd>At sea, buy longer line and better scent, get a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. A heavier sinker gets the lure down faster. Bigger fish only take bigger bait, and the Collection shows what each one you have landed likes.</dd></div>
 <div><dt>Strength</dt><dd>Every kilo you land makes you stronger, and each strength point throws 15% further. It does not count in the daily fish-off.</dd></div>
@@ -2558,7 +2572,7 @@ const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '
 const openTank = (sea, sp) => { const all = caughtIn(sea).map(n => recordFish(sea, n)); part = 'tank'; if (prize?.sp !== sp || tankSea !== sea) prize = all.find(f => f.sp === sp) || all.sort((a, b) => b.kg - a.kg)[0] || null; tankSea = sea; };
 const flip = by => { const all = caughtIn(tankSea); if (all.length > 1) openTank(tankSea, all[(all.indexOf(prize.sp) + by + all.length) % all.length]); };
 // Leaves the part that is up: the letters and the tank go to the angler, the angler back to the sea.
-const stepBack = () => { if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
+const stepBack = () => { if (CAT.busy()) return; if (CAT.fish && part === 'hold') return CAT.steal(); /* it is quicker than you */ if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
 // The message line. It comes up over the picture for as long as it takes to read. A quiet one only repeats what the prompt or the gauge already shows, so it is left for screen readers.
 let sayOff = 0;
 const say = () => { const l = $('fg-log'); l.classList.add('up'); clearTimeout(sayOff); sayOff = setTimeout(() => l.classList.remove('up'), clamp(1600 + l.textContent.length * 55, 2600, 11000)); };
@@ -2568,7 +2582,7 @@ const nearAway = () => fish.find(f => f.hooks && Math.abs(f.x - hx) < 60 * M);
 function hud() {
   if (dare && state === 'idle' && !reveal.length && !dressing && !kit.open && !HUT.open && !daily && !dcDue && !sale && $('fg-orders').hidden && $('fg-won').hidden) askDare();
   if (dcDue && state === 'idle' && !reveal.length && !dressing && $('fg-menu').hidden) dcTell();
-  huntCard(); goalHud(); stallHud(); tackleHud();
+  huntCard(); goalHud(); stallHud(); tackleHud(); CAT.hud();
   $('fg-coins').textContent = '£' + Math.round(save.coins - (sale ? sale.total * (1 - clamp((sale.t - SALE.fly) / (sale.end - SALE.fly), 0, 1)) : 0)).toLocaleString(); // counts up as the fish are handed over
   $('fg-best').textContent = save.best ? 'Biggest ' + save.best.toFixed(1) + ' kg' : 'Your fish so far';
   $('fg-off').textContent = Math.round(boatX / M) + ' m out';
@@ -2665,7 +2679,7 @@ function land() {
     }
   }
   if (lost.length || !hooked.length && !got) say();
-  orderSeen(hooked); reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
+  orderSeen(hooked); CAT.landed(hooked); reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
 }
 // The lure falls faster the deeper it gets, and a long line comes in fast until it is near the top, so the bottom of the sea is under a minute away. An empty reel starts gently, for the fish that chase.
 let zone = ZONES[0];
@@ -2731,6 +2745,7 @@ const offCliff = () => { if (depth > 380) { const x = wallAt(depth - (daily ? 0 
 // How fast a fish goes about its business, against the speed it was made with: in spurts, with a glide between. Jellyfish drift.
 const cruise = f => (f.kind === JELLY ? 1 : 1.7) * (1 + .4 * Math.sin(clock * 1.1 + f.ph * 3));
 function step(dt) {
+  CAT.step(dt);
   clock += dt; nudgeStep(dt); pop = Math.max(0, pop - dt); if (sale && (sale.t += dt) > sale.end) sale = null;
   let kd = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
   let kz = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
@@ -2812,7 +2827,7 @@ function step(dt) {
     depth = clamp(g.d0 * rise + Math.hypot(g.rx, g.rz) * (g.leaps ? 0 : w.sink || .3), w === WAYS.leap ? 3.5 : .8, Math.max(1, reach() - .6)); g.up = up; if (g.leap) depth -= (depth + 5 + g.z * 4) * 4 * up * (1 - up);
     offCliff();
     g.slack = g.pulling ? 0 : surge ? g.slack : g.slack + dt; // standing by while it is not running gives it slack
-    if (!theft && g.p > g.theftAt && !g.leap) { g.theftAt = 9; theft = { who: seaNow() === 'dino' ? 'Mosasaur' : depth < 110 ? 'Orca' : 'Shark', t: 0, end: (1 - g.p) * (g.need * 1.15 + 1) * 1.12 + 1.8, gap: THEFT.from, x: hx / M, y: depth, z: hz, out: '' }; msg((theft.who === 'Orca' ? 'An orca' : theft.who === 'Mosasaur' ? 'A mosasaur' : 'A shark') + ' is after your fish. Get it in first!'); fx('raid', [60, 40, 60]); }
+    if (!theft && g.p > g.theftAt && !g.leap && CAT.clear(seaNow() === 'dino' ? 'A mosasaur' : depth < 110 ? 'An orca' : 'A shark')) { g.theftAt = 9; theft = { who: seaNow() === 'dino' ? 'Mosasaur' : depth < 110 ? 'Orca' : 'Shark', t: 0, end: (1 - g.p) * (g.need * 1.15 + 1) * (CAT.alarm ? 1.4 : 1.12) + 1.8, /* you are ready for it when the cat has warned you */ gap: THEFT.from, x: hx / M, y: depth, z: hz, out: '' }; msg((theft.who === 'Orca' ? 'An orca' : theft.who === 'Mosasaur' ? 'A mosasaur' : 'A shark') + ' is after your fish. Get it in first!'); fx('raid', [60, 40, 60]); }
     const drop = () => { hooked.splice(hooked.indexOf(g.f), 1); lost.push(g.f); fight = null; fx('bad', [60, 40, 60]); };
     if (theft && !theft.out && theft.gap <= 0) { drop(); forget(g.f); g.f.hooks = 0; Object.assign(theft, { out: 'bite', t: 0, f: g.f }); shy = 3; state = 'down'; msg('The ' + theft.who.toLowerCase() + ' took your ' + g.f.sp + ' right off the hook.'); tell('steal'); }
     else if (g.t >= 1) {
@@ -4563,12 +4578,12 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const catchView = t => {
     const f = part === 'tank' ? prize : reveal[0], key = reveal.length ? part + (part === 'tank' ? tankSea : '') + cam.aspect.toFixed(2) : '';
     if (key !== scened) { const same = scened?.slice(0, 4) === key.slice(0, 4); scened = key; if (!same) born = t; strike(bang); strike(tank); bang = tank = null; camSide = Math.cos(boat.rotation.y) < 0 ? -1 : 1; if (key && part === 'new') bang = makeBang(reveal[0]); if (key && part === 'tank') tank = makeTank(tankSea); }
-    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; for (const n in R.poses) R.poses[n].visible = false;
+    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false;
     if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
     if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
     else if (up) { const g = boat.userData.man, hop = u < 1.05 ? Math.abs(Math.sin(u * 9)) * .16 : 0; g.position.y = .87 + hop; g.rotation.y = camSide * -Math.PI / 2 + .3 + Math.sin(t * .8) * .08; R.upper.rotation.set(0, 0, -.04); R.hd.rotation.set(0, Math.sin(t * .9) * .1, .06); boat.updateMatrixWorld();
-      const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, 0); R.upper.localToWorld(v); pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
+      const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, 0); R.upper.localToWorld(v); if (CAT.has) carry(f); else pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
     else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
   };
   let swum = 0;
@@ -4723,6 +4738,133 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   };
   // Fish outside the picture, or lost in the murk, are not worked out or drawn. They swim on all the same.
   const sees = new T.Frustum(), seesM = new T.Matrix4(), ballS = new T.Sphere(); let fresh3 = 0, tilt = 0;
+  // ---- The ship's cat ----
+  // Built from the same soft-edged blocks as the angler, facing +x with its paws at 0. Every pose is a row of numbers, and the cat eases from one row to the next.
+  // Each cat: a build and a coat. fat, long, leg, fluff, ears, tail are its shape (1 is the plain cat). coat(part, x, y, z, n) gives the colour of one small block: part is body, head, leg, tail or ear, n is a fixed random number from 0 to 1 for that block.
+  // On the body x runs from the rump (-.45) to the chest (.45) and y up from the middle of it; on the head x runs to the nose, on a leg y runs down to the paw (-.33), on the tail x is 0 at the root and 1 at the tip.
+  const stripe = (v, w, k) => Math.abs(((v / w) % 1 + 1) % 1 - .5) < k / 2, blot = (x, y, z, s) => Math.sin(x * 9 + s) + Math.sin(y * 8 + s * 2.1) + Math.sin(z * 10 + s * 3.7) + Math.sin((x - y + z) * 7 + s);
+  const COATS = {
+    Ginger: { eye: 0x7fd04a, nose: 0xe58a8a, collar: 0xc23323, coat(p, x, y, z, n) { const F = n > .5 ? 0xe58b34 : 0xda7d29, D = 0xad5417, W = 0xfff0d8;
+      if (p === 'body') return y < -.1 || x > .36 && y < .06 ? W : y > -.06 && stripe(x + Math.abs(z) * .25 + Math.sin(y * 14) * .015, .13, .4) || y > .13 && Math.abs(z) < .035 ? D : F;
+      if (p === 'head') return x > .2 && y < .06 || y < -.05 ? W : y > .13 && (Math.abs(z) < .02 || Math.abs(Math.abs(z) - .08) < .018) || x < .16 && y < .14 && stripe(y + x * .4, .1, .36) && Math.abs(z) > .15 ? D : F;
+      if (p === 'leg') return y < -.2 ? W : stripe(y, .09, .4) ? D : F; if (p === 'tail') return x > .88 || stripe(x, .2, .42) ? D : F; return F; } },
+    'Fluffy tabby': { fat: 1.12, leg: 1.1, fluff: 1, tail: 1.75, tuft: true, eye: 0xf2c13c, nose: 0xc9766a, coat(p, x, y, z, n) { const F = n > .6 ? 0x9a7a55 : n > .25 ? 0x86684a : 0x745840, D = 0x38291f, W = n > .5 ? 0xf0e2c8 : 0xe0cdac;
+      if (p === 'body') return x > .3 && y < .16 || y < -.13 ? W : y > .14 && Math.abs(z) < .06 || stripe(x + Math.sin(y * 11 + z * 5) * .04, .17, .4) ? D : F;
+      if (p === 'head') return x > .19 && y < .05 || y < -.04 ? W : y > .12 && (Math.abs(z) < .02 || Math.abs(Math.abs(z) - .08) < .02) || Math.abs(z) > .16 && stripe(y + x * .5, .11, .36) ? D : F;
+      if (p === 'leg') return y < -.24 ? W : stripe(y, .1, .4) ? D : F; if (p === 'tail') return x > .85 || stripe(x, .24, .4) ? D : F; return F; } },
+    Siamese: { fat: .82, leg: 1.16, ears: 1.35, tail: .72, eye: 0x45b4f5, nose: 0x3a2a24, collar: 0xd9a52c, coat(p, x, y, z, n) { const F = n > .5 ? 0xf4e8d2 : 0xeadbc0, M = 0xb8987a, D = n > .5 ? 0x46332a : 0x3b2a23;
+      if (p === 'body') return y > .1 + n * .08 || x < -.36 + n * .05 ? 0xdcc6a5 : F; if (p === 'head') { const r = Math.hypot((x - .26) * .8, (y - .07) * 1.15, z); return r < .15 + n * .02 ? D : r < .19 ? M : F; }
+      if (p === 'leg') return y < -.14 - n * .05 ? D : y < -.08 ? M : F; if (p === 'tail') return x < .12 ? M : D; return D; } },
+    Calico: { fat: 1.2, leg: .92, tail: 1.1, eye: 0xe9b83a, nose: 0xf0a0a0, collar: 0x2f8f94, coat(p, x, y, z, n) { const W = n > .5 ? 0xfaf6ec : 0xefe9dc, O = n > .5 ? 0xe38a35 : 0xd67a28, K = 0x2a2522;
+      if (p === 'body') { if (y < -.09) return W; const a = blot(x, y, z, 1.3); return a > 1.15 ? O : a < -.75 ? K : W; } if (p === 'head') return x > .2 && Math.abs(z) < .07 || y < 0 ? W : z > .03 ? O : z < -.05 ? K : W;
+      if (p === 'leg') return y < -.12 ? W : blot(x, y, z, 4) > 0 ? O : W; if (p === 'tail') return stripe(x, .62, .5) ? K : O; return z > 0 ? O : K; } },
+    'Black and white': { eye: 0x9be05a, nose: 0x2a2a2e, collar: 0xc8102e, bow: true, coat(p, x, y, z, n) { const K = n > .5 ? 0x26282e : 0x1d1f24, W = 0xf6f3ea;
+      if (p === 'body') return x > .3 && Math.abs(z) < .05 + (.12 - y) * .35 || y < -.12 ? W : K; if (p === 'head') return x > .2 && y < .05 || Math.abs(z) < .012 + (x > .15 ? .02 : 0) && y > .05 && y < .2 && x > .1 || y < -.06 ? W : K; if (p === 'leg') return y < -.2 ? W : K; if (p === 'tail') return x > .85 ? W : K; return K; } },
+    'One-eyed Jack': { fat: 1.08, eye: 0xffc21f, nose: 0x3c3436, patch: true, bandana: 0xc8202e, torn: true, kink: true, coat(p, x, y, z, n) { const K = n > .66 ? 0x4a5058 : n > .3 ? 0x3d434b : 0x343940, S = 0xc79a94;
+      if (p === 'body') return z > .1 && Math.abs(x + .2 - y * .5) < .017 && y > -.05 || z > .1 && y > -.05 && y < .13 && stripe(y, .06, .3) && Math.abs(x + .2 - y * .5) < .06 ? S : y < -.12 ? 0x5d646d : K; if (p === 'head') return x > .22 && y < .05 ? 0x6d747d : K; if (p === 'leg') return y < -.25 ? 0x5d646d : K; return K; } },
+    Hairless: { fat: .8, leg: 1.1, ears: 1.75, tail: .5, bald: true, eye: 0x63d3e8, nose: 0xd98a86, coat(p, x, y, z, n) { const F = n > .5 ? 0xe9b7a2 : 0xe2ab95, D = 0xc98c79;
+      if (p === 'body') return x > -.3 && x < .4 ? stripe(x, .1, .5) ? 0x1f3f78 : 0xf6f4ec : stripe(x + y * .4, .07, .3) ? D : F; if (p === 'head') return y > .15 && x > .04 && stripe(y + x * .5, .055, .35) || Math.abs(z) > .15 && stripe(y - x * .4, .07, .3) ? D : F;
+      if (p === 'leg') return y > -.12 ? 0x1f3f78 : y > -.15 ? 0xf6f4ec : stripe(y, .08, .25) ? D : F; if (p === 'tail') return stripe(x, .12, .3) ? D : F; return F; } },
+    'Ghost cat': { fluff: .45, tail: 1.4, eye: 0xffffff, nose: 0x8fe8ff, ghost: true, coat(p, x, y, z, n) { const c = n > .7 ? 0xd8fbff : n > .35 ? 0xa4ecfa : 0x7fd6ee; if (p === 'leg') return y < -.2 ? 0x4aa9d0 : c; if (p === 'tail') return x > .7 ? 0x4aa9d0 : c; if (p === 'body') return y < -.1 ? 0x5cbcdc : blot(x, y, z, 2) > 1.6 ? 0xffffff : c; return c; } },
+  };
+  // y height of the back, arch, tilt (sitting up), leg how much leg shows, hx hy where the head is, hp nod, hw turn, ear laid back, eye how open, jaw, tb where the tail starts, tc how it curls up, tw how it wraps round, puff.
+  const CP = {
+    sleep: { y: .2, arch: .12, tilt: 0, leg: .15, hx: .02, hy: -.2, hp: -.1, hw: -.75, ear: .12, eye: .05, jaw: 0, tb: 0, tc: 0, tw: .62, puff: 1 },
+    sit: { y: .5, arch: 0, tilt: .88, leg: .95, hx: -.06, hy: .1, hp: -.1, hw: -.9, ear: 0, eye: .8, jaw: 0, tb: -.75, tc: .3, tw: .15, puff: 1 },
+    run: { y: .46, arch: .02, tilt: 0, leg: 1, hx: .08, hy: .04, hp: 0, hw: 0, ear: .35, eye: 1, jaw: .2, tb: .2, tc: .12, tw: 0, puff: 1.1 },
+    eat: { y: .32, arch: .1, tilt: -.2, leg: .6, hx: .06, hy: -.12, hp: -.35, hw: -.7, ear: 0, eye: .3, jaw: .3, tb: .5, tc: .2, tw: 0, puff: 1 },
+    hiss: { y: .62, arch: .5, tilt: 0, leg: 1.25, hx: .02, hy: .02, hp: -.05, hw: -1.25, ear: 1.1, eye: 1.35, jaw: 1, tb: 1.2, tc: .1, tw: 0, puff: 2.3 },
+    stroke: { y: .46, arch: .16, tilt: 0, leg: 1, hx: .05, hy: .12, hp: .25, hw: -.9, ear: .1, eye: .12, jaw: 0, tb: 1.15, tc: .16, tw: 0, puff: 1.1 },
+  };
+  const BOXTOP = 1.5, CATZ = .8; let kit = null; // the box stands to one side, clear of the flagpole and the masts
+  // One part of the cat, from small blocks: every block of side Q inside the shape gets a colour, and only the faces you can see are kept.
+  const Q = .03, FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], specks = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const carve = (parent, m, [x0, x1, y0, y1, z0, z1], inside, tint) => {
+    const at = v => Math.round(v / Q), on = new Map(), key = (i, j, k) => i * 1e6 + j * 1e3 + k, pos = [], nor = [], col = [], idx = [], c = new T.Color();
+    for (let i = at(x0); i <= at(x1); i++) for (let j = at(y0); j <= at(y1); j++) for (let k = at(z0); k <= at(z1); k++) if (inside(i * Q, j * Q, k * Q, specks(i, j, k))) on.set(key(i, j, k), [i, j, k]);
+    for (const [i, j, k] of on.values()) {
+      const n = specks(k, i, j), near = FACES.map(f => on.has(key(i + f[0], j + f[1], k + f[2]))); if (near.every(Boolean)) continue;
+      c.set(tint(i * Q, j * Q, k * Q, n)).multiplyScalar(.93 + specks(j, k, i) * .14);
+      FACES.forEach((f, q) => { if (near[q]) return; const a = q >> 1, u = (a + 1) % 3, v = (a + 2) % 3, s = f[a], o = pos.length / 3; for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [i, j, k]; p[a] += s / 2; p[u] += du / 2; p[v] += dv / 2; pos.push(p[0] * Q, p[1] * Q, p[2] * Q); nor.push(...f); // a block with neighbours beside this corner sits in a dip, so the corner is darker
+          const e = [i, j, k], r = [i, j, k]; e[a] += s; e[u] += du; r[a] += s; r[v] += dv; const dip = 1 - .16 * (on.has(key(...e)) + on.has(key(...r))); col.push(c.r * dip, c.g * dip, c.b * dip); }
+        idx.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(w => w + o)); });
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); const o = new T.Mesh(g, m); parent.add(o); return o;
+  };
+  const makeCat = () => {
+    if (kit) for (const o of [kit.box, kit.g, kit.zs]) { o.parent?.remove(o); o.traverse(q => { if (q.isMesh) { q.material.dispose(); if (q.geometry.index && q.geometry.attributes.color) q.geometry.dispose(); } }); }
+    const L = COATS[coatNow()], { fat = 1, leg = 1, fluff = 0, ears: big = 1, tail: thick = 1 } = L, cm = c => mat(c, { flatShading: false, shininess: 8, emissive: new T.Color(c).multiplyScalar(.13) }), fur = L.ghost ? glow(0xffffff, { vertexColors: true, transparent: true, opacity: .82 }) : mat(0xffffff, { flatShading: false, vertexColors: true, shininess: L.bald ? 22 : 5, emissive: 0x17130f }), ink = glow(0x0a0b0d), eye = glow(L.eye), red = cm(0xa82a35), tooth = glow(0xfffbef), gold = cm(0xffd35c), pink = L.ghost ? 0xffffff : 0xe58a8a;
+    const grp = (x, y, z, p) => { const o = new T.Group(); o.position.set(x, y, z); p.add(o); return o; }, b = (p, m, w, h, d, x, y, z, e = .008) => put(soften(w, h, d, e), m, 1, 1, 1, x, y, z, p);
+    // An egg shape with squared-off sides, and shag: tufts that stick out of a long coat, thicker lower down.
+    const egg = (x, y, z, a, h, d, e = 2.6) => Math.abs(x / a) ** e + Math.abs(y / h) ** e + Math.abs(z / d) ** e, shag = (x, y, z, n) => 1 + fluff * (.12 + .28 * n * n + (y < 0 ? .16 : 0)) + (n - .5) * .06, G = v => v + fluff * .12;
+    const g = grp(0, 0, 0, boat), trunk = grp(0, .4, 0, g), fore = grp(0, 0, 0, trunk), hind = grp(0, 0, 0, trunk), head = grp(.4, .18, 0, fore), legs = [], tail = [], rump = grp(-.2, .17, 0, g), skin = p => (x, y, z, n) => L.coat(p, x, y, z, n);
+    carve(rump, fur, [-.32, .4, -.2, G(.26), -.4, .4], (x, y, z, n) => egg(x, y, z, .26, .21, .27 * fat) < shag(x, y, z, n) || egg(x - .24, y + .13, Math.abs(z) - .17, .14, .055, .075) < 1, (x, y, z, n) => x > .2 ? L.coat('leg', 0, -.3, 0, n) : L.coat('body', x - .2, y, z, n));
+    carve(fore, fur, [-.06, G(.48), G(.24) * -1, G(.34), G(-.3) - fluff * .24, G(.3)], (x, y, z, n) => egg(x - .17, y + (x > .1 ? 0 : 0), z, .29, .195, .2 * fat, 3) < shag(x, y, z, n) || egg(x - .35, y - .09, z, .12 + fluff * .05, .19 + fluff * .05, .15 * fat + fluff * .05) < shag(x, y, z, n), skin('body'));
+    carve(hind, fur, [G(.48) * -1, .06, G(.26) * -1, G(.26), G(-.3) - fluff * .24, G(.3)], (x, y, z, n) => egg(x + .19, y, z, .27, .2, .215 * fat, 2.8) < shag(x, y, z, n), skin('body'));
+    for (const [p, x, f] of [[fore, .29, 1], [hind, -.31, 0]]) for (const s of [1, -1]) { const l = grp(x, -.1, s * .12 * (fat + .06), p); carve(l, fur, [-.15, .16, -.34, .14, -.13, .13], (x, y, z, n) => y < -.24 ? egg(x - .025, y + .29, z, .1, .055, .078) < 1.05 && !(x > .07 && y > -.29 && Math.abs(z) < .02) : egg(x, 0, z, f ? .072 : .078 + Math.max(0, y + .12) * .35, 1, .066 * Math.sqrt(fat)) < shag(x, 1, z, n) && y < (f ? .06 : .1), skin('leg')); legs.push(l); }
+    // The head: skull, cheeks, brow and muzzle.
+    carve(head, fur, [-.2, .36, -.17, .3, -.36, .36], (x, y, z, n) => egg(x - .07, y - .09, z, .185, .175, .215, 2.8) < 1 + (n - .5) * .04 || egg(x - .06, y - .02, Math.abs(z) - .13, .13 + fluff * .03, .12 + fluff * .04, .095 + fluff * .07) < 1 + fluff * n * .3 || egg(x - .24, y - .015, Math.abs(z) - .045, .085, .065, .07) < 1 || egg(x - .22, y - .07, z, .08, .07, .05) < 1, skin('head'));
+    const nose = cm(L.nose); b(head, nose, .035, .03, .07, .325, .062, 0); b(head, nose, .03, .03, .03, .328, .036, 0); b(head, ink, .012, .035, .012, .33, .008, 0); for (const s of [1, -1]) { b(head, ink, .012, .012, .045, .328, -.012, s * .026); for (let i = 0; i < 3; i++) b(head, ink, .01, .01, .01, .322, .02 - i % 2 * .018, s * (.055 + i * .013), .002); }
+    const ears = [1, -1].map(s => { const e = grp(.05, .22, s * .145, head), H = .17 * big, cut = L.torn && s > 0; carve(e, fur, [-.08, .08, -.04, H + .04, -.16, .16], (x, y, z) => { const w = (1 - Math.max(0, y) / H) * .085 * (1 + (big - 1) * .5) + .012; return y <= H && Math.abs(z - s * y * .3) < w && Math.abs(x + y * .12) < .034 && !(cut && y > H * .5 && z * s > .0); }, (x, y, z, n) => x > .01 && Math.abs(z - s * y * .3) < (1 - Math.max(0, y) / H) * .06 && y > -.01 && y < H * .75 ? L.ghost ? 0xffffff : L.bald ? 0xd98f84 : 0xe59a94 : L.coat('ear', x, y, z + s * .1, n));
+      if (L.tuft) { const k = cm(0x38291f); b(e, k, .025, .09, .025, 0, H + .05, s * H * .32); b(e, cm(0xf0e2c8), .03, .05, .09, .035, .03, 0); } if (cut) b(e, gold, .03, .06, .03, .04, .06, s * .085); return e; });
+    const eyes = [1, -1].map(s => { const e = grp(.247, .125, s * .108, head), far = L.patch && s > 0; if (far) { for (const [h, d] of [[.15, .1], [.12, .15]]) b(e, ink, .035, h, d, 0, 0, 0, .006); e.name = 'patch'; return e; } const iris = L.ghost ? eye : cm(L.eye); for (const [h, d] of [[.13, .07], [.1, .11], [.07, .13]]) b(e, ink, .016, h, d, 0, 0, 0, .002); for (const [h, d] of [[.108, .055], [.082, .088], [.052, .108]]) b(e, eye, .016, h, d, .005, 0, 0, .002); b(e, iris, .016, .022, .082, .0062, .03, 0, .002); b(e, ink, .016, .088, .026, .0075, 0, 0, .002); b(e, ink, .016, .05, .038, .0075, 0, 0, .002); b(e, tooth, .016, .024, .024, .0095, .026, .024, .002); return e; });
+    // The eye patch hangs on a strap, and the bandana is the top of the skull again, one block bigger, with a knot behind.
+    if (L.patch) { const st = b(head, ink, .385, .024, .445, .07, .195, 0, .008); st.rotation.x = -.1; }
+    if (L.bandana) { carve(head, fur, [-.2, .33, .2, .33, -.3, .3], (x, y, z) => egg(x - .07, y - .09, z, .215, .205, .245, 2.8) < 1 && y > .215, (x, y, z) => stripe(x + .03, .12, .28) && stripe(z, .12, .28) ? 0xf6f4ec : L.bandana); const r = cm(L.bandana); b(head, r, .08, .08, .08, -.17, .2, 0, .02); b(head, r, .15, .045, .06, -.24, .16, .05, .012).rotation.z = .5; b(head, r, .13, .045, .06, -.22, .13, -.05, .012).rotation.z = .8; }
+    if (L.collar) { const c = cm(L.collar), r = grp(.36, .07, 0, fore); r.rotation.z = -.35; b(r, c, .07, .45, .27 + .11 * fat, 0, 0, 0, .025); for (let i = -2; i < 3; i++) b(r, gold, .05, .024, .024, -.0, -.217, i * .055, .004); if (L.bow) { for (const s of [1, -1]) { b(r, c, .05, .11, .1, .05, -.16, s * .075, .015); b(r, c, .055, .07, .05, .05, -.16, s * .03, .01); } b(r, cm(0x8d0b20), .07, .05, .05, .055, -.16, 0, .01); } else { b(r, gold, .07, .07, .07, .05, -.2, 0, .025); b(r, ink, .01, .012, .05, .087, -.21, 0, .002); } }
+    const jaw = grp(.2, -.05, 0, head); b(jaw, red, .1, .03, .15, .05, .02, 0, .01); b(jaw, cm(0xf08a90), .08, .012, .06, .06, .036, 0, .004); carve(jaw, fur, [-.03, .14, -.06, .02, -.12, .12], (x, y, z) => egg(x - .05, y + .02, z, .085, .035, .095) < 1, (x, y, z, n) => L.coat('head', .28, -.06, z, n));
+    for (const s of [1, -1]) { b(jaw, tooth, .022, .045, .022, .1, .035, s * .055, .005); b(head, tooth, .026, .07, .026, .29, -.075, s * .055, .006).name = 'fang'; if (!L.bald) for (const y of [0, .03, .06]) { const w = b(head, tooth, .008, .008, .23, .27, -.005 + y, s * .2, .002); w.rotation.y = s * .25; w.rotation.x = -s * (y * 6 - .16); } }
+    let at = grp(-.41, .08, 0, hind); for (let i = 0; i < 6; i++) { const w = .052 * thick * (fluff ? 1.05 + Math.sin((i + 1) / 7 * Math.PI) * .3 : 1.06 - i * .05); carve(at, fur, [-.21, .05, -.14, .14, -.14, .14], (x, y, z, n) => x > -.19 && Math.hypot(x > -.02 ? x + .02 : i === 5 && x < -.14 ? (x + .14) * 1.4 : 0, y, z) < w * (1 + fluff * n * .45), (x, y, z, n) => L.coat('tail', (i - x / .155) / 6.2, y, z, n)); tail.push(at); at = grp(-.155, 0, 0, at); if (L.kink && i === 3) at.rotation.order = 'ZXY'; }
+    if (L.ghost) { const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0x7fe0ff, transparent: true, opacity: .4, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(2.2, 1.7, 1); halo.position.set(0, .45, 0); g.add(halo); }
+    // The cool box it lives on.
+    const box = grp(boat.userData.man.position.x - 1.95, .86, CATZ, boat), white = cm(0xeef3f2), blue = cm(0x2c7fae); b(box, white, 1.2, .46, .86, 0, .23, 0, .06); b(box, blue, 1.28, .17, .94, 0, .54, 0, .05); b(box, blue, 1.22, .08, .88, 0, .12, 0, .02); for (const s of [1, -1]) b(box, cm(0x20262a), .3, .07, .05, 0, .42, s * .45, .02);
+    const zs = grp(0, 0, 0, boat); for (let i = 0; i < 3; i++) { const z = grp(0, 0, 0, zs), zm = glow(0xfff8e6); b(z, zm, .22, .05, .05, 0, .1, 0, .01); b(z, zm, .22, .05, .05, 0, -.1, 0, .01); b(z, zm, .25, .05, .05, 0, 0, 0, .01).rotation.z = .75; }
+    kit = { on: boat, coat: coatNow(), g, box, zs, trunk, fore, hind, head, legs, tail, leg, ears, eyes, jaw, rump, fangs: head.children.filter(o => o.name === 'fang'), p: kit?.p || { ...CP.sleep }, yaw: kit?.yaw ?? 0 };
+  };
+  const catAt = new T.Vector3(), mouthAt = new T.Vector3();
+  const catStep = (t, dt) => {
+    if (kit?.on !== boat || kit.coat !== coatNow()) makeCat();
+    const m = boat.userData.man, hx0 = kit.box.position.x, face = trophy() ? camSide : 1, M2 = CAT.mode, u = CAT.t, home = catAt.set(hx0, BOXTOP, CATZ); const size = 1.15; let yaw = face > 0 ? 0 : Math.PI, want = CP[M2] || CP.run, bob = 0;
+    // Leaping out of its nap, up to the fish in the angler's hands, and back to the box with it.
+    const hands = [m.position.x - .25, .87 + 1.95, .55 * face];
+    if (M2 === 'leap') { const k = Math.min(1, u / .5); home.set(hx0 + (hands[0] - hx0) * k, BOXTOP + (hands[1] - BOXTOP) * k + Math.sin(Math.PI * k) * .7, CATZ + (hands[2] - CATZ) * k); bob = .5 - k * .6; yaw = face > 0 ? -.25 : .25; want = CP.run; }
+    if (M2 === 'dash') { const k = Math.min(1, u / .5); home.set(hands[0] + (hx0 - hands[0]) * k, hands[1] + (BOXTOP - hands[1]) * k + Math.sin(Math.PI * k) * .35, CATZ + (hands[2] - CATZ) * (1 - k)); bob = -.2 + k * .2; yaw = Math.PI; want = CP.run; }
+    if (M2 === 'eat') yaw = face > 0 ? 0 : Math.PI;
+    if (CAT.near && M2 === 'sleep') { want = CP.sit; yaw = -.5; } // it wakes and looks at you when you come close
+    if (CAT.alarm) want = CP.hiss;
+    const P = kit.p, sp = 1 - Math.exp(-dt * (want === CP.hiss || want === CP.run ? 14 : 6)); for (const k in P) P[k] += (want[k] - P[k]) * sp;
+    kit.yaw += Math.atan2(Math.sin(yaw - kit.yaw), Math.cos(yaw - kit.yaw)) * (1 - Math.exp(-dt * 16));
+    // When it faces the other way the head turns to the other side, so that it still looks at you.
+    const side = Math.cos(kit.yaw) * face < 0 ? -1 : 1, g = kit.g, breath = Math.sin(t * (P.eye < .1 ? 1.7 : 3)) * .012, shake = CAT.alarm ? Math.sin(t * 47) * .012 : 0;
+    g.position.copy(home); g.scale.setScalar(size); g.rotation.set(shake, kit.yaw, bob);
+    const c = Math.cos(P.tilt), s = Math.sin(P.tilt); kit.trunk.position.set(shake, P.y + breath, 0); kit.trunk.rotation.z = P.tilt; kit.fore.rotation.z = -P.arch; kit.hind.rotation.z = P.arch; kit.fore.position.y = kit.hind.position.y = P.arch * .1; kit.trunk.scale.set(1, 1 + breath, 1 + breath * 1.5);
+    kit.rump.visible = P.tilt > .3; kit.rump.scale.setScalar(clamp(P.tilt / .88, .1, 1)); // sitting, its haunches spread out
+    const run2 = M2 === 'leap' || M2 === 'dash'; kit.legs.forEach((l, i) => { const f = i < 2, base = -P.tilt + (f ? P.arch : -P.arch); l.rotation.z = base + (run2 ? (f ? .9 : -.9) * Math.cos(u * 9) : 0) + (CAT.alarm ? (f ? .1 : -.1) : 0) + 0; l.scale.y = Math.max(.1, kit.leg * P.leg * (P.tilt > .4 ? f ? 1.42 : .1 : 1)); });
+    kit.head.position.set(.4 + P.hx, .18 + P.hy, 0); kit.head.rotation.set(0, 0, 0); kit.head.rotation.order = 'YZX'; kit.head.rotation.y = P.hw * side + (P.eye > .5 && !CAT.alarm ? Math.sin(t * .7) * .16 : 0); kit.head.rotation.z = P.hp - P.tilt + P.arch + (M2 === 'eat' ? Math.sin(t * 13) * .1 : 0);
+    kit.ears.forEach((e, i) => { e.rotation.x = (i ? -1 : 1) * P.ear * .9; e.rotation.z = P.ear * .7 + (Math.sin(t * 1.3 + i * 2) > .985 ? .3 : 0); }); const blink = P.eye > .5 && !CAT.alarm && t % 3.7 < .12 ? .08 : 1; kit.eyes.forEach(e => e.name || e.scale.set(1, Math.max(.05, P.eye * blink), P.eye > 1 ? P.eye : 1));
+    kit.jaw.rotation.z = -P.jaw * .75 - (M2 === 'eat' ? Math.abs(Math.sin(t * 13)) * .3 : 0); kit.fangs.forEach(o => { o.visible = P.jaw > .4; });
+    kit.tail.forEach((o, i) => { o.rotation.z = (i ? -P.tc : -P.tb - P.tilt * .3) + (i && P.tb > .1 ? Math.sin(t * (CAT.alarm ? 11 : 2.4) - i * .7) * .09 : 0); o.rotation.y = P.tw * (i ? 1 : 1.4) * side * -1; const w = i ? 1 : P.puff; o.scale.set(1, w, w); });
+    // Sleepy letters drift up from it.
+    kit.zs.visible = want === CP.sleep; kit.zs.children.forEach((z, i) => { const q = (t * .28 + i / 3) % 1; z.position.set(home.x + (.45 + q * .5) * face, home.y + .5 + q * 1.1, .35 * face + CATZ); z.scale.set(face * (.4 + q * .8), .4 + q * .8, 1); z.scale.multiplyScalar(Math.min(1, (1 - q) * 4)); });
+    g.updateMatrixWorld(true);
+  };
+  // The stolen fish hangs crosswise from its mouth.
+  const carry = f => { kit.g.updateMatrixWorld(true); mouthAt.set(.33, -.06, 0); kit.head.localToWorld(mouthAt); pose(f, mouthAt, longOf(f) * (CAT.mode === 'eat' ? Math.max(.01, 1 - CAT.t / 1.7) : 1) * .58, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + Math.sin(clock * 9) * .08, Math.sin(clock * 11) * (CAT.mode === 'eat' ? .25 : .1), false); };
+  // Close to the cat while its page is open: nearK 0 leaves the view alone, 1 looks at the box from beside the boat. On a phone the cat stands in the top half, clear of the buttons.
+  let nearK = 0, stealK = 0; const goA = new T.Vector3(), camW = new T.Vector3(), camV = new T.Quaternion();
+  const catCam = dt => {
+    if (kit?.on !== boat || kit.coat !== coatNow()) makeCat();
+    nearK = clamp(nearK + (CAT.near ? 1 : -1) * dt * 1.6, 0, 1); if (nearK <= 0 || state !== 'idle' || trophy()) return;
+    const k = nearK * nearK * (3 - 2 * nearK), x = kit.box.position.x, wide3 = cam.aspect > 1;
+    camW.copy(cam.position); camV.copy(cam.quaternion); camT.set(x + .7, BOXTOP + 1.5, CATZ + (wide3 ? 5 : 6.6)).applyMatrix4(boat.matrixWorld); cam.position.copy(camT); goA.set(x + (wide3 ? .1 : .15), BOXTOP - (wide3 ? .5 : 1), CATZ).applyMatrix4(boat.matrixWorld); cam.lookAt(goA);
+    cam.position.lerp(camW, 1 - k); cam.quaternion.slerp(camV, 1 - k);
+  };
+  // While it steals, the catch view draws back far enough to show the box as well.
+  const stealCam = dt => {
+    stealK = trophy() ? stealK + ((CAT.busy() ? 1 : 0) - stealK) * (1 - Math.exp(-dt * 9)) : 0; if (stealK < .01) return;
+    const m = boat.userData.man.position, wide3 = cam.aspect > 1; camW.copy(cam.position); camV.copy(cam.quaternion);
+    camT.set(m.x - .85, m.y + 1.7, (wide3 ? 7 : 9.4) * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camT); camT.set(m.x - .85, m.y + (wide3 ? 1.95 : 1.3), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.position.lerp(camW, 1 - stealK); cam.quaternion.slerp(camV, 1 - stealK);
+  };
   const frame = () => {
     pace(); if (HUT.open === 'in') return roomFrame(); if (part === 'new' && reveal.length && scened && clock - born > 1.9) part = 'hold'; if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
     const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
@@ -4759,7 +4901,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     else if (HUT.open) yardCam(t, dt); else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
     const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
-    sirenCam(dt);
+    sirenCam(dt); stealCam(dt); catCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
     if (deck) { const m = ud.man.position, s2 = camSide2(), wide3 = cam.aspect > 1; camT.set(m.x + (wide3 ? 2 : 1), m.y + 2.6, (wide3 ? 11 : 15) * s2).applyMatrix4(boat.matrixWorld); if (was3.deck) cam.position.lerp(camT, 1); else cam.position.copy(camT); camT.set(m.x + (wide3 ? 2.4 : 1), m.y + 1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } was3.deck = deck;
@@ -4795,7 +4937,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
-    sirenStep(t, dt, bx); act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catchView(t);
+    sirenStep(t, dt, bx); act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t);
     marketStep(t, dt, state !== 'idle');
     towStep(t, dt); yardStep();
     made = made.filter(f => f.g.userData.on === tick || theft?.f === f && theft.out || (scrap(f), false)); if (theft?.f?.g && theft.t >= 2.6) theft.f.g.visible = false;
@@ -4853,12 +4995,13 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const under = ambience(cam, cast); if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
-    const inset = !!save.pip && under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
+    const watch = CAT.pip > 0, inset = (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
-      const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = box.offsetWidth || Math.round(w * .27), ih = box.offsetHeight || Math.round(hh * .36), m = ud.man.position, sw = Math.sin(t * .3) * .5;
+      const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = box.clientWidth || Math.round(w * .27), ih = box.clientHeight || Math.round(hh * .36), left = box.offsetLeft + box.clientLeft, low = hh - box.offsetTop - box.clientTop - ih, m = ud.man.position, sw = Math.sin(t * .3) * .5;
       cam2.aspect = iw / ih; cam2.updateProjectionMatrix(); cam2.position.set(m.x + 4.2 + sw, m.y + 2.7, 5.4 - sw).applyMatrix4(boat.matrixWorld); cam2.position.y = Math.max(cam2.position.y, heave(cam2.position.x, cam2.position.z) + 1.2); cam2.lookAt(camT.set(m.x + .9, m.y + 1.95, 0).applyMatrix4(boat.matrixWorld));
+      if (watch) { const x = kit.box.position.x; cam2.position.set(x + .5, BOXTOP + 1, CATZ + (iw > ih * 1.6 ? 2.9 : 3.7)).applyMatrix4(boat.matrixWorld); cam2.lookAt(camT.set(x, BOXTOP + .5, CATZ).applyMatrix4(boat.matrixWorld)); } // the cat, while it gives its warning
       const hid = [ring.visible, rip.visible]; ring.visible = rip.visible = false;
-      ambience(cam2, false); ren.setScissorTest(true); ren.setViewport(w * .015, hh * .975 - ih, iw, ih); ren.setScissor(w * .015, hh * .975 - ih, iw, ih); ren.render(scene, cam2); ren.setScissorTest(false); ren.setViewport(0, 0, w, hh); [ring.visible, rip.visible] = hid;
+      ambience(cam2, false); ren.setScissorTest(true); ren.setViewport(left, low, iw, ih); ren.setScissor(left, low, iw, ih); ren.render(scene, cam2); ren.setScissorTest(false); ren.setViewport(0, 0, w, hh); [ring.visible, rip.visible] = hid;
     }
     catchWords(); if (snap?.c) mount(snap.c);
   };
@@ -5110,7 +5253,7 @@ const menu = on => {
   name.textContent = daily ? daily.cup ? 'Back to the contest' : daily.duel ? 'Back to the challenge' : 'Back to the fish-off' : 'Daily fish-off';
   more.textContent = daily?.cup ? daily.cup.sp + ' · ' + (daily.casts === 1 ? 'last cast' : daily.casts + ' casts left') : daily?.duel ? 'One cast to beat ' + kgs(daily.duel.kg) : daily ? 'Cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS : o.sp + ' pays double · ' + (b !== undefined ? 'your best £' + b.toLocaleString() : 'new sea in ' + until());
   { const c = cupNow(), q = save.cups?.[c.wk]; $('fg-m-cup').lastElementChild.textContent = !c.on ? 'Starts in ' + cupLeft(c) : c.sp + ' · ' + (q?.left === 0 ? 'best ' + kgs(q.kg) : (q?.left ?? GO) + (q?.left === 1 ? ' cast left' : ' casts left')); }
-  $('fg-m-free').textContent = daily ? daily.cup ? 'Leave the contest' : daily.duel ? 'Leave the challenge' : 'Quit fish-off' : 'Go fishing'; $('fg-m-bait').textContent = bait() + ' on the hook'; $('fg-m-goals').hidden = $('fg-m-stall').hidden = $('fg-m-shop').hidden = $('fg-m-hut').hidden = !!daily; $('fg-m-hut').lastElementChild.textContent = STAGES[hutSave().stage][0]; $('fg-m-goals').lastElementChild.textContent = badgeCount() + ' won'; menuBoat();
+  $('fg-m-free').textContent = daily ? daily.cup ? 'Leave the contest' : daily.duel ? 'Leave the challenge' : 'Quit fish-off' : 'Go fishing'; $('fg-m-bait').textContent = bait() + ' on the hook'; $('fg-m-cat').lastElementChild.textContent = catSave().fed ? 'Fed and on watch' : 'Hungry'; $('fg-m-cat').hidden = $('fg-m-goals').hidden = $('fg-m-stall').hidden = $('fg-m-shop').hidden = $('fg-m-hut').hidden = !!daily; $('fg-m-hut').lastElementChild.textContent = STAGES[hutSave().stage][0]; $('fg-m-goals').lastElementChild.textContent = badgeCount() + ' won'; menuBoat();
 };
 const page = name => {
   const sheet = document.querySelector('#fg-menu .sheet'), home = document.querySelector('#fg-menu .home'); sheet.hidden = !name; home.hidden = !!name;
@@ -5211,7 +5354,7 @@ const buy = k => {
   hud(); shop();
 };
 // One press, from the picture, the red button or the keyboard. It winds up a cast, thrown when it is let go, or it takes hold of the reel; the press that casts never reels.
-const press = () => { if (state === 'idle') { if (reveal.length ? clock - landedAt < .5 : clock - restAt < 1) return; if (reveal.length) { mouse = null; /* the sea is not under the mouse on the catch screen */ return stepBack(); }
+const press = () => { if (state === 'idle') { if (CAT.near) return CAT.stroke(); if (reveal.length ? clock - landedAt < .5 : clock - restAt < 1) return; if (reveal.length) { mouse = null; /* the sea is not under the mouse on the catch screen */ return stepBack(); }
     if (!lureMode || dcDue || dressing) return action();
     const from = aimSpot() || ahead(), dx = from.x - boatX; going = false; sail = sailZ = 0; wind = { t: 0, from, side: Math.abs(dx) > 15 ? Math.sign(dx) : Math.cos(turn) < 0 ? -1 : 1 }; held = true; return kick(); } /* step() throws it once the press is let go */ if (!held) pressed = true; held = true; };
 const point = e => {
@@ -6019,6 +6162,57 @@ $('fg-hang').addEventListener('click', () => { const k = spKey(reveal[0]); HUT.s
   on('pointerup', e => { const tap = d && !d.moved; d = null; if (!tap || HUT.open !== 'in') return; const r = cv.getBoundingClientRect(), hit = R?.hutPick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (hit && HUT.hold) return HUT.hang(HUT.hold, hit.spot); HUT.sel = hit && hit.key !== HUT.sel ? hit.key : ''; if (hit) { HUT.tab = 'fish'; HUT.pan = hit.x; } HUT.draw(); });
   on('pointercancel', () => { d = null; }); on('pointerleave', () => {});
   globalThis.addEventListener?.('keydown', e => { if (!HUT.open) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') HUT.show(HUT.open === 'in' ? 'out' : ''); else if (by) HUT.pan += by; else if (e.target === cv && e.key === ' ') ; else return; e.preventDefault(); e.stopPropagation(); }, true); }
+// ---- The ship's cat ----
+// It naps on the cool box. Small fish are its pay: it takes one out of your hands now and then until it is full. A fed cat wakes and hisses before a hunter comes for your fish, or when the boss is close, and each warning uses up one fish. A hungry one sleeps through it.
+// save.cat = { coat, fed }. mode: sleep, leap, dash, eat, stroke. alarm: it is hissing. pip: seconds the small picture of it stays up. In the daily fish-off it only naps, so that every player gets the same.
+const COAT_NAMES = ['Ginger', 'Fluffy tabby', 'Siamese', 'Calico', 'Black and white', 'One-eyed Jack', 'Hairless', 'Ghost cat'], CATFULL = 3, SMALL = 3; // SMALL: it takes fish under this many kilos
+const catSave = () => save.cat ??= { coat: 'Ginger', fed: 1 }, coatNow = () => COAT_NAMES.includes(catSave().coat) ? catSave().coat : 'Ginger';
+const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false, fish: null, wait: 0, turn: 0, lead: 0, seen: false, cap: '',
+  set(m) { this.mode = m; this.t = 0; },
+  busy() { return this.mode === 'leap' || this.mode === 'dash' || this.mode === 'eat'; },
+  // Called with what was landed. It leaves alone anything special: a new species, a best, a won back hook, a rare one, or one a buyer has ordered.
+  landed(list) {
+    this.fish = null; const f = list[0], o = orderNow(); if (daily || dcDue || list.length !== 1 || save.log.n < 4 || catSave().fed >= CATFULL || stowed.length) return; // stowed: the hold was full, so a fish has just gone back in the water
+    if (f.kg >= SMALL || f.boss || f.fresh || f.pb || f.kg > f.was || f.won || f.rar > 1 || o && fishFits(o.w, f)) return;
+    if (catSave().fed && ++this.turn % 2) return; // hungry it takes every one, otherwise every other
+    this.fish = f; this.wait = 1.1;
+  },
+  steal() { this.wait = 0; this.set('leap'); fx('raid', [20]); tell('chirp'); },
+  eaten() {
+    const f = this.fish, i = save.hold.findIndex(r => r.seed === f.seed && r.kg === f.kg), c = catSave(); if (i >= 0) save.hold.splice(i, 1);
+    this.has = false; this.fish = null; c.fed = Math.min(CATFULL, c.fed + 1); this.set('sleep'); reveal = []; restAt = clock; tell('purr'); store();
+    msg('The cat ate your ' + f.sp.toLowerCase() + '. ' + (c.fed < CATFULL ? 'A fed cat hisses before a hunter comes.' : 'It is full, and on watch.')); hud();
+  },
+  // A hunter is about to come for the fish on the line. False holds it back while the cat gives its warning.
+  clear(who) {
+    if (this.lead > 0) return false; if (this.seen) return true; this.seen = true;
+    if (!catSave().fed) { this.pip = 3; this.cap = 'Zzz. The cat is hungry, so it sleeps'; return true; }
+    this.hiss('Hiss! ' + who + ' is coming'); this.lead = 4; return false;
+  },
+  hiss(cap) { catSave().fed--; this.alarm = true; this.pip = 5.5; this.cap = cap; fx('raid', [60, 40, 60]); tell('hiss'); store(); },
+  step(dt) {
+    this.t += dt; this.lead = Math.max(0, this.lead - dt); if (this.pip > 0 && (this.pip -= dt) <= 0) this.alarm = false;
+    if (state === 'idle') { this.seen = this.alarm = false; this.pip = this.lead = 0; }
+    else if (quiet && !this.seen && catSave().fed) { this.seen = true; this.hiss('Hiss! ' + BOSS[seaNow()].name + ' is close'); }
+    if (this.near && (state !== 'idle' || sail || sailZ || dressing || !$('fg-menu').hidden)) this.show(false);
+    if (this.mode === 'stroke' && this.t > 2.4) this.set('sleep');
+    if (this.fish && !reveal.length) { this.fish = null; this.has = false; this.set('sleep'); } // you sailed off with it
+    if (this.fish && this.wait > 0 && part === 'hold' && (this.wait -= dt) <= 0) this.steal();
+    if (this.mode === 'leap' && this.t > .5) { this.has = true; this.set('dash'); } else if (this.mode === 'dash' && this.t > .5) this.set('eat'); else if (this.mode === 'eat' && this.t > 1.6) this.eaten();
+  },
+  hud() { const st = cv.parentNode, p = $('fg-pip'), c = $('fg-hiss'), on = this.pip > 0 && state !== 'idle'; st.classList.toggle('catting', this.busy()); st.classList.toggle('at-cat', this.near); p.classList.toggle('cat', on); p.classList.toggle('hiss', on && this.alarm); c.classList.toggle('hiss', this.alarm); c.hidden = !on; if (on && c.textContent !== this.cap) c.textContent = this.cap; $('fg-cat').hidden = !this.near; },
+  // Its page: close to the cat, with its coats and a stroke.
+  show(on) {
+    this.near = on; if (this.mode === 'stroke') this.set('sleep'); const p = $('fg-cat'); p.textContent = ''; if (!on) { cv.focus({ preventScroll: true }); return this.hud(); }
+    const c = catSave(), h = el('div', 'hd', null, p); el('h2', '', 'Ship’s cat', h); const s = el('b', '', (c.fed ? 'Fed ' : 'Hungry ') + '■'.repeat(c.fed) + '□'.repeat(CATFULL - c.fed), h); s.setAttribute('aria-label', c.fed + ' of ' + CATFULL + ' fish in its belly');
+    el('p', '', 'It helps itself to small fish. Each one buys a warning: a hiss before an orca, a shark or the boss gets to your line.', p);
+    const row = el('div', 'coats', null, p); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Coat'); for (const k of COAT_NAMES) { const b = el('button', '', k, row); b.setAttribute('aria-pressed', k === coatNow()); b.addEventListener('click', () => { c.coat = k; store(); for (const o of row.children) o.setAttribute('aria-pressed', o === b); }); }
+    const end = el('div', 'end', null, p), b = el('button', 'go', 'Stroke it', end); b.addEventListener('click', () => this.stroke()); el('button', '', 'Done', end).addEventListener('click', () => this.show(false)); b.focus({ preventScroll: true }); this.hud();
+  },
+  stroke() { this.set('stroke'); tell('purr'); },
+};
+$('fg-m-cat').addEventListener('click', () => { if (state !== 'idle') return msg('Reel in first.'); reveal = []; menu(false); CAT.show(true); hud(); });
+$('fg-cat').addEventListener('keydown', e => { if (e.key === 'Escape') CAT.show(false); });
 const boot = d => {
   const old = Object.keys(stored).length || Object.keys(d).length; Object.assign(save, d, stored); save.hold ??= []; ship();
   save.open ??= old ? WATERS.slice(0, 5) : ['pond']; save.sea ??= old ? 'north' : 'pond'; // anyone who played before the pond keeps the five waters there were then
