@@ -2898,8 +2898,8 @@ const CHESTS = { pond: 45, river: 170, north: 850, arctic: 3000, tropic: 7500, d
 const GILDED = { pond: [4, 100, 'Carp', 'Goldfish', 'Bream'], river: [9, 350, 'Trout', 'Salmon', 'Barbel'], north: [21, 2200, 'Cod', 'Bream', 'Sunfish'], arctic: [26, 6000, 'Halibut', 'Char', 'Lumpsucker'], tropic: [28, 14000, 'Grouper', 'Snapper', 'Parrotfish'], dino: [34, 20000, 'Xiphactinus', 'Bothriolepis', 'Trilobite'] }; // the golden fish: kg, what it sells for, and which kinds
 const marksOf = () => daily ? [] : PLACES[seaNow()] || [];
 const rockAt = x => { const m = marksOf().find(m => Math.abs(x - m[1]) < (fw() ? 9 : 12)); return m ? m[2] + (fw() ? 8 : 11) : -999; }; // no casting on to a landmark
-// BOT: ph, what is going on: 'pull' the bottle is coming up, 'read' the paper is open, 'haul' the chest is on the hook, 'open' it is being opened; t, seconds into it. due: a bottle is waiting for this cast. gold: the golden fish, once it has come. right: seconds with every clue right. quiet: in the right place at the right time, where other fish leave the bait alone.
-const BOT = { ph: '', t: 0, due: false, bob: 0, hit: false, gold: null, right: 0, quiet: false, slip: false, tip: '', cls: '', key: '' };
+// BOT: ph, what is going on: 'pull' the bottle is coming up, 'read' the paper is open, 'haul' the chest is on the hook, 'open' it is being opened; t, seconds into it. due: a bottle is waiting for this cast. gold: the golden fish, once it has come. right: seconds with every clue right. quiet: in the right place at the right time, where other fish leave the bait alone. spot: where the bait came down; the current may carry it on from there.
+const BOT = { ph: '', t: 0, due: false, bob: 0, hit: false, gold: null, right: 0, spot: 0, quiet: false, slip: false, tip: '', cls: '', key: '' };
 const bottles = () => save.bottles ??= { read: 0, wait: 0, chests: 0, gold: 0 };
 const noteOut = v => !daily && !!save.bottle && !save.bottle.off && save.bottle.sea === seaNow() && (!v || save.bottle.v === v);
 const digging = () => noteOut('map') && !BOT.ph, botBusy = () => BOT.ph === 'read' || BOT.ph === 'open';
@@ -2924,7 +2924,7 @@ const botLanding = () => {
   if (hooked.includes(g)) { bottles().gold++; save.bottle = null; g.riddle = true; } else BOT.slip = true; return false;
 };
 const clues = b => [MARKS[b.mark][1], HOURS[b.part], FATHOMS[b.deep]];
-const cluesOk = b => { const m = PLACES[b.sea].find(m => m[0] === b.mark), out = state !== 'idle' && thr <= 0; return [Math.abs((out ? hx : boatX) / M - m[1]) < (fw() ? 13 : 21), partOf(spell()) === b.part, out && Math.abs(depth - b.deep) <= (b.deep < 20 ? 2.5 : 4.5)]; };
+const cluesOk = b => { const m = PLACES[b.sea].find(m => m[0] === b.mark), out = state !== 'idle' && thr <= 0; return [Math.abs((out ? BOT.spot : boatX) / M - m[1]) < (fw() ? 13 : 21), partOf(spell()) === b.part, out && Math.abs(depth - b.deep) <= (b.deep < 20 ? 2.5 : 4.5)]; };
 // The hook is on the sea bed with the map out.
 const digHere = b => {
   const p = { x: hx / M, z: hz }, dx = b.x - p.x, dz = b.z - p.z, k = fw() ? .85 : 1; BOT.hit = true; reeled = true;
@@ -2932,7 +2932,7 @@ const digHere = b => {
   auto = true; b.digs = [...b.digs, { x: Math.round(p.x), z: Math.round(p.z) }].slice(-12); store(); msg('Just sand. The X is ' + (Math.abs(dx) > 9 * k ? dx > 0 ? 'further out.' : 'closer to the shore.' : dz < 0 ? 'nearer the rocks.' : 'on this side of your cast.'));
 };
 function botTick(dt) {
-  BOT.tip = BOT.cls = ''; BOT.quiet = false; BOT.t += dt; const b = save.bottle, idle = state === 'idle';
+  BOT.tip = BOT.cls = ''; BOT.quiet = false; BOT.t += dt; if (thr > 0) BOT.spot = hx; const b = save.bottle, idle = state === 'idle';
   if (daily) { if (BOT.ph) { botPhase(''); $('fg-paper').hidden = true; } BOT.gold = null; BOT.due = false; return; }
   const quietNow = idle && !HUT.open && !wind && !going && !reveal.length && !dressing && $('fg-menu').hidden;
   if (BOT.due && !BOT.ph && state === 'down' && thr <= 0 && depth > 1.5 && !hooked.length && !cue && !bossClose() && (BOT.bob += dt) > 1.2) { BOT.due = false; botPhase('pull'); reeled = true; msg('Something is on the line, and it is not a fish.'); fx('hit', [20, 40, 20]); }
