@@ -6002,6 +6002,9 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const cross = (tri, o, out) => { if (!tail) return out(tri); const h = bend.step / 2, xs = tri.map(q => (q[0].x + o[0] - bend.from) / h), lo2 = Math.min(...xs), hi2 = Math.max(...xs), at = Math.max(1, Math.floor(lo2 + 1.001)); if (hi2 - lo2 < 1.2 || at > hi2 - .001) return out(tri);
       const cut2 = [[], []]; for (let i = 0; i < 3; i++) { const a = tri[i], b = tri[(i + 1) % 3], ua = xs[i] - at, ub = xs[(i + 1) % 3] - at; if (ua <= 0) cut2[0].push(a); if (ua >= 0) cut2[1].push(a); if (ua * ub < 0) { const w = ua / (ua - ub), c = [a[0].clone().lerp(b[0], w), a[1].clone().lerp(b[1], w).normalize(), a[2]]; cut2[0].push(c); cut2[1].push(c); } }
       for (const poly of cut2) for (let i = 1; i + 1 < poly.length; i++) { const t = [poly[0], poly[i], poly[i + 1]]; poly === cut2[0] ? out(t) : cross(t, o, out); } };
+    const IRIS = { Kraken: '#ffb11a', 'Colossal Squid': '#ff9a1f', 'Spectral Ray': '#ffffff' }; // the ones whose eyes are not the usual paint; the ray's look upwards
+    // Every iris in the design: its block, its middle, the bone it follows, and how far out from there anything in front of it reaches.
+    const irises = f.myth ? all.flatMap(p => p.list.filter(b => b[0] === (IRIS[f.sp] || 'e')).map(box => { const o = world(p), [, w, h, d, x, y, z] = box, s = o[2] + z < 0 ? -1 : 1, up = h < d; let out = (up ? h : d) / 2; if (up) for (const b of p.list) { if (Math.abs(b[4] - x) < 1 && Math.abs(b[6] - z) < 1) out = Math.max(out, b[5] - y + b[2] / 2); } else for (const b of p.list) if (Math.abs(b[4] - x) < w * .6 && Math.abs(b[5] - y) < h * .6 && b[6] * s > 0 && b[1] < w && b[2] <= h * 1.1) out = Math.max(out, (b[6] - z) * s + b[3] / 2); return { box, up, x: o[0] + x, y: o[1] + y, z: o[2] + z, out, bone: p.spine || p === root ? Math.round(onSpine(o[0] + x)) : p.bone }; })) : [];
     const build = lit => { const pos = [], nor = [], uv = [], rgb = [], who = [], how = [];
       for (const p of all) { const o = world(p); for (const [c, w, h, d, x, y, z, rz, ry, rx] of p.list) { if (lit !== !(typeof c === 'string' && (c === 'e' || c[0] === '#'))) continue; M4.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), one); if (!lit) col.set(c === 'e' ? BURNS[burn] : c);
         const emit = tri => { for (const [v3, n, flat] of tri) { const X = v3.x + o[0], Y = v3.y + o[1], Z = v3.z + o[2], [a, b, k] = holds(p, v3, X); pos.push(X / 100, Y / 100, Z / 100); nor.push(n.x, n.y, n.z, 0); who.push(a, b, 0, 0); how.push(1 - k, k, 0, 0); if (!lit) { rgb.push(col.r, col.g, col.b); continue; } let u, t;
@@ -6010,7 +6013,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
           uv.push(u, 1 - t / tall); } };
         let tri = []; nub(w, h, d, Math.min(1.5, Math.min(w, h, d) * .28), M4, (v3, n, flat) => { tri.push([v3, n, flat]); if (tri.length === 3) { cross(tri, o, emit); tri = []; } }); } }
       if (!pos.length) return null; const g = new T.BufferGeometry(), set = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)), small = (k, a, n, A, top) => { const l = new A(a.length); for (let i = 0; i < l.length; i++) l[i] = Math.round(a[i] * top); g.setAttribute(k, new T.BufferAttribute(l, n, top > 1)); }; set('position', pos, 3); small('normal', nor, 4, Int8Array, 127); small('skinIndex', who, 4, Uint8Array, 1); set('skinWeight', how, 4); lit ? small('uv', uv, 2, Uint16Array, 65535) : set('color', rgb, 3); return g; };
-    return BLOCKED[key] = { rows, tall, paints, lit: BODIES[f.sp + (f.great || lookOf(f))] ??= build(true), glow: build(false), bones, bend, spineN, inv: bones.map(b => new T.Matrix4().makeTranslation(...b.rest.map(q => -q / 100))) };
+    return BLOCKED[key] = { rows, tall, paints, lit: BODIES[f.sp + (f.great || lookOf(f))] ??= build(true), glow: build(false), irises, bones, bend, spineN, inv: bones.map(b => new T.Matrix4().makeTranslation(...b.rest.map(q => -q / 100))) };
   };
   // Moves the bones. t: how far on its beat is; turn: how hard it is turning, which curls the body into the turn; go: how fast it is swimming, in its own lengths a second.
   const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
@@ -6074,6 +6077,30 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (const [geo, m] of [[B.lit, skin], [B.glow, f.great ? BEACON : GL]]) if (geo) { const o = new T.SkinnedMesh(geo, m); o.bind(skel, still); body.add(o); }
     g.userData = { eyes: GL, tex, skin, skel, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: flow(f, B, bones, body, w) }; if (f.sp === 'Electric eel') electric(fish, B, bones, body, g);
     return g;
+  };
+  // ---- The ones that look at you ----
+  // Only the legends (myth), about one catch in a hundred. When one is landed its eye turns to you after a moment, and on the trophy wall it never looks away again. "You" is the pointer, or the camera once the pointer has been still for a while.
+  // The eyes are laid over the ones in the design: every block painted 'e' (or the colour in IRIS) is an iris, and gets a plate with a pupil that can move and a lid. They hang on the bone the block belongs to, in the design's own hundredths.
+  const seen3 = { x: 0, y: 0, to: [0, 0], t: -99 }, LID = glow(0x0b0a0b), irisM = {}, gazeV = new T.Vector3(), gazeP = new T.Vector3(), gazeR = new T.Vector3(), gazeU = new T.Vector3(), gazeM = new T.Matrix4();
+  addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); seen3.to = [clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1), clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1)]; seen3.t = performance.now() / 1000; }, true);
+  const watchful = (g, f) => {
+    if (!f.myth || !g.userData.skel) return null; if (g.userData.watch) return g.userData.watch; const B = blockOf(inkOf(f)), list = [];
+    for (const e of B.irises) { const o = new T.Group(), [ink, w, h0, d] = e.box, h = e.up ? d : h0, s = !e.up && e.z < 0 ? -1 : 1, at = B.bones[e.bone].rest; o.position.set((e.x - at[0]) / 100, (e.y - at[1] + (e.up ? e.out + .25 : 0)) / 100, (e.z - at[2] + (e.up ? 0 : s * (e.out + .25))) / 100); o.rotation.set(e.up ? -Math.PI / 2 : 0, s < 0 ? Math.PI : 0, 0); o.scale.setScalar(.01); g.userData.skel.bones[e.bone].add(o);
+      const W = Math.max(w, 1.6), H = Math.max(h, 1.6), p = new T.Group(); put(BOX, ink === 'e' ? BURN[0] : (irisM[ink] ??= glow(ink)), W, H, .5, 0, 0, 0, o); o.add(p); put(BOX, PUPM, W * (e.up ? .24 : .34), H * (e.up ? .9 : .62), .3, 0, 0, .3, p); if (!e.up) put(BOX, EYEM, W * .12, H * .12, .2, -W * .1 * s, H * .16, .45, p); const lid = put(BOX, LID, W * 1.12, H * 1.12, .5, 0, 0, .5, o); lid.visible = false; list.push({ o, p, lid, W, H }); }
+    return g.userData.watch = { list, x: 0, y: 0, to: null, wait: 0, blink: 5 + h2(f.seed, 3) * 9, was: 0 };
+  };
+  // cam3: the view it is drawn with. on: whether it has noticed you yet.
+  const stare = (g, f, cam3, on = true) => {
+    const w = watchful(g, f); if (!w) return; const t = performance.now() / 1000, dt = clamp(t - w.was, 0, .1), first = !w.was; w.was = t; g.updateMatrixWorld(true); cam3.updateMatrixWorld();
+    const idle = t - seen3.t > 4 || !!snap; seen3.x = idle ? 0 : seen3.to[0]; seen3.y = idle ? 0 : seen3.to[1]; gazeP.setFromMatrixPosition(cam3.matrixWorld); const far = gazeP.distanceTo(gazeV.setFromMatrixPosition(g.matrixWorld)), k = far * Math.tan(cam3.fov * Math.PI / 360) * .9; // where the pointer is, a third of the way from you to it
+    gazeR.setFromMatrixColumn(cam3.matrixWorld, 0); gazeU.setFromMatrixColumn(cam3.matrixWorld, 1); gazeP.addScaledVector(gazeR, seen3.x * k * cam3.aspect).addScaledVector(gazeU, seen3.y * k); gazeR.setFromMatrixColumn(cam3.matrixWorld, 2); gazeP.addScaledVector(gazeR, -far * .33);
+    for (const e of w.list) {
+      gazeV.copy(gazeP).applyMatrix4(gazeM.copy(e.o.matrixWorld).invert()); const z = Math.max(gazeV.z, .2 * gazeV.length()) || 1; let x = clamp(gazeV.x / z * 2.4, -1, 1), y = clamp(gazeV.y / z * 2.4, -1, 1); const n = Math.max(1, Math.hypot(x, y)); if (!on) { x = .8; y = -.6; } else { x /= n; y /= n; }
+      // It does not glide after you. It waits, then the eye is on you.
+      if (!e.to || first) e.to = e.at = [x, y]; else if (Math.hypot(x - e.to[0], y - e.to[1]) > .16) { e.wait += dt; if (e.wait > .28 || calm?.matches) { e.to = [x, y]; e.wait = 0; } } else e.wait = 0;
+      const q = calm?.matches ? 1 : 1 - Math.exp(-dt * (on ? 13 : 3)); e.at = [e.at[0] + (e.to[0] - e.at[0]) * q, e.at[1] + (e.to[1] - e.at[1]) * q]; e.p.position.set(e.at[0] * e.W * .3, e.at[1] * e.H * .17, 0);
+      e.lid.visible = on && !calm?.matches && (t + w.blink) % 17 < .13;
+    }
   };
   const mkOther = (f, st) => {
     const g = new T.Group(), n = f.rows[0].length, r = f.rows.length, w = n * f.s * wee(f) * S, h = r * f.s * wee(f) * S, k = f.kind, real = st === 'Natural', rx = w * .44, ry = h * ([.36, .4, .46, .4][k] || .3) * tallOf(f), rz = h * ([.18, .3, .147, .248][k] || .2) * Math.sqrt(tallOf(f)), bx = -w * .06, plain = k >= SQUID;
@@ -7433,7 +7460,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
     dreadStep(px, py, pz, t, dt); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
-    tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
+    tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); if (reveal[0]?.myth && part !== 'tank' && reveal[0].g) stare(reveal[0].g, reveal[0], cam, !!snap || clock - landedAt > 2.6); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, inset = petting || (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
@@ -7600,6 +7627,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const far = HUT.tab === 'fish' ? 1 : 0; hut.far = hut.far === undefined || calm?.matches ? far : hut.far + (far - hut.far) * (1 - Math.exp(-dt * 3)); const mix = (a, b) => a + (b - a) * hut.far;
     const asp = w / h, tan = Math.tan(hutCam.fov * Math.PI / 360), D = mix(6.5 / free / 2 / tan, Math.max((HH + .7) / free / 2 / tan, asp < 1 ? 0 : (HW * 2 + .8) / asp / 2 / tan)), half = D * tan * asp, over = half > HW - .2, room2 = Math.max(0, HW + .35 - half) + (over ? .9 : 0);
     HUT.room = room2; HUT.pan = clamp(HUT.pan, -room2, room2); hutPan += (HUT.pan - hutPan) * (1 - Math.exp(-dt * 12)); hutCam.aspect = asp; hutCam.position.set(hutPan * (over ? 1.6 : 1), mix(3.2, HH * .4), D + WALL_Z + mix(1, .4)); hutCam.lookAt(hutPan * (over ? .1 : 1), mix(2.72, HH * .485), WALL_Z); hutCam.setViewOffset(w, h, 0, (tray - top) / 2, w, h); hutCam.updateProjectionMatrix(); HUT.scale = half * 2 / w;
+    for (const o of hutBits.values()) if (o.userData.it.f?.myth) stare(o.userData.fishes[0], o.userData.it.f, hutCam);
     U.uUnder.value = 0; ren.render(hutS, hutCam);
   };
   const hutRay = new T.Raycaster(), hutAt = (u, w) => { hutCam.updateMatrixWorld(); hutRay.setFromCamera(new T.Vector2(u * 2 - 1, 1 - w * 2), hutCam); return hutRay; };
@@ -7776,7 +7804,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const still = calm?.matches ? 0 : 1, fade = Math.exp(-Math.max(0, u) * .35); hg.swing.rotation.set(Math.sin(t * .9) * .012 * still, Math.sin(t * .37) * .16 * still, Math.sin(t * 1.15) * (.012 + .05 * fade) * still);
     hg.head.rotation.set(0, (Math.sin(t * .5) > .55 ? -.7 : 0) * .5 + Math.sin(t * .4) * .06, Math.sin(t * .4) > .3 ? .1 : 0); hg.man3.position.y = 0;
     const flash = hg.flash == null ? 0 : Math.exp(-(t - hg.flash) * 5), fl = 1 + Math.sin(t * 9) * .05 + Math.sin(t * 14.7) * .04; hgLit.key.intensity = .95 + flash * 1.6; hgLit.lamp.intensity = 1.5 * fl; hgLit.low.intensity = .8 * fl; hgMist.forEach((m, i) => { m.position.x = ((h2(i, 4) * 120 + t * (.5 + h2(i, 6) * .6)) % 120) - 60; });
-    ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; U.uUnder.value = 0; ren.render(hgS, hgCam); ren.shadowMap.enabled = shade; if (snap?.c) mount(snap.c);
+    ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; stare(hg.fishG, f, hgCam, !!snap || u > IN + 1.6); U.uUnder.value = 0; ren.render(hgS, hgCam); ren.shadowMap.enabled = shade; if (snap?.c) mount(snap.c);
   };
   const mxFrame = () => {
     inkGlow(.85); if (MX.page && MX.items.length) return altFrame(); if (altGo) { altGo = false; mxCut = true; }
