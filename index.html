@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep sea fishing 3D</title>
-<meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat, cast a line, wait for a fish to take the bait and reel it up while it fights, then sail your catch to a floating fish market to sell it. You start in a pond and pay to open a river, then the North sea, the Arctic and the Tropics, with orcas, sharks and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
+<meta name="claude:search" content="A deep-sea fishing game in 3D, played in the browser. You dress your angler, sail a small boat, cast a line, wait for a fish to take the bait and reel it up while it fights, then sail your catch to a floating fish market to sell it. You start in a pond and pay to open a river, then the North sea, the Arctic and the Tropics, with orcas, sharks, trip lists and market orders that win badges, and a daily fish-off. Sunbeams light the shallows and the water turns black with depth. Every fish has its own rarity, weight and patterned skin to collect.">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -270,6 +270,36 @@ main{width:100%}
 #fg-way.open{background:#1f6f4a;border-color:#7fe0ae}#fg-way.open small{color:#d8ffe9}
 #fg-m-sea{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
 @media (max-width:640px){.seas{flex-wrap:wrap}.seas button{flex:1 1 30%}}
+/* Goals and badges: the list on the picture, the panels it opens, and the patch that is slapped on when a badge is won. */
+.bdg{display:block;image-rendering:pixelated}
+#fg-goal{position:absolute;left:10px;top:10px;z-index:3;display:flex;flex-direction:column;gap:3px;align-items:stretch;padding:7px 12px 8px 8px;border:0;border-radius:0;background:rgba(15,26,32,.86);color:#fff8e6;font:500 15px/1.25 var(--head);text-align:left;max-width:min(280px,calc(100vw - 90px))}#fg-goal:hover{background:rgba(24,40,48,.92)}
+#fg-goal .hd{display:flex;gap:9px;align-items:center;font-weight:600;font-size:17px}#fg-goal .hd .bdg{width:34px;height:34px;flex:none}#fg-goal .hd small{display:block;font:13px/1.2 "Segoe UI",system-ui,sans-serif;color:#b9c6c8}
+.goal{display:flex;gap:8px;align-items:center}.goal i{flex:none;width:16px;height:16px;background:#33474f;display:grid;place-items:center;font:700 13px/1 var(--head);color:#0b0e14}.goal b{margin-left:auto;font-weight:600;color:#ffd35c;padding-left:8px;white-space:nowrap}.goal.ok{color:#9fb0b6}.goal.ok i{background:#7fd06a}.goal.new i{animation:tickin .5s cubic-bezier(.2,1.6,.4,1)}
+.mtr{display:block;height:7px;background:#33474f;margin-top:3px}.mtr i{display:block;height:100%;background:#ffd35c}
+@keyframes tickin{from{transform:scale(2.6)}}
+.stage:is(.fishing) #fg-goal,.showing #fg-goal{display:none}
+.gain{display:inline-flex;gap:8px;align-items:center;background:#fff8e6;color:#0b0e14!important;padding:4px 12px 4px 6px;font:600 17px var(--head)!important}.gain .bdg{width:26px;height:26px}
+#fg-orders{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(5,9,13,.5);font-family:var(--head);color:#fff8e6}
+#fg-orders>div{width:min(460px,100%);max-height:100%;overflow:auto;background:#0f1a20;padding:16px;display:flex;flex-direction:column;gap:9px}
+#fg-orders h2{margin:0;font-weight:700;font-size:32px;line-height:1.05;text-transform:uppercase}#fg-orders p{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:#cfdadb}
+#fg-orders .top{display:flex;gap:14px;align-items:center}#fg-orders .top .bdg{width:84px;height:84px;flex:none}
+#fg-orders .goal{font-size:18px;min-height:40px;padding:4px 12px;background:#1b2b33}#fg-orders .goal i{width:20px;height:20px;font-size:16px}
+#fg-orders button{min-height:46px;border:0;border-radius:0;background:#22343d;color:#fff8e6;font:500 17px var(--head);padding:6px 12px}#fg-orders .go{background:var(--red);font-weight:600;font-size:19px;min-height:52px}#fg-orders .no{background:none;color:#b9c6c8}
+#fg-orders .row{display:flex;gap:8px}#fg-orders .row>*{flex:1}
+#fg-orders .gold{color:#ffd35c}
+.ord{display:flex!important;gap:12px;align-items:center;text-align:left;line-height:1.25;padding:9px 12px!important}.ord .bdg{width:58px;height:58px;flex:none}.ord span{flex:1;min-width:0}.ord small{display:block;font:14px/1.3 "Segoe UI",system-ui,sans-serif;color:#cfdadb}.ord b{font-weight:600;font-size:19px;color:#ffd35c;text-align:right}.ord.on{background:#2f6a3c!important}
+.stars{letter-spacing:2px;color:#ffd35c;font-size:15px;white-space:nowrap}
+.book{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.book>div{background:#1b2b33;padding:8px 5px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font:500 14px/1.15 var(--head)}.book .bdg{width:54px;height:54px}.book .not{color:#9fb0b6}.book .not .bdg{filter:grayscale(1) brightness(.42)}.book .mtr{width:100%;margin-top:auto}.book small{font:13px/1.25 "Segoe UI",system-ui,sans-serif;color:#9fb0b6}
+@media (max-width:460px){.book{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#fg-won{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;font-family:var(--head);color:#fff8e6;background:rgba(5,9,13,.6)}
+#fg-won .bdg{width:min(210px,44vw,34vh);height:min(210px,44vw,34vh);animation:slap .42s cubic-bezier(.2,1.5,.4,1) both}#fg-won b{font-weight:700;font-size:clamp(34px,9vw,58px);line-height:1;text-transform:uppercase;background:#d8352b;padding:.08em .3em .12em}#fg-won p{margin:0;font-size:19px;max-width:24em;text-shadow:0 1px 6px #000}#fg-won button{min-height:54px;padding:0 34px;border:0;border-radius:30px;background:#fff8e6;color:#0b0e14;font:600 19px var(--head)}
+@keyframes slap{from{opacity:0;transform:rotate(-14deg) scale(2.6)}}@media (prefers-reduced-motion:reduce){#fg-won .bdg,.goal.new i{animation:none}}
+@media (max-width:820px){.stage:has(#fg-goal:not([hidden])) #fg-way{top:auto;bottom:128px}}
+#fg-goal>button{display:block;width:100%;border:0;border-radius:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;line-height:1.25}#fg-goal>button+button{border-top:2px solid #33474f;margin-top:5px;padding-top:7px}
+#fg-col .book{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+#fg-orders h3{margin:6px 0 0;font:500 17px var(--head);color:#cfdadb}#fg-col h3{margin:14px 0 8px;font:500 14px var(--head);color:#cfdadb}#fg-goal .goal{padding-top:3px}
+#fg-orders>div>*{flex:none}.stars{display:block;margin-top:2px}
+@media (min-width:641px){.plate:has(.gain){bottom:84px}}
 </style>
 </head>
 <body>
@@ -315,6 +345,9 @@ main{width:100%}
 </div>
 <div id="fg-new" aria-live="polite" hidden></div>
 <div id="fg-waters" hidden></div>
+<div id="fg-goal" role="group" aria-label="Your goals" hidden></div>
+<div id="fg-orders" hidden></div>
+<div id="fg-won" role="dialog" aria-label="Badge won" hidden></div>
 <div id="fg-menu" class="menu"><div>
 <h2>Cast off</h2>
 <dl><div><dt>Pays double today</dt><dd id="fg-date"></dd></div><div><dt>New sea in</dt><dd id="fg-next"></dd></div><div><dt>Your best</dt><dd id="fg-tbest"></dd></div></dl>
@@ -349,7 +382,7 @@ main{width:100%}
 </div>
 <div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail, then tap the water to cast.</div>
 <section id="fg-hunt" aria-label="Boss hunt"><div><h2></h2><p></p></div><ul class="needs"></ul><div class="sky"></div></section>
-<p class="help"><b>Cast.</b> Tap the water, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Bite.</b> The fish goes for the bait and hooks itself. There is nothing to time. <b>Reel.</b> When the line goes tight, hold to reel the fish in. When it runs, let go and let it take line, or the tension fills up and the line snaps. Leave the line slack too long and it slips the hook. Heavier fish fight longer, and each kind has its own way: sharks run far, eels twist, squid ink the water, rays dive and marlin leap. If the line snaps, the fish keeps your hook: find the red float, catch it again and there is a bonus. Now and then an orca or a shark goes for the fish on your line, so get it in first. <b>Sell.</b> What you land goes in the hold. Sail to the floating fish market to turn it into money. The button at the top points the way: tap it and the boat sails there by itself. <b>New waters.</b> Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic and the Tropics, from Waters in the menu. An open water stays open and you can go back whenever you like. <b>Go deeper.</b> At sea, buy longer line, better scent and a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. <b>Hunt the boss.</b> Each sea has one, and it only comes up in its own weather and at its own time. The boss hunt card shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</p>
+<p class="help"><b>Cast.</b> Tap the water, or press space. The lure sinks: tap once to stop it at the depth you want. <b>Wait.</b> The nearest fish that fancies your bait swims over. A lure left still draws them in; some hunters would rather chase one you are reeling. <b>Bite.</b> The fish goes for the bait and hooks itself. There is nothing to time. <b>Reel.</b> When the line goes tight, hold to reel the fish in. When it runs, let go and let it take line, or the tension fills up and the line snaps. Leave the line slack too long and it slips the hook. Heavier fish fight longer, and each kind has its own way: sharks run far, eels twist, squid ink the water, rays dive and marlin leap. If the line snaps, the fish keeps your hook: find the red float, catch it again and there is a bonus. Now and then an orca or a shark goes for the fish on your line, so get it in first. <b>Goals.</b> The list on the picture has three targets; tick off all three to win its badge. Tap it to swap lists or to rest until the right weather. The buyers at the fish market give orders too, and pay extra for them. Badges fly as flags on your boat. <b>Sell.</b> What you land goes in the hold. Sail to the floating fish market to turn it into money. The button at the top points the way: tap it and the boat sails there by itself. <b>New waters.</b> Everyone starts in the pond. Save up to open the river, then the North sea, the Arctic and the Tropics, from Waters in the menu. An open water stays open and you can go back whenever you like. <b>Go deeper.</b> At sea, buy longer line, better scent and a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. Bigger fish only take bigger bait, every species has a favourite, and the Collection shows what each one likes. <b>Hunt the boss.</b> Each sea has one, and it only comes up in its own weather and at its own time. The boss hunt card shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</p>
 <section id="fg-bait" aria-label="Bait shop"><h2>Bait shop <small id="fg-bait-s"></small></h2><div class="baits"></div></section>
 </div>
 </div>
@@ -570,7 +603,7 @@ let going = false, sale = null;
 const docked = () => Math.abs(boatX / M - MARKET.x) < MARKET.near, worth = l => l.reduce((a, f) => a + f.value, 0), fishes = n => n + ' fish';
 const sell = () => {
   const list = save.hold, total = worth(list); if (!list.length || state !== 'idle' || !docked()) return;
-  reveal = []; going = false; save.hold = []; save.coins += total; save.log.earned += total;
+  reveal = []; going = false; orderSold(); save.hold = []; save.coins += total; save.log.earned += total;
   const shown = [...list].sort((a, b) => b.value - a.value).slice(0, SALE.show).map(r => ({ ...r, fin: FIN[r.fi], rows: SHAPES[r.kind].rows, s: sizeOf(r.kg, r.sp), ...cut(r.seed) }));
   sale = { t: 0, total, list: shown, end: shown.length * SALE.gap + SALE.fly * 2 + .3 };
   fx('sell', [15, 40, 15]); msg('Sold ' + fishes(list.length) + ' at the market for £' + total.toLocaleString() + '.'); store(); shop(); hud();
@@ -1782,7 +1815,7 @@ function makeFish(d, as) {
 }
 function stock() { Object.assign(MARKET, fw()?.market || SEAMARKET); R?.climate(seaNow()); fish = []; for (let d = 4; d < (fw()?.deep || maxD() + 12); d += fw() ? (.55 + rnd() * .8) * 560 / fw().len / M : (.55 + rnd() * .8) * 760 / (WW - minXAt(d)) * (d < 500 ? 1 : 1.7)) fish.push(makeFish(d)); salt = Math.floor(rnd() * 1e6); shoals.clear(); live = []; raid = null; for (const r of runaways()) fish.push(comeBack(r)); }
 // ---- Shoals ----
-// Small loose shoals of 8 to 13 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
+// Small loose shoals of 6 to 10 little fish, far enough apart to see each one. They are real fish: any of them can be hooked, and they go in the collection.
 // The sea is cut into boxes, SPAN metres wide and one band of DEEPS deep, and salt decides which boxes hold a shoal, so the fish-off has the same ones for everyone. Only the shoals near the lure are live and swim.
 // A shoal: x, d, z is its middle in metres (d is down), a the way it is heading, scare 1 just scattered to 0 calm. Each fish keeps its own place in it, slot.
 const SHOALS = { // down to this depth, one of these
@@ -1799,7 +1832,7 @@ const newShoal = (c, b) => {
   const r = seeded(salt + c * 7919 + b * 104729); r(); if (r() > (b < 2 ? .75 : b < 5 ? .6 : .4) && c + b) return null; // there is always one where a new player starts
   const x = (c + .25 + r() * .5) * SPAN, top = fw() ? 6 : Math.max(8, DEEPS[b] + 4), low = Math.min(DEEPS[b + 1] - 4, bedAt(x * M) - (fw() ? 5 : 7)); if (low < top + 2 || fw() && (b || x > fw().len - 25)) return null;
   const d = top + r() * (low - top), key = seaNow(), names = SHOALS[key].find(l => d <= l[0])[1], pick = names[Math.floor(r() * names.length)], sp = SPECIES[key].find(l => l[0] === pick), slots = [];
-  for (let i = 0, n = 8 + Math.floor(r() * 6); i < 400 && slots.length < n; i++) { const p = [(r() - .5) * 24, (r() - .5) * 13, (r() - .5) * 17]; if (Math.hypot(p[0] / 12, p[1] / 6.5, p[2] / 8.5) < 1 && slots.every(q => Math.hypot((p[0] - q[0]) / 1.3, (p[1] - q[1]) * 1.4, p[2] - q[2]) > 4.4)) slots.push(p); }
+  for (let i = 0, n = 6 + Math.floor(r() * 5); i < 400 && slots.length < n; i++) { const p = [(r() - .5) * 24, (r() - .5) * 13, (r() - .5) * 17]; if (Math.hypot(p[0] / 12, p[1] / 6.5, p[2] / 8.5) < 1 && slots.every(q => Math.hypot((p[0] - q[0]) / 1.3, (p[1] - q[1]) * 1.4, p[2] - q[2]) > 4.4)) slots.push(p); }
   const z = r() * 24 - 17, seed = Math.floor(r() * 230) * 4 + Math.floor(r() * 4), hue = Math.floor(SEA[key].hue[0] + r() * SEA[key].hue[1]) % 360, fin = FIN[Math.floor(r() * 5)], s = { x, d, z, x0: x, d0: d, z0: z, a: r() * 6.28, ph: r() * 6.28, turn: r() < .5 ? 1 : -1, scare: 0, sp: sp[0], slots, list: [] };
   s.fill = () => { slots.forEach((slot, i) => { if (s.list.some(f => f.slot === slot)) return; const was = rnd; rnd = seeded(salt + seed + i * 31 + c); const f = makeFish(d, { sp, fin, hue, seed: seed + i * 4 }); rnd = was; f.s *= .6; f.shoal = s; f.slot = slot; s.list.push(f); }); }; // the same skin on all of them, and the same eyes, as a shoal has
   s.fill(); return s;
@@ -1885,6 +1918,7 @@ function catchWords() {
     const p = el('div', 'plate', null, rev); el('h2', '', f.sp, p); facts(f, p); if (f.fresh) { const d = p.querySelector('.tag'); d.prepend(el('span', 'fresh', 'New', d)); } sums(f, p);
     if (f.won) el('p', 'gold', (f.hooks > 1 ? f.hooks + ' hooks' : 'Your hook') + ' won back · £' + f.won.toLocaleString() + ' bonus', p);
     el('p', '', f.fresh ? 'Fish ' + got + ' of ' + seaFish(f.sea).length + ' in the ' + SEA[f.sea].name : best ? 'Your heaviest yet, up ' + (f.kg - f.was).toFixed(1) + ' kg' : 'Your ' + nthOf(f.nth) + ' · best ' + f.was.toFixed(1) + ' kg', p); if (f.pb) el('p', 'gold', 'Your biggest fish of all', p);
+    if (gain) { const g = el('p', 'gain', null, p); badge(gain[0], g); el('span', '', gain[1], g); }
   }
   if (part === 'tank') {
     const p = el('div', 'panel', null, rev), seas = el('div', 'seas', null, p); seas.setAttribute('role', 'group'); seas.setAttribute('aria-label', 'Sea');
@@ -1904,7 +1938,7 @@ const wayNow = () => fight.way === WAYS.leap && !fight.leap ? WAYS.dash : fight.
 const nearAway = () => fish.find(f => f.hooks && Math.abs(f.x - hx) < 60 * M);
 function hud() {
   if (dcDue && state === 'idle' && !reveal.length && !dressing && $('fg-menu').hidden) dcTell();
-  huntCard();
+  huntCard(); goalHud();
   $('fg-coins').textContent = '£' + Math.round(save.coins - (sale ? sale.total * (1 - clamp((sale.t - SALE.fly) / (sale.end - SALE.fly), 0, 1)) : 0)).toLocaleString(); // counts up as the fish are handed over
   $('fg-best').textContent = save.best ? save.best.toFixed(1) + ' kg ' + save.bestName : 'none yet';
   $('fg-d').textContent = Math.round(Math.max(0, depth)).toLocaleString() + ' of ' + Math.floor(reach()).toLocaleString() + ' m' + (innerWidth > 640 ? ' · ' + zoneAt(depth).name : ''); // on a phone the gauge names the zone, so the bar stays one row
@@ -1952,7 +1986,7 @@ function shop() {
 function land() {
   state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke; broke = null;
   for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
-  for (const f of hooked) remember(f); if (hooked.length) fx('hit', [20, 50, 40]);
+  for (const f of hooked) remember(f); goalsLanded(hooked, lost.length > 0); if (hooked.length) fx('hit', [20, 50, 40]);
   const total = hooked.reduce((a, f) => a + f.value, 0);
   // The collection: totals, the 12 most valuable catches, and the best fish of each finish. A record holds just enough to draw the fish again.
   const L = save.log;
@@ -1989,7 +2023,7 @@ function land() {
       dcDone(d);
     }
   }
-  reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
+  orderSeen(hooked); reveal = hooked.slice(0, 5); more = hooked.length - reveal.length; hooked = []; hx = aim = tr = boatX + 30; store(); shop();
 }
 // The lure falls faster the deeper it gets, and a long line comes in fast until it is near the top, so the bottom of the sea is under a minute away. An empty reel starts gently, for the fish that chase.
 let zone = ZONES[0];
@@ -2112,7 +2146,7 @@ function step(dt) {
   if (hooked.length < cap()) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
     if (i >= 0) {
-      const f = fish.splice(i, 1)[0]; hooked.push(f); if (f.shoal) { f.shoal.list = f.shoal.list.filter(o => o !== f); scatter(f.shoal, hx / M, depth, hz); } pop = .3; shy = 2.5; sunk = true; fx('hit');
+      const f = fish.splice(i, 1)[0]; f.at = depth; hooked.push(f); if (f.shoal) { f.shoal.list = f.shoal.list.filter(o => o !== f); scatter(f.shoal, hx / M, depth, hz); } pop = .3; shy = 2.5; sunk = true; fx('hit');
       if (fightOn) { const k = f.boss ? bossFight() : fightOf(f.kg), way = f.boss ? WAYS[BOSS[f.boss].way] : wayOf(f), p = k.p || 0, u = 1 / (1 - .75 * p), idle2 = way === WAYS.drift; if (way === WAYS.leap && !f.boss) k.need *= 1.1; fight = { ...k, f, way, fray: 0, long: 1, theftAt: !daily && !fw() && save.log.n > 2 && k.z > .3 && f.kg < 45 && f.kind !== SHARK && !idle2 && Math.random() < THEFT.odds ? .15 + Math.random() * .25 : 9, t: .4, p, p0: p, x0: (boatX + (hx - boatX) * u) / M, z0: boatZ + (hz - boatZ) * u, d0: way === WAYS.leap ? depth : depth * u, /* a boss that starts worn down is still where it bit */ rx: 0, rz: 0, a: Math.atan2(hz - boatZ, (hx - boatX) / M), surge: idle2 ? 0 : .6, next: idle2 ? 1e9 : .6 + k.rest * (way.gap || 1), slack: 0 }; /* it turns and runs the moment it feels the hook */ state = 'fight'; vy = 0; msg(f.boss ? f.sp + ' is on! Hold to reel, let go when it runs, and watch for its trick.' : 'Fish on! ' + (k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' ' + (way.say || 'Hold to reel, let go when it runs.')); }
       else if (lureMode) auto = true; // with fights switched off it comes straight up
       else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
@@ -2873,7 +2907,7 @@ function make3d() {
     if (f.boss === 'tropic') { for (let i = 0; i < 7; i++) put(CONE, mat(0xffd76a, { shininess: 90 }), h * .05, h * (.34 - Math.abs(i - 2) * .04), h * .02, w * (-.12 + i * .045), h * .24, 0, g).rotation.z = -.35; }
     for (const [x, y, s] of [[-.22, -.06, 1], [-.3, .1, -1], [.02, .04, 1]]) if (f.boss !== 'arctic') { const o = put(new T.TorusGeometry(1, .16, 5, 10, 4), iron, h * .045, h * .045, h * .045, w * x, h * y, s * h * (f.boss === 'tropic' ? .1 : .19), g); o.rotation.z = x * 9; }
   };
-  let boat = null, boatLv = -1;
+  let boat = null, boatLv = -1; const flagTex = {};
   // The boat: a real hull shape, drawn as ribs from stern to bow and skinned. Bow at +x.
   const hullGeo = (L, B, paint = [0x23282a, 0xa3271d, 0xe6dfce]) => {
     const NS = 30, NR = 30, pos = [], col = [], idx = [], c = new T.Color();
@@ -2942,7 +2976,7 @@ function make3d() {
     const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffb860, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(3.4, 3.4, 1); halo.position.set(-L / 2 + .6, 2.75, 0); boat.add(halo);
     const l = new T.PointLight(0xffc878, 1, 24, 1.6); l.position.set(-L / 2 + .6, 3.2, 0); boat.add(l);
     boat.userData = { l, L, B, man, px: 0, pz: 0 };
-    scene.add(boat); dressUp();
+    scene.add(boat); dressUp(); R?.flags(goalSave().won);
   };
   // The angler, built from the player's choices in save.me. Stands at the group's origin, facing +x, hands on the rod.
   const lathe = pts => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), 24), DOME = new T.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -3505,7 +3539,7 @@ function make3d() {
     lastT = t;
     if (gear().boat !== boatLv) buildBoat(gear().boat);
     const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air && !broke; // while the lure is in the air the view stays above the water
-    U.uT.value = t; freshStep(t); airStep(dt, first); const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
+    U.uT.value = t; freshStep(t); boat.userData.cloth?.forEach((h, i) => { h.rotation.x = Math.sin(t * 1.7 + i * .8) * .16; h.rotation.y = Math.sin(t * 1.1 + i) * .2; }); airStep(dt, first); const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
     boat.position.set(bx, (bow + stern + portS + starS) / 4 + .12, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.atan2(bow - stern, hl * 2) * .85; boat.rotation.x = Math.atan2(portS - starS, 3.2) * .45 + Math.sin(t * 1.3) * .02; boat.userData.l.intensity = 1.6 - .7 * wthr.light + Math.sin(t * 9) * .12;
     { const sp = dt ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
     for (const o of ice.visible ? ice.children : []) if (Math.abs(o.position.x - bx) < 260) o.position.y = heave(o.position.x, o.position.z) * .8;
@@ -3624,6 +3658,17 @@ function make3d() {
     catchWords();
   };
   return {
+    // Won badges fly as flags on a line between two poles, the newest nearest the top.
+    flags(won) {
+      const ud = boat?.userData; if (!ud) return; if (ud.fl) { boat.remove(ud.fl); ud.fl.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
+      const g = ud.fl = new T.Group(), list = [...won].reverse().slice(0, 5); boat.add(g); ud.cloth = []; if (!list.length) return;
+      const wood = mat(0x6b4a2c), x0 = -ud.L / 2 + .3, x1 = ud.L / 2 - 4, top = 7.4 + boatLv * .7, low = boatLv ? 5.4 : 3.4, pole = (x, h) => put(BOX, wood, .2, h - .8, .2, x, (h + .8) / 2, 0, g), len = Math.hypot(x1 - x0, top - low);
+      pole(x0, top); pole(x1, low); put(BOX, mat(0xffd35c), .34, .34, .34, x0, top + .15, 0, g); put(BOX, mat(0xf0e6cf), len, .06, .06, (x0 + x1) / 2, (top + low) / 2, 0, g).rotation.z = Math.atan2(low - top, x1 - x0);
+      list.forEach((k, i) => {
+        const t = flagTex[k] ??= Object.assign(new T.CanvasTexture(patch(k)), { magFilter: T.NearestFilter, minFilter: T.LinearFilter, generateMipmaps: false }), u = (i + .62) / 5.3, h = new T.Group(); h.position.set(x0 + (x1 - x0) * u, top + (low - top) * u, 0); g.add(h); ud.cloth.push(h);
+        put(BOX, new T.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .3 }), 1.4, 1.4, .1, 0, -.8, 0, h); // lit a little from within, so they can be read at night
+      });
+    },
     frame, climate, dressUp, restyle,
     portrait,
     fit: () => { const w = cv.clientWidth || W, h = cv.clientHeight || H; ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharp); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
@@ -3661,6 +3706,7 @@ function showCol() {
     const s = save.boss?.[k] || {}, d = add('div', 'fish' + (s.wins ? '' : ' none'), null, gb), f = { ...b, sp: b.name, rows: SHAPES[b.kind].rows, rar: 4, fin: bossFin(b), ...cut(b.seed) };
     paint(f); f.img.setAttribute('aria-hidden', 'true'); d.append(f.img); add('em', '', b.name, d); add('b', '', SEA[k].name, d); add('span', s.wins ? 'gold' : '', s.wins ? 'Beaten ' + s.wins + (s.wins > 1 ? ' times' : ' time') + ' · best ' + s.kg + ' kg' : 'Not beaten yet', d); add('small', '', b.when + ' · ' + b.bait, d);
   }
+  add('h2', '', 'Badges · ' + badgeCount() + ' won'); badgeGrid(el, 'h3');
   add('h2', '', 'Best catches');
   if (L.top.length) { const g = add('div', 'grid'); for (const r of L.top) card(r, g); }
   else add('p', 'sum', 'Nothing landed yet. Your 12 most valuable catches will show here.');
@@ -3990,6 +4036,171 @@ $('fg-m-board').hidden = !DC_API;
 $('fg-m-board').addEventListener('click', () => dcShow('board'));
 $('fg-dc').addEventListener('click', e => { if (e.target === $('fg-dc')) dcClose(); });
 $('fg-dc').addEventListener('keydown', e => { if (e.key === 'Escape') dcClose(); });
+// ---- Goals and badges ----
+// Two things to go for. The trip list: three small targets in the water you are in, and all three win that list's badge. The market orders: buyers at the
+// fish market want certain fish and pay extra; three orders for one buyer win theirs. A won badge flies as a flag on the boat. The daily fish-off counts for neither.
+// save.goals = won: the badges, by picture; at: which list each water is on; got: how far each of its targets is; done: orders filled for each buyer; order: [water, buyer, which].
+const DYE = { w: '#fff8e6', k: '#14202a', r: '#d8352b', g: '#6fbf4a', G: '#2f6a3c', y: '#ffd35c', o: '#e0862a', b: '#5fb0ee', B: '#1f4f8a', p: '#c79bff', t: '#5fd0c0', n: '#8a5a30', s: '#a9b6bc', m: '#f2a08c' };
+// Each picture: the cloth's colour, then ten rows of twelve blocks in the dyes above.
+const ART = {
+  fish: ['#2a7686', '............', '....yy......', '...yyyy...y.', '..yyyyyy.yy.', '.ykyyyyyyyo.', '.yyyyyoyyyo.', '..yyoooo.oo.', '...oooo...o.', '....oo......', '............'],
+  weed: ['#c9b27a', '..g......G..', '..gg....GG..', '...g..g..G..', '..gg..gg.GG.', '..g....g..G.', '..gg..gg.GG.', '...g..g..G..', '..gg..gg.GG.', '.nnnnnnnnnn.', '............'],
+  moon: ['#1f2f5f', '....yyy...w.', '..yyyy......', '.yyyy....w..', '.yyyy.......', '.yyyy.......', '.yyyyy....y.', '..yyyyyyyyy.', '...yyyyyyy..', '.....yyy....', '............'],
+  eyes: ['#0c1a22', '............', '.rr......rr.', '.ryr....ryr.', '..rr....rr..', '............', '.w.w.ww.w.w.', '.wwwwwwwwww.', '..w.ww.ww...', '............', '............'],
+  drop: ['#4a6f8a', '.....b......', '.....bb.....', '....bbbb....', '...bbbbbb...', '..bbwbbbbb..', '..bwwbbbbb..', '..bwbbbbbb..', '..bbbbbbbb..', '...bbbbbb...', '....bbbb....'],
+  crown: ['#7a2f6a', '............', '.y...yy...y.', '.yy..yy..yy.', '.yyyyyyyyyy.', '.yyyyyyyyyy.', '.yryybbyyry.', '.yyyyyyyyyy.', '.oooooooooo.', '............', '............'],
+  wave: ['#1c6f8f', '............', '....www.....', '...wbbww....', '..wbb..ww...', '..wb....w...', '.wbbw.......', '.wbbbw....ww', '.bbbbbwwwwbb', '.bbbbbbbbbbb', '............'],
+  pike: ['#5d7a2a', '............', '............', '......gg....', 'kggggggggg.g', 'ygkgwggwgggg', 'wwgggwggwggg', '.gggggggg..g', '......gg....', '............', '............'],
+  hook: ['#b8792c', '.....www....', '.....w.w....', '.....www....', '......w.....', '......w.....', '......w.....', '.ww...w.....', '.w....w.....', '.ww..ww.....', '..wwww......'],
+  coin: ['#2f6a3c', '....yyyy....', '..yywwwyyy..', '.yywyyywyyo.', '.yywyyyyyyo.', '.ywwwwyyyyo.', '.yywyyyyyyo.', '.yywyyyywyo.', '..wwwwwwwo..', '...yyyyoo...', '............'],
+  weight: ['#a3271d', '....kkkk....', '....k..k....', '...kkkkkk...', '..ssssssss..', '..swssswss..', '.ssswsswsss.', '.ssssssssss.', '.ssssssssss.', '.kkkkkkkkkk.', '............'],
+  cat: ['#e0a52e', '.k.......k..', '.kk.....kk..', '.kkkkkkkkk..', '.kykkkkkyk..', '.kykkkkkyk..', '.kkkkmkkkk..', '.kwkkkkkwk..', '..kkwwwkk...', '...kkkkk....', '............'],
+  chips: ['#2f7ab0', '..y..y.yy...', '..yy.yyy.y..', '.yyyyyyyyy..', '.yyyyyyyyy..', '.rwrwrwrwr..', '.rwrwrwrwr..', '..wrwrwrw...', '..wrwrwrw...', '..rwrwrwr...', '............'],
+  sushi: ['#1f6f6a', '............', '............', '..mmmmmmmm..', '.mwmmwmmwmm.', '.mmmmmmmmmm.', '.wwwwkwwwww.', '.wwwwkwwwww.', '..wwwkwwww..', '............', 'nnnnnnnnnnnn'],
+  tank: ['#6a3f8a', '............', '.ssssssssss.', '.sbbbbbbbbs.', '.sbooobbobs.', '.sbkooooobs.', '.sbooobbobs.', '.sbgbbbbgbs.', '.sbggbbggbs.', '.ssssssssss.', '............'],
+  smoke: ['#5a4030', '.....s......', '....s...s...', '.....s.s....', '....s...s...', '............', '..r..o...r..', '..ro.oo.or..', '..royyyoor..', '.nnnnnnnnnn.', '............'],
+  boat: ['#5fb0ee', '......n.....', '......nw....', '......nwww..', '......nwwww.', '......nwwwww', '......n.....', '.rrrrrrrrrr.', '..rrrrrrrr..', '..BBBBBBBB..', '............'],
+  squid: ['#3a1f4f', '....mmmm....', '...mmmmmm...', '...mmmmmm...', '...mkmmkm...', '...mmmmmm...', '..mmmmmmmm..', '.m.mm..mm.m.', '.m.m....m.m.', '.m..m..m..m.', '............'],
+  bolt: ['#33475a', '...ssss.....', '..sssssssss.', '.ssssssssss.', '.ssssyyssss.', '.....yy.....', '....yyyy....', '......yy....', '.....yy.....', '.....y......', '............'],
+  lamp: ['#0b1a2a', '...yy.......', '..yyyy.nnn..', '...yy.....n.', '.......nnnn.', '....nnnnnnnn', '...nnrknnnnn', '...wnwnnnnn.', '...nnnnnnnn.', '...wwnwnnn..', '.....nnnn...'],
+  shark: ['#2f5a66', '............', '......s.....', '.....ss.....', '....sss....s', '.ssssssss.ss', 'ssrsssssssss', 'sssssssssss.', '.wrwrwwsss.s', '..wwwww.....', '............'],
+  flake: ['#41708f', '.....ww.....', '..w..ww..w..', '...w.ww.w...', '....wwww....', '.wwwwbbwwww.', '.wwwwbbwwww.', '....wwww....', '...w.ww.w...', '..w..ww..w..', '.....ww.....'],
+  snowman: ['#7fa6bf', '....kkkk....', '....kkkk....', '...kkkkkk...', '....wwww....', '....kwkw....', '....woow....', '...rrrrrr...', '..wwwwwwrw..', '..wwwkwwww..', '..wwwwwwww..'],
+  jelly: ['#14204a', '....pppp....', '..pppppppp..', '.ppwpppppppp', '.pppppppppp.', '.p.pp.pp.pp.', '.t.t..t..t..', '..t.t..t..t.', '.t..t..t..t.', '..t..t..t...', '............'],
+  skull: ['#1a2f3a', '...wwwwww...', '..wwwwwwww..', '..wwwwwwww..', '..wkkwwkkw..', '..wktwwktw..', '..wwwkkwww..', '...wwwwww...', '...wkwkww...', '...wkwkww...', '............'],
+  queen: ['#0f2f38', '...y.yy.y...', '...yyyyyy...', '...wwwwww...', '..wwwwwwww..', '..wttwwttw..', '..wtkwwtkw..', '..wwwwwwww..', '.w.ww..ww.w.', '.w.w.ww.w.w.', '..w..w.w..w.'],
+  coral: ['#137f92', '.r..r....o..', '.r..r.r..o.o', '.rr.rrr..ooo', '..rrrr....o.', '...rr..p..o.', '...rr.pp.oo.', '...rr..p.o..', '...rr.pp.o..', '.yyyyyyyyyy.', '............'],
+  sun: ['#c8552b', '.....yy.....', '.y........y.', '...yyyyyy...', '..yyyyyyyy..', '.yyyywwyyyy.', '.yyyyyyyyyy.', 'BBBBBBBBBBBB', '.bb..yy..bb.', 'BBBBByyBBBBB', '............'],
+  palm: ['#3f6f8f', '..gg...gg...', '.gggg.gggg..', 'gg..ggg..gg.', 'g..ggngg..g.', '..gg.n.gg...', '..g..n..g...', '.....n..b..b', '..b.nn.b..b.', '.yyyyyyyyyy.', '............'],
+  teeth: ['#050a10', '.nnnnnnnnn..', 'nnrynnnnnnn.', 'nnrrnnnnnnnn', 'wnwnwnwnnnnn', 'w.w.w.w.wnnn', '..........nn', '.w.w.w.w.wnn', '.wnwnwnwnnnn', '.nnnnnnnnnn.', '............'],
+  marlin: ['#1f3f7a', '............', '......bb....', '.....bbbbb..', '....bbbbbbby', '.....yyyy..y', 'yyyykyyyyyyy', '....yyyyyyy.', '.....ww...yy', '............', '............'],
+};
+const patches = {}, patch = k => patches[k] ??= (() => {
+  const [c, x] = sheet(16, 16), [cloth, ...rows] = ART[k], px = (col, a, b, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  px(cloth, 1, 0, 14, 16); px(cloth, 0, 1, 16, 14); px('rgba(0,0,0,.28)', 1, 15, 14); px('rgba(0,0,0,.28)', 15, 1, 1, 14); px('rgba(255,255,255,.3)', 1, 0, 14); px('rgba(255,255,255,.3)', 0, 1, 1, 14);
+  rows.forEach((r, j) => [...r].forEach((q, i) => { if (DYE[q]) px(DYE[q], i + 2, j + 3); })); return c;
+})();
+const badge = (k, p) => { const [c, x] = sheet(16, 16); c.className = 'bdg'; c.setAttribute('aria-hidden', 'true'); x.drawImage(patch(k), 0, 0); p?.append(c); return c; };
+// A target: its words, how many, and what counts. sp: the species; kg: heavier than; rar: at least; deep: hooked below that many metres; clean: in a row, none lost;
+// night, dusk (or dawn), rain and storm: when; boss: the boss of that sea.
+const aim3 = (t, n = 1, w = {}) => ({ t, n, w });
+const skyFits = (w, n = spell()) => { const p = partOf(n), s = skyOf(n); return (!w.night || p === 'Night') && (!w.dusk || p === 'Dusk' || p === 'Dawn') && (!w.rain || SKIES[s].rain > 0) && (!w.storm || s === 'storm') && (!w.boss || suits(BOSS[w.boss], n)); };
+const fishFits = (w, f) => (!w.sp || f.sp === w.sp) && (!w.kg || f.kg > w.kg) && f.rar >= (w.rar || 0), aimHit = (w, f) => fishFits(w, f) && (!w.deep || (f.at || 0) > w.deep) && (w.boss ? !!f.boss : skyFits(w));
+// The lists of each water, easy first: name, picture, prize money, three targets. They start gentle and get darker as the water does. A new water needs only its own lines here and in ORDERS.
+const TRIPS = {
+  pond: [
+    ['First bites', 'fish', 20, aim3('Land 3 fish', 3), aim3('Land a perch', 1, { sp: 'Perch' }), aim3('Land one over 1 kg', 1, { kg: 1 })],
+    ['Weed beds', 'weed', 25, aim3('Land 4 fish', 4), aim3('Land a bream', 1, { sp: 'Bream' }), aim3('Land a carp', 1, { sp: 'Carp' })],
+    ['Rainy day', 'drop', 30, aim3('Land 3 fish in the rain', 3, { rain: 1 }), aim3('Land a goldfish', 1, { sp: 'Goldfish' }), aim3('Land an Uncommon fish', 1, { rar: 1 })],
+    ['Night owl', 'moon', 35, aim3('Land 3 fish at night', 3, { night: 1 }), aim3('Land an eel', 1, { sp: 'Eel' }), aim3('One over 1 kg at night', 1, { kg: 1, night: 1 })],
+    ['The deep hole', 'eyes', 50, aim3('Hook 2 below 14 m', 2, { deep: 14 }), aim3('One below 14 m at night', 1, { deep: 14, night: 1 }), aim3('Land one over 3 kg', 1, { kg: 3 })],
+    ['Old Whiskers', 'crown', 100, aim3('Land 3 without losing one', 3, { clean: 1 }), aim3('Land one over 5 kg', 1, { kg: 5 }), aim3('Land Old Whiskers', 1, { sp: 'Old Whiskers' })],
+  ],
+  river: [
+    ['Fast water', 'wave', 80, aim3('Land 2 trout', 2, { sp: 'Trout' }), aim3('Land a grayling', 1, { sp: 'Grayling' }), aim3('Land one over 2 kg', 1, { kg: 2 })],
+    ['Salmon run', 'hook', 110, aim3('Land 2 salmon', 2, { sp: 'Salmon' }), aim3('Land 3 fish in the rain', 3, { rain: 1 }), aim3('Land a barbel', 1, { sp: 'Barbel' })],
+    ['Heavy lifter', 'weight', 150, aim3('Land a sturgeon', 1, { sp: 'Sturgeon' }), aim3('Land one over 5 kg', 1, { kg: 5 }), aim3('Land 4 without losing one', 4, { clean: 1 })],
+    ['The mill pike', 'pike', 260, aim3('Land a pike', 1, { sp: 'Pike' }), aim3('Hook 2 below 18 m at night', 2, { deep: 18, night: 1 }), aim3('Land The Mill Pike', 1, { sp: 'The Mill Pike' })],
+  ],
+  north: [
+    ['Sea legs', 'boat', 200, aim3('Land 5 fish', 5), aim3('Land a cod', 1, { sp: 'Cod' }), aim3('Land a mackerel', 1, { sp: 'Mackerel' })],
+    ['Squid night', 'squid', 350, aim3('Land 3 squid at night', 3, { sp: 'Squid', night: 1 }), aim3('Land a moon jelly', 1, { sp: 'Moon jelly' }), aim3('One over 5 kg at night', 1, { kg: 5, night: 1 })],
+    ['Rough weather', 'bolt', 450, aim3('Land 3 fish in the rain', 3, { rain: 1 }), aim3('Land one in a storm', 1, { storm: 1 }), aim3('Land a skate', 1, { sp: 'Skate' })],
+    ['Lights out', 'lamp', 800, aim3('Hook 3 below 180 m', 3, { deep: 180 }), aim3('Land an angler', 1, { sp: 'Angler' }), aim3('Land an Epic fish', 1, { rar: 3 })],
+    ['Jaws in the storm', 'shark', 1500, aim3('Land a porbeagle', 1, { sp: 'Porbeagle' }), aim3('Land one over 20 kg', 1, { kg: 20 }), aim3('Beat Stormjaw', 1, { boss: 'north' })],
+  ],
+  arctic: [
+    ['Cold start', 'flake', 700, aim3('Land 5 fish', 5), aim3('Land a char', 1, { sp: 'Char' }), aim3('Land a herring', 1, { sp: 'Herring' })],
+    ['White out', 'snowman', 1000, aim3('Land 3 fish in the snow', 3, { rain: 1 }), aim3('Land one in a blizzard', 1, { storm: 1 }), aim3('Land a halibut', 1, { sp: 'Halibut' })],
+    ['Glowing dark', 'jelly', 1300, aim3('Land 4 fish at night', 4, { night: 1 }), aim3('Land an ice jelly', 1, { sp: 'Ice jelly' }), aim3('Land a comb jelly', 1, { sp: 'Comb jelly' })],
+    ['Under the ice', 'skull', 2200, aim3('Hook 3 below 250 m', 3, { deep: 250 }), aim3('Land a sleeper shark', 1, { sp: 'Sleeper shark' }), aim3('Land a Legendary fish', 1, { rar: 4 })],
+    ['Queen of the cold', 'queen', 4000, aim3('Land 5 without losing one', 5, { clean: 1 }), aim3('Land one over 30 kg', 1, { kg: 30 }), aim3('Beat The Pale Queen', 1, { boss: 'arctic' })],
+  ],
+  tropic: [
+    ['Reef life', 'coral', 1500, aim3('Land a parrotfish', 1, { sp: 'Parrotfish' }), aim3('Land a tang', 1, { sp: 'Tang' }), aim3('Land a boxfish', 1, { sp: 'Boxfish' })],
+    ['Low sun', 'sun', 2000, aim3('Land 3 at dawn or dusk', 3, { dusk: 1 }), aim3('Land an octopus', 1, { sp: 'Octopus' }), aim3('Land a manta ray', 1, { sp: 'Manta ray' })],
+    ['Warm rain', 'palm', 2500, aim3('Land 3 fish in the rain', 3, { rain: 1 }), aim3('Land a barracuda', 1, { sp: 'Barracuda' }), aim3('Land one over 10 kg', 1, { kg: 10 })],
+    ['Black water', 'teeth', 4500, aim3('Hook 3 below 300 m', 3, { deep: 300 }), aim3('Land a fangtooth', 1, { sp: 'Fangtooth' }), aim3('Land a Legendary fish', 1, { rar: 4 })],
+    ['King of the rain', 'marlin', 9000, aim3('Land a hammerhead', 1, { sp: 'Hammerhead' }), aim3('Land one over 40 kg', 1, { kg: 40 }), aim3('Beat The Monsoon King', 1, { boss: 'tropic' })],
+  ],
+};
+// The buyers, and what each wants in each water: a species, k (heavier than, in kg) or r (at least that rarity), and how many. pay: what their first, second and third order there brings on top of the sale.
+const BUYERS = { chips: ['The chip shop', 'Nothing fancy. Just plenty of it.'], cat: ['The market cat', 'Miaow. Small ones. Now.'], sushi: ['The sushi bar', 'We only want the good stuff.'], smoke: ['The smokehouse', 'Big and oily, please.'], tank: ['The aquarium', 'We will look after it. Promise.'] };
+const ORDERS = {
+  pond: { pay: [15, 25, 40], chips: ['Perch*2', 'k1*3', 'Bream*3'], cat: ['Minnow*2', 'Stickleback*2', 'Goldfish'], sushi: ['Eel', 'r1*2', 'r2'], smoke: ['k2', 'Tench*2', 'k5'], tank: ['Carp', 'r2', 'Old Whiskers'] },
+  river: { pay: [60, 90, 150], chips: ['Trout*3', 'k1*4', 'Perch*3'], cat: ['Grayling*2', 'Lamprey*2', 'Trout*3'], sushi: ['Salmon*2', 'r1*3', 'r2*2'], smoke: ['k3', 'Salmon*3', 'k8'], tank: ['Barbel', 'Sturgeon', 'The Mill Pike'] },
+  north: { pay: [200, 350, 600], chips: ['Cod*3', 'k2*4', 'Skate*2'], cat: ['Mackerel*2', 'Minnow*3', 'Dab*2'], sushi: ['Squid*2', 'r2*2', 'r3'], smoke: ['k8', 'Eel*3', 'k20'], tank: ['Moon jelly', 'Sunfish', "Lion's mane*2"] },
+  arctic: { pay: [700, 1100, 2000], chips: ['Polar cod*3', 'Halibut*2', 'k4*4'], cat: ['Capelin*2', 'Herring*3', 'Sculpin*2'], sushi: ['Char*3', 'r2*3', 'r3*2'], smoke: ['k10', 'Wolf eel*2', 'k30'], tank: ['Comb jelly', 'Lumpsucker*2', 'Dumbo octopus'] },
+  tropic: { pay: [1400, 2200, 4000], chips: ['Snapper*3', 'Grouper*2', 'k5*4'], cat: ['Tang*2', 'Needlefish*2', 'Parrotfish*3'], sushi: ['Reef squid*2', 'r3*2', 'r4'], smoke: ['k15', 'Barracuda*2', 'k40'], tank: ['Boxfish', 'Lionfish*2', 'Sea dragon'] },
+};
+const goalSave = () => { const g = save.goals ??= {}; g.won ??= []; g.at ??= {}; g.got ??= {}; g.done ??= {}; return g; };
+const pounds = n => '£' + Math.round(n).toLocaleString();
+// The list for this water: the first not won yet, or the one asked for. null once they are all won, or where there are none.
+const tripNow = () => { const g = goalSave(), k = seaNow(), all = TRIPS[k]; if (!all) return null; const l = all[g.at[k]]; if (l && !g.won.includes(l[1])) return l; const i = all.findIndex(x => !g.won.includes(x[1])); if (i < 0) return null; g.at[k] = i; g.got[k] = {}; return all[i]; };
+const gotOf = t => goalSave().got[seaNow()]?.[t.t] || 0, tripDone = l => l.slice(3).every(t => gotOf(t) >= t.n);
+const otherTrip = () => { const g = goalSave(), k = seaNow(), all = TRIPS[k], now2 = g.at[k] || 0; for (let i = 1; i < all.length; i++) { const j = (now2 + i) % all.length; if (!g.won.includes(all[j][1])) { g.at[k] = j; g.got[k] = {}; break; } } store(); };
+const orderAt = (sea, who, i) => { const [what, n] = ORDERS[sea][who][i].split('*'), num = +(n || 1), v = +what.slice(1), kind = /^[kr]\d/.test(what) ? what[0] : '';
+  return { sea, who, n: num, pay: ORDERS[sea].pay[i], w: kind === 'k' ? { kg: v } : kind === 'r' ? { rar: v } : { sp: what }, t: kind === 'k' ? (num > 1 ? num + ' fish' : 'One') + ' over ' + v + ' kg' : kind === 'r' ? (num > 1 ? num : 'One') + ' ' + RAR[v] + ' fish' + (v < 4 ? ' or better' : '') : num > 1 ? num + ' × ' + what : what }; };
+const orderNow = () => { const o = goalSave().order; return o && ORDERS[o[0]]?.[o[1]]?.[o[2]] ? orderAt(...o) : null; }, inHold = o => Math.min(o.n, save.hold.filter(f => fishFits(o.w, f)).length);
+let prizes = [], gain = null, ticked = '', goalKey = ''; // prizes: won and not shown yet; gain: the line under the fish on the catch screen; ticked: the target that has just moved on
+const winBadge = (art, name, text) => { goalSave().won.push(art); prizes.push([art, name, text]); };
+// Called for every landing, before the fish go in the hold. lost2: a fish got away on this cast, which breaks a run.
+const goalsLanded = (list, lost2) => {
+  gain = null; if (daily) return; const l = tripNow(); if (!l) return; const got = goalSave().got[seaNow()] ??= {};
+  for (const t of l.slice(3)) { if (t.w.clean && lost2 && gotOf(t) < t.n) delete got[t.t]; for (const f of list) if (gotOf(t) < t.n && aimHit(t.w, f)) { got[t.t] = gotOf(t) + 1; gain = [l[1], t.t + (gotOf(t) < t.n ? ' · ' + gotOf(t) + ' of ' + t.n : ' · done')]; ticked = t.t; } }
+  if (tripDone(l)) { save.coins += l[2]; save.log.earned += l[2]; winBadge(l[1], l[0], 'All three done. ' + pounds(l[2]) + ', and a flag for your boat.'); }
+};
+const orderSeen = list => { const o = !daily && orderNow(); if (o && !gain && list.some(f => fishFits(o.w, f))) gain = [o.who, o.t + (inHold(o) < o.n ? ' · ' + inHold(o) + ' of ' + o.n : ' · ready to sell')]; };
+// Called with the hold still full, as it is sold.
+const orderSold = () => {
+  const g = goalSave(), o = orderNow(); if (!o || inHold(o) < o.n) return; const [name] = BUYERS[o.who], n = g.done[o.who] = (g.done[o.who] || 0) + 1; save.coins += o.pay; save.log.earned += o.pay; g.order = null;
+  if (n === 3) winBadge(o.who, name, 'Three orders filled. ' + pounds(o.pay) + ' extra, and a flag for your boat.'); else prizes.push([o.who, 'Order filled', name + ' pays ' + pounds(o.pay) + ' on top.' + (n < 3 ? ' ' + (3 - n) + ' more for the badge.' : '')]);
+};
+const targetRow = (t, p, fresh) => { const n = gotOf(t), ok = n >= t.n, d = el('span', 'goal' + (ok ? ' ok' : '') + (fresh ? ' new' : ''), null, p); el('i', '', ok ? '✓' : '', d); el('span', '', t.t, d); if (ok) el('span', 'sr', 'done', d); else if (t.n > 1) el('b', '', n + '/' + t.n, d); };
+const meter = (v, p) => { const m = el('span', 'mtr', null, p); el('i', '', '', m).style.width = Math.round(clamp(v, 0, 1) * 100) + '%'; };
+// The list on the picture. It is only up between casts, so the fishing stays one clean view.
+function goalHud() {
+  const h = $('fg-goal'), up = state === 'idle' && !reveal.length && !daily && !dcDue && !dressing && $('fg-menu').hidden && $('fg-waters').hidden, l = up && tripNow(), o = up && orderNow(), ask = up && !o && docked() && !!ORDERS[seaNow()] && !sale;
+  if (up && prizes.length && !sale && $('fg-won').hidden && $('fg-orders').hidden) showPrize();
+  const key = up ? JSON.stringify([seaNow(), l && l[0], l && l.slice(3).map(gotOf), o && [o.t, inHold(o)], ask]) : ''; if (key === goalKey) return; goalKey = key; h.hidden = !up || !(l || o || ask); if (h.hidden) return; h.textContent = '';
+  const part2 = (art, t, small, fn) => { const b = el('button', '', null, h), d = el('span', 'hd', null, b); b.type = 'button'; badge(art, d); const s = el('span', '', t, d); if (small) el('small', '', small, s); b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', fn); return b; };
+  if (l) { const b = part2(l[1], l[0], '', tripPanel); for (const t of l.slice(3)) targetRow(t, b, ticked === t.t); ticked = ''; }
+  if (o) { const n = inHold(o); meter(n / o.n, part2(o.who, o.t, n < o.n ? n + ' of ' + o.n + ' · ' + pounds(o.pay) + ' extra' : 'Ready to sell at the market', orderPanel)); }
+  if (ask) part2('coin', 'Orders', 'The buyers want fish', orderPanel);
+}
+const goalShut = () => { $('fg-orders').hidden = true; cv.focus({ preventScroll: true }); };
+const goalBox = name => { const o = $('fg-orders'); o.hidden = false; o.textContent = ''; const d = el('div', '', null, o); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', name); return d; };
+const goalBtn = (cls, t, p, fn) => { const b = el('button', cls, t, p); b.type = 'button'; b.addEventListener('click', fn); return b; };
+// Moves the clock on to the next spell that a target needs.
+const restFor = w => { const n = spell(); for (let i = 1; i < 600; i++) if (skyFits(w, n + i)) { save.t = (n + i) * SPELL + .01; reveal = []; store(); huntStep(0); return msg('You rest until ' + clockOf(now()) + '. ' + partOf(n + i) + ', ' + skyWord(skyOf(n + i)).toLowerCase() + '.'); } };
+function tripPanel() {
+  if (state !== 'idle') return; const l = tripNow(); if (!l) return badgePanel(); const d = goalBox(l[0]), top = el('div', 'top', null, d); badge(l[1], top); const w = el('div', '', null, top); el('h2', '', l[0], w); el('p', 'gold', 'All three: the badge and ' + pounds(l[2]), w);
+  for (const t of l.slice(3)) targetRow(t, d);
+  const t = l.slice(3).find(t => gotOf(t) < t.n && !skyFits(t.w)); if (t) goalBtn('', 'Rest until ' + (t.w.boss ? 'the weather suits' : t.w.storm ? seaNow() === 'arctic' ? 'a blizzard' : 'a storm' : t.w.rain ? seaNow() === 'arctic' ? 'it snows' : 'it rains' : t.w.night ? 'night' : 'dawn or dusk'), d, () => { restFor(t.w); goalShut(); });
+  const r = el('div', 'row', null, d); if (TRIPS[seaNow()].filter(x => !goalSave().won.includes(x[1])).length > 1) goalBtn('', 'Another list', r, () => { otherTrip(); tripPanel(); }); goalBtn('', 'My badges', r, badgePanel);
+  goalBtn('go', 'Go fishing', d, goalShut).focus({ preventScroll: true });
+}
+function orderPanel() {
+  if (state !== 'idle') return; const d = goalBox('Orders'), k = seaNow(), g = goalSave(), o = orderNow(), here = docked() && !!ORDERS[k]; el('h2', '', 'Orders', d);
+  el('p', '', here ? 'Pick one, catch it, and sell at a fish market. The buyer pays extra, and three orders for one buyer win a badge.' : 'Bring it to a fish market and sell. You can swap for another order there.', d);
+  const row = (o2, on) => { const b = goalBtn('ord' + (on ? ' on' : ''), null, d, () => { if (here && !on) { g.order = [o2.sea, o2.who, ORDERS[o2.sea][o2.who].findIndex((_, i) => orderAt(o2.sea, o2.who, i).t === o2.t)]; store(); } goalShut(); }), n = g.done[o2.who] || 0; badge(o2.who, b); const s = el('span', '', o2.t, b); el('small', '', BUYERS[o2.who][0] + ': “' + BUYERS[o2.who][1] + '”', s); const e = el('b', '', '+' + pounds(o2.pay), b); if (n < 3) { const q = el('span', 'stars', '■'.repeat(n) + '□'.repeat(3 - n), e); q.setAttribute('aria-label', n + ' of 3 orders'); } };
+  if (o) row(o, true); if (here) for (const who in BUYERS) if (o?.who !== who) row(orderAt(k, who, (g.done[who] || 0) % 3));
+  const r = el('div', 'row', null, d); goalBtn('', 'My badges', r, badgePanel); goalBtn('no', 'Close', r, goalShut).focus({ preventScroll: true });
+}
+// Every badge there is, by water, then the buyers'. The waters still shut keep theirs to themselves.
+const badgeGrid = (p, h) => {
+  const won = goalSave().won, put2 = (list, title) => { el(h, '', title, p); const g = el('div', 'book', null, p); for (const [name, art, small] of list) { const on = won.includes(art), c = el('div', on ? '' : 'not', null, g); badge(art, c); el('span', '', name, c); el('small', '', on ? 'Won' : small, c); } };
+  for (const k of WATERS) if (TRIPS[k] && isOpen(k)) put2(TRIPS[k].map(l => [l[0], l[1], pounds(l[2])]), SEA[k].name);
+  put2(Object.entries(BUYERS).map(([k, b]) => [b[0], k, Math.min(3, goalSave().done[k] || 0) + ' of 3 orders']), 'Fish market');
+};
+const badgeCount = () => goalSave().won.length + ' of ' + (Object.values(TRIPS).flat().length + Object.keys(BUYERS).length);
+function badgePanel() { const d = goalBox('Badges'); el('h2', '', 'Badges · ' + badgeCount(), d); el('p', '', 'Your five newest fly as flags on your boat.', d); badgeGrid(d, 'h3'); goalBtn('go', 'Back to fishing', d, goalShut).focus({ preventScroll: true }); d.scrollTop = 0; }
+function showPrize() {
+  const [art, name, text] = prizes.shift(), o = $('fg-won'); o.textContent = ''; o.hidden = false; badge(art, o); el('b', '', name, o); el('p', '', text, o); R?.flags(goalSave().won); store(); fx('badge', [30, 40, 80]);
+  goalBtn('', 'Nice', o, () => { o.hidden = true; cv.focus({ preventScroll: true }); }).focus({ preventScroll: true });
+}
+$('fg-orders').addEventListener('click', e => { if (e.target === $('fg-orders')) goalShut(); });
+$('fg-orders').addEventListener('keydown', e => { if (e.key === 'Escape') goalShut(); });
 const boot = d => {
   const old = Object.keys(stored).length || Object.keys(d).length; Object.assign(save, d, stored); save.hold ??= [];
   save.open ??= old ? [...WATERS] : ['pond']; save.sea ??= old ? 'north' : 'pond'; // anyone who played before the pond keeps every sea
