@@ -1556,65 +1556,148 @@ const BLOCKS = {
       q.part(13, 0, 0, 'y', .27, 4, 1, () => { q.b('s', 13, 9, 7, 4, 0); for (const s of [1, -1]) { q.b(A, 16, 5, 3, 11.4, s * 8, 0, s); q.b(V, 13, 5, 2, 15, s * 6.6, 0, s * .8); q.b(A, 12, 3.4, 2.4, 17, s * 15.6, 0, s); q.b(s > 0 ? J : K, 2.4, 2.4, 4, 13, s * 10.4, 0, .785); } }); });
   },
   // ---- The Golden Siren ----
-  // A frame turns whatever is drawn in it by angle a round z, so the head, body and tail can be bent into any pose. It takes the same calls as q.
+  // Hundreds of small blocks each. At the surface she is sweet, until her face turns; what swims in the deep is not. She faces -x, and is drawn sitting or hanging upright, or stretched out to hunt.
   ...(() => {
-    const frame = (q, X, Y, a = 0, k = 1) => {
-      let ox = X, oy = Y; const T = window.THREE, C = Math.cos(a) * k, N = Math.sin(a) * k, M = new T.Matrix4(), R = new T.Matrix4(), Z = new T.Matrix4().makeRotationZ(a), E = new T.Euler();
-      const F = {
-        b: (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { let r = [rz + a, 0, 0]; if (rx || ry) { E.setFromRotationMatrix(M.multiplyMatrices(Z, R.makeRotationFromEuler(E.set(rx, ry, rz)))); r = [E.z, E.y, E.x]; } q.b(c, w * k, h * k, d * k, ox + x * C - y * N, oy + x * N + y * C, z * k, ...r); },
-        m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { F.b(c, w, h, d, x, y, z, rz, ry, rx); F.b(c, w, h, d, x, y, -z, rz, -ry, -rx); },
-        part: (x, y, z, axis, swing, speed, delay, draw) => q.part(ox + x * C - y * N, oy + x * N + y * C, z * k, axis, swing, speed, delay, () => { const was = [ox, oy]; ox = oy = 0; draw(); [ox, oy] = was; }),
-      };
-      return F;
-    };
-    const SK = 0x9fc4b4, SD = 0x587f78, AR = 0x1b3640, AM = 0x2a6068, AL = 0x46a093, AG = 0xc9952b, H1 = 0xf3cd4e, H2 = 0xcf9a28, H3 = 0xffe894, BN = 0xf1ead6, BK = 0x0d0f12, CR = 0xb23a48;
-    // A box from a point, L long, at angle a in the picture and b out of it. Gives back where it ends.
-    const bone = (F, c, L, w, d, x, y, z, a, b = 0) => { const X = Math.cos(a) * Math.cos(b) * L, Y = Math.sin(a) * L, Z = -Math.cos(a) * Math.sin(b) * L; F.b(c, L + w * .35, w, d, x + X / 2, y + Y / 2, z + Z / 2, a, b); return [x + X, y + Y, z + Z]; };
-    // Hair: long locks hinged link by link. way is the angle it streams at, in the frame it is drawn in.
-    const lock = (F, x, y, z, w, n, way, bend, c, i = 0, d = 0) => F.part(x, y, z, i % 2 ? 'y' : 'z', .1 + i * .035, 1.7, i * .7 + d, () => { const L = 8.4, [X, Y] = bone(F, [H1, H2, H3][(c + i) % 3], L, w, w * .8, 0, 0, 0, way); F.b([H2, H3, H1][(c + i) % 3], L * .9, w * .5, w * .5, X * .5 + 1, Y * .5 - w * .3, w * .4, way + .12); if (i < n) lock(F, X, Y, 0, w * .87, n, way + bend, bend * .9, c, i + 1, d); });
-    // The head faces -x with its chin on 0. fall is the angle the hair streams at.
-    const head = (F, fall, gape, mask) => {
-      F.b(SK, 11, 11, 10.4, 0, 9.4); F.b(SK, 9, 5, 9, -.6, 3.6); F.b(SD, 3, 1.8, 10.8, -4.6, 13.6, 0, .14); F.m(SK, 5, 2, 2, -3.6, 6.4, 5, .3); F.b(SK, 2.2, 3.6, 1.6, -6, 8.4, 0, -.2); F.b(SD, 1, 1, 1.8, -6.6, 6.8); // skull, brow, cheekbones, nose
-      if (mask) { F.b(SK, 9, 5, 9.4, -1, 3.8); F.m(BN, 1, 2, 2.7, -5.6, 10.4, 2.7, 0, 0, .1); F.m(0x3f7f9f, 1, 1.9, 1.4, -5.9, 10.3, 2.5); F.m(H2, 1.4, .8, 3.4, -5.7, 12.6, 2.8, 0, 0, .12); F.b(CR, 1.2, 1.1, 3.2, -5.6, 4.4); F.m(0xd99a94, .8, 1.4, 2, -5.4, 7.4, 3.5); } // the face she shows from far away
-      else { F.m(BK, 1.6, 4, 3.7, -5.2, 10.6, 2.75, 0, 0, .12); F.m('#ffffff', 1.2, 2.3, 2.6, -5.8, 10.5, 2.7, 0, 0, .3); F.m(SD, 2.2, 1.5, 4.6, -5.7, 12.7, 2.8, 0, 0, -.42); F.m(BK, .8, 3, 1, -5.6, 7, 3.4, 0, 0, .1); // eyes burning in black pits, brows slanting in, dark tears
-      F.b(BK, 8.6, 3.4, 9.4, -1.9, 3.9); F.part(.5, 3, 0, 'z', gape, 1.6, 0, () => { F.b(SK, 7.6, 2.6, 8, -2.8, -1.9 - gape * 8); F.b(SD, 3, 2, 4, -5.2, -3.2 - gape * 8); for (let i = 0; i < 5; i++) F.b(BN, .8, 1.8 + i % 2, .9, -6.2, .1 - gape * 8, -3.2 + i * 1.6); }); // a grin too wide for the face
-      for (let i = 0; i < 7; i++) F.b(BN, .8, 2 + (i + 1) % 2 * 1.1, .95, -6, 4.8, -3.9 + i * 1.3); F.m(BN, 3.4, 1.6, .7, -3, 4.9, 4.7); }
-      for (const s of [1, -1]) for (let i = 0; i < 3; i++) { F.b(i % 2 ? AL : AM, 9 - i * 1.6, 1.8, 1, 5, 10.5 + i * 2.6 - 2.6, s * (6.6 + i * .5), .1 + i * .34, s * -.55); } // webbed ears
-      F.b(H1, 11.6, 3.6, 11.8, .8, 15.6); F.b(H3, 7, 1.8, 7.6, 1, 17.6); F.b(H2, 6, 12, 12, 4.6, 10.6); F.m(H1, 7.4, 9.4, 1.8, 1.4, 12.2, 5.9, -.12); F.m(H3, 2, 10, 1.8, -2.9, 10.6, 5.9, -.06); F.b(H3, 1.8, 2, 10, -5.2, 15.4); // blonde, parted in the middle
-      for (let i = -2; i < 3; i++) { F.b(BN, 1.4, 6.4 - Math.abs(i) * 1.1, 1.4, -4 + Math.abs(i) * 1.6, 19.4 - Math.abs(i) * .6, i * 2.6, .1, 0, i * .16); F.b(CR, 1.8, 1.8, 1.8, -4 + Math.abs(i) * 1.6, 16.9, i * 2.6, .4); } F.b(AG, 2, 1.6, 12.4, -4, 16.6); // a crown of bones and coral
-      [[4.6, 15, 0, 8, 5, .14, 0], [5, 14, 4, 6.6, 5, .1, 1], [5, 14, -4, 6.6, 5, .1, 2], [5.4, 10, 2.6, 7, 5, .03, 2], [5.4, 10, -2.6, 7, 5, .03, 0], [4, 11, 6.4, 5.6, 5, 0, 0], [4, 11, -6.4, 5.6, 5, 0, 1], [4.6, 5.6, 5.4, 5.4, 4, -.06, 2], [4.6, 5.6, -5.4, 5.4, 4, -.06, 1], [5.6, 5.4, 0, 6.4, 4, -.05, 1]].forEach(([x, y, z, w, n, b, c], i) => lock(F, x, y, z, w, n, fall + b, b * .4, c, 0, i * .3));
-    };
-    const arm = (F, s, a1, b1, a2, b2, claw) => F.part(0, 19, s * 8.4, 'z', .1, 1.8, s, () => {
-      const [x, y, z] = bone(F, SK, 13, 3.6, 3.6, 0, 0, 0, a1, s * b1); F.b(AM, 6.6, 4, 6.4, 0, 1.4, s * .8, 0, 0, -s * .3); F.b(AR, 5.4, 2.4, 5, 0, 4, s * .6, 0, 0, -s * .3); F.b(AG, 7, 1, 6.8, 0, -.4, s * 1, 0, 0, -s * .3); for (const i of [-1, 0, 1]) F.b(BN, 1.5, 5, 1.5, i * 2, 6.4, s * 1.6, -i * .3, 0, s * .4); // a plated shoulder with spines
-      F.part(x, y, z, 'z', .14, 1.8, s + .6, () => { const [X, Y, Z] = bone(F, SK, 12, 3, 3, 0, 0, 0, a2, s * b2); bone(F, AR, 8, 4.2, 4.2, X * .14, Y * .14, Z * .14, a2, s * b2); bone(F, AG, 1, 4.7, 4.7, X * .72, Y * .72, Z * .72, a2, s * b2); for (let i = 0; i < 3; i++) F.b(AL, 6 - i, 1, 1, X * (.2 + i * .22) - Math.sin(a2) * -2.6, Y * (.2 + i * .22) + Math.cos(a2) * 3.4, Z * (.2 + i * .22), a2 + 2.2, s * b2); // bracer and arm fin
-        F.b(SD, 4, 3.6, 4.4, X, Y, Z, a2, s * b2); for (let i = 0; i < 4; i++) { const a = a2 + claw * (i === 3 ? -1.2 : .3), b = s * b2 + (i - 1) * .3, p = bone(F, SK, 4, 1.2, 1.2, X, Y, Z + (i - 1) * 1.2, a, b); bone(F, BN, 4.6, .9, .9, ...p, a - claw * .55, b * .8); } }); // long fingers, longer claws
-    });
-    // Scale armour over the whole body: overlapping plates, gold at the edges.
-    const torso = F => {
-      F.b(AR, 8, 9, 10, 0, 3); F.b(AR, 9.6, 12, 14, 0, 12.4); F.b(AM, 8, 5, 16.6, .2, 18.4); F.b(SK, 4.6, 7, 4.8, -.2, 23.6); F.m(SD, 2.6, .8, .6, -.2, 24, 2.5, .3); F.m(SD, 2.6, .8, .6, -.2, 22.6, 2.5, .3); F.b(AG, 9, 1.8, 10, -.2, 21.2); // gills in the neck
-      for (let j = 0; j < 6; j++) for (let i = 0; i < 4 - j % 2; i++) { const W = 3.5 - (j < 2 ? .7 : 0), z = (i - (3 - j % 2) / 2) * W; F.b([AM, AL, AM][(i + j) % 3], 1.6, 4, W * .92, (j < 2 ? -4.3 : -5) - .3, 1.8 + j * 3, z, .22); F.b(AG, .9, .8, W * .7, (j < 2 ? -4.9 : -5.6) - .4, .1 + j * 3, z, .22); }
-      for (let j = 0; j < 5; j++) F.b(BN, 4 - Math.abs(j - 3) * .5, 1.8, 1.8, 5.8, 3 + j * 3.8, 0, -.5); // spines down the back
-      F.b(CR, 2.4, 2.4, 2.4, -6.4, 18.6, 0, .785); F.b(AG, 1.4, 4, 4, -5.8, 18.6);
-    };
-    // The tail: armoured links, each bent on from the last. a is where it starts, bend[i] how far each link turns.
-    const tail = (F, x, y, a, bend, i = 0) => F.part(x, y, 0, 'z', i ? .085 + i * .015 : .03, 1.9, i * .75, () => {
-      const w = [12, 11, 9.4, 7.6, 5.8, 4.2][i], L = [11, 11, 10.5, 10, 9][i] ?? 6, G = frame(F, 0, 0, a);
-      if (i < 5) { G.b(i % 2 ? AM : AR, L + 2, w, w * .92, L / 2, 0); G.b(AR, L * .8, 2, w * .6, L / 2, w / 2 + .6); G.b(AL, L * .9, 1.6, w * .7, L / 2, -w / 2 - .2);
-        for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) G.m([AL, AM, AR][(j + k + i) % 3], L * .42, w * .27, 1, L * (.28 + j * .46), (k - 1) * w * .3, w * .47, .14); G.m(AG, .9, w * .9, .8, L - .3, 0, w * .49, .1); G.b(BN, 1.8, 6 - i * .8, 1.8, L * .4, w / 2 + 3, 0, -.6);
-        if (!i) for (const s of [1, -1]) for (let k = 0; k < 3; k++) G.b(k % 2 ? AL : AM, 12 - k * 2.4, 3, 1, 6, -2 - k * 2.4, s * (7.4 + k * .8), -.25 - k * .3, s * -.5); // fins at the hips
-        tail(G, L, 0, bend[i], bend, i + 1); }
-      else { G.b(AR, 6, 5, 4.4, 1, 0); G.b(AG, 1.4, 5.4, 5, 2.4, 0); for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const L2 = [19, 17, 14, 10, 7][k], r = s * (1.02 - k * .24), z = s * k * -.5; G.b(k % 2 ? AM : AL, L2, 3.4, 1.5 + k % 2 * .4, 3 + Math.cos(r) * L2 / 2, Math.sin(r) * L2 / 2, z, r, 0, .35); if (k < 3) G.b(BN, 3, 1.4, 1.2, 3 + Math.cos(r) * (L2 + .6), Math.sin(r) * (L2 + .6), z, r, 0, .35); } } // a torn fan with bone tips
-    });
-    return {
-      'The Golden Siren': q => { // hunting: stretched out, claws first, hair streaming behind
-        const B = frame(q, -14, -2, 1.12); torso(B); const h = [-14 - 25 * Math.sin(1.12), -2 + 25 * Math.cos(1.12)]; head(frame(q, h[0], h[1], .12, 1.12), -.02, .16);
-        arm(B, 1, 2.75, .45, 1.95, .1, 1); arm(B, -1, 2.3, .3, 1.55, .1, 1); tail(q, -13, -3, -.1, [.1, .1, .02, -.12, -.1]);
-      },
-      'The Siren': q => sit(q), 'The Siren singing': q => sit(q, true),
-    };
-    function sit(q, mask) { // sitting up on a rock, or hanging upright in the water, with her tail curled under her
-        const B = frame(q, 0, 0, -.06); torso(B); head(frame(q, 1, 25, 0, 1.12), -1.5, .05, mask); arm(B, 1, -1.9, .5, -2.5, .2, -1); arm(B, -1, -2.6, .3, 2.75, .1, 1); tail(q, 0, 1, -2.5, [.5, .55, .5, .4, .3]);
-    }
+  const pick = (l, a, b) => l[Math.floor(h2(a * 1.7 + 3, b * 2.3 + 1) * l.length)];
+  const frame = (q, X, Y, a = 0, k = 1) => {
+    let ox = X, oy = Y; const T = window.THREE, C = Math.cos(a) * k, N = Math.sin(a) * k, M = new T.Matrix4(), R = new T.Matrix4(), Z = new T.Matrix4().makeRotationZ(a), E = new T.Euler();
+    const F = {
+      b: (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { let r = [rz + a, 0, 0]; if (rx || ry) { E.setFromRotationMatrix(M.multiplyMatrices(Z, R.makeRotationFromEuler(E.set(rx, ry, rz)))); r = [E.z, E.y, E.x]; } q.b(c, w * k, h * k, d * k, ox + x * C - y * N, oy + x * N + y * C, z * k, ...r); },
+      m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { F.b(c, w, h, d, x, y, z, rz, ry, rx); F.b(c, w, h, d, x, y, -z, rz, -ry, -rx); },
+      part: (x, y, z, axis, swing, speed, delay, draw) => q.part(ox + x * C - y * N, oy + x * N + y * C, z * k, axis, swing, speed, delay, () => { const was = [ox, oy]; ox = oy = 0; draw(); [ox, oy] = was; }),
+    }; return F;
+  };
+  // Small blocks over the skin of a solid: half(y) gives its half depth, half width and middle at that height.
+  const shell = (F, L, y0, y1, half, paint) => {
+    const inn = (x, y, z) => { if (y < y0 || y > y1) return false; const [A, B, c = 0] = half(y); return Math.abs((x - c) / A) ** 2.5 + Math.abs(z / B) ** 2.5 <= 1; };
+    for (let y = y0 + L / 2; y < y1; y += L) for (let x = -13.5 * L; x < 14 * L; x += L) for (let z = -8 * L; z <= 8 * L; z += L) if (inn(x, y, z) && !(inn(x - L, y, z) && inn(x + L, y, z) && inn(x, y - L, z) && inn(x, y + L, z) && inn(x, y, z - L) && inn(x, y, z + L))) { const c = paint(x, y, z); if (c != null) F.b(c, L + .06, L + .06, L + .06, x, y, z); }
+  };
+  const BN = 0xf1ead6, BK = 0x0d0f12;
+  // A row of blocks from a point at angle a in the picture and b out of it. Gives back where it ends.
+  const rod = (F, cs, n, L, w, x, y, z, a, b = 0, seed = 0) => { const X = Math.cos(a) * Math.cos(b), Y = Math.sin(a), Z = -Math.cos(a) * Math.sin(b); for (let i = 0; i < n; i++) F.b(pick(cs, i, seed), L + .06, w, w, x + X * L * (i + .5), y + Y * L * (i + .5), z + Z * L * (i + .5), a, b); return [x + X * L * n, y + Y * L * n, z + Z * L * n]; };
+  const GL = '#ffffff', GD = '#8c9aa6'; // lights are white here, and take the colour of her mood
+  const lock = (F, o, x, y, z, w, n, a, b, bend, i = 0, d = 0) => F.part(x, y, z, i % 2 ? 'y' : 'z', .09 + i * .03, 1.7, i * .7 + d, () => {
+    const eel = o.eels, L = 2.2, [X, Y, Z] = rod(F, o.hair, 3, L, w, 0, 0, 0, a, b, i + d * 9), nx = -Math.sin(a), ny = Math.cos(a);
+    if (!eel) { rod(F, o.hair, 3, L, w * .7, nx * w * .6 + .8, ny * w * .6, w * .35, a + .08, b, i + d * 5 + 2); if (i < 3) rod(F, o.hair, 2, L, w * .6, -nx * w * .55 + 1, -ny * w * .55, -w * .4, a - .1, b, i + 7); }
+    else rod(F, o.under, 3, L, w * .6, -nx * w * .4, -ny * w * .4, 0, a, b, i);
+    if (i < n) return lock(F, o, X, Y, Z, w * (eel ? .95 : .87), n, a + bend, b * .95, bend * (eel ? -1.25 : .85), i + 1, d);
+    if (eel) { const G = (c, l, h, dd, u, v, zz) => F.b(c, l, h, dd, X + Math.cos(a) * u + nx * v, Y + Math.sin(a) * u + ny * v, Z + zz, a, b); // an eel's head at the end of every lock
+      G(o.hair[0], 3.4, 2.6, 3.4, 1.2, .8, 0); G(o.hair[1], 2.6, 1.7, 2.6, 3.8, 1, 0); G(o.hair[1], 4, 1, 2.6, 2.6, -1.6, 0); G(0x5a1018, 3, 1, 2, 2.4, -.7, 0); for (const s of [1, -1]) { G(o.eye, 1.1, 1.1, .8, 1.6, 1.4, s * 1.7); G(BN, .5, 1.1, .5, 4.4, -.4, s * .8); G(BN, .5, 1, .5, 3, -.4, s * 1); } }
+  });
+  // The one from the deep.
+  const head = (F, o) => {
+    const L = 1.35, S = o.skin;
+    const half = y => { const u = y / 15, w = u < .4 ? 2.5 + u * 7 : u < .75 ? 5.3 : 5.3 - (u - .75) * 7; return [w + .7, w, u < .3 ? -.9 + u * 3 : 0]; };
+    shell(F, L, 0, 15.6, half, (x, y, z) => x < -2.4 && y > 2 && y < 5.6 && Math.abs(z) < 3.6 ? 0x3a0b10 : y > 14 && x > -4 || x > 2.6 ? pick(o.hair, x + z, y) : pick(S, x + z, y));
+    const fx = -5.9;
+    // Eyes
+    F.m(BK, 1.1, 3.4, 3.3, fx + .1, 9.4, 2.65, 0, 0, .2); F.m(o.eye, 1, 2.1, 2.2, fx - .3, 9.3, 2.5, 0, 0, .3); F.m(BK, .8, 1.9, .6, fx - .7, 9.3, 2.3); for (let i = 0; i < 3; i++) F.m(o.brow, 1.1, 1.15, 1.5, fx - .1 + i * .15, 10.9 + i * .6, 1.2 + i * 1.3, 0, 0, .42); for (let i = 0; i < 3; i++) F.m(o.brow, .5, 1, .6, fx + .2 + i * .25, 7 - i * 1.1, 3.2 + i * .1);
+    F.b(S[0], 1.1, 2.6, 1.1, fx - .2, 7.6, 0, -.15); F.b(S[1], 1, .8, 1.9, fx - .4, 6.4); F.m(S[0], 1, 1.1, 2, fx + .3, 6.6, 3.3, 0, 0, .3);
+    // Mouth
+    for (let i = -3; i <= 3; i++) { const k = Math.abs(i), long = o.fangs || 0; F.b(BN, .7, 1.5 + (i % 2 ? .9 : 0) + long, .7, fx + .2 + k * .32, 4.9 - long * .4 + k * .22, i * 1.02); F.b(BN, .7, 1.2 + (i % 2 ? 0 : .8) + long, .7, fx + .5 + k * .32, 2.5 + long * .4 + k * .3, i * .98); }
+      F.part(0, 2, 0, 'z', .06, 1.6, 0, () => { for (let i = -2; i <= 2; i++) F.b(S[1], 1.4, 1.3, 1.3, -5 + Math.abs(i) * .4, -1 - (o.fangs ? .6 : 0), i * 1.25); });
+    for (const s of [1, -1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - (i > 2); j++) F.b(j === 3 ? o.trim : pick(o.fin, i, j), 1.7, 1.2, .8, 1 + j * 1.5, 6 + i * 1.7 + j * (i - .8) * .55, s * (5.8 + j * .75), (i - .8) * .3, s * -.45); // webbed ears
+    // Hair: a fringe parted in the middle, then long locks spread by the water.
+    for (const s of [1, -1]) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) F.b(pick(o.hair, i, j + s), 1.6, 1.6, 1.5, -5 + i * .35 + j * 1.5, 14.9 - i * i * .2 - j * .1 - (i > 4 ? 1 : 0), s * (.7 + i * 1.06)); 
+    for (const s of [1, -1]) for (let i = 0; i < 6; i++) F.b(pick(o.hair, i, s), 1.7, 1.9, 1.3, -2.8 + i * .1, 11.4 - i * 1.9, s * (5.9 + Math.sin(i * .9) * .4)); // locks framing the face
+    const W = o.eels ? 2 : 3.5;
+    [[3.6, 14, 0, .75, 0], [3.6, 14, 3, .5, .7], [3.6, 14, -3, .5, -.7], [4, 11, 4, .1, .95], [4, 11, -4, .1, -.95], [4.4, 11, 0, .25, 0], [4, 8, 4, -.45, .95], [4, 8, -4, -.45, -.95], [4.4, 8, 1.6, -.25, .3], [4.4, 7, -1.6, -.55, -.3], [3.6, 5, 4, -.95, .8], [3.6, 5, -4, -.95, -.8], [4, 4, 0, -1, 0]].forEach(([x, y, z, a, b], i) => lock(F, o, x, y, z, W, 4, (o.up ? a + o.up : a) * o.wide - o.lean, -b * o.wide, o.eels ? i % 2 ? .5 : -.5 : o.curl, 0, i * .3));
+    o.crown(F);
+  };
+  const arm = (F, o, s, a1, b1, a2, b2, claw) => F.part(0, 18.4, s * 7.6, 'z', .1, 1.8, s, () => {
+    const two = (cs, n, x, y, z, a, b, w) => { let e; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = rod(F, cs, n, 1.9, w, x - Math.sin(a) * u * w / 2, y + Math.cos(a) * u * w / 2, z + v * w / 2, a, b, u * 3 + v); e = e ? e.map((k, i) => k + p[i] / 4) : p.map(k => k / 4); } return e; };
+    const e = two(o.skin, 6, 0, 0, 0, a1, s * b1, 1.7);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) F.b(j === 3 ? o.trim : pick(o.scale, i, j), 2, 1.6, 2, -2.2 + i * 2.1, 2.4 - j * 1.35, s * (.6 + j * .75), 0, 0, -s * .5); // plated shoulder
+    if (o.spines) for (const i of [-1, 0, 1]) { F.b(BN, 1.3, 2, 1.3, i * 1.9, 3.8, s * .8, -i * .3, 0, s * .4); F.b(BN, .9, 2, .9, i * 2.3, 5.5, s * 1.4, -i * .3, 0, s * .4); }
+    F.part(...e, 'z', .14, 1.8, s + .6, () => { const h = two(o.skin, 6, 0, 0, 0, a2, s * b2, 1.5); two(o.scale, 3, h[0] * .2, h[1] * .2, h[2] * .2, a2, s * b2, 2.1); two([o.trim], 1, h[0] * .72, h[1] * .72, h[2] * .72, a2, s * b2, 1.9);
+      for (let i = 0; i < 4; i++) rod(F, o.fin, 3 - (i > 2), 1.4, 1, h[0] * (.12 + i * .16) - Math.sin(a2) * -1.8, h[1] * (.12 + i * .16) + Math.cos(a2) * -1.8 * -1, h[2] * .3, a2 + 2.2, 0, i); // arm fin
+      F.b(o.skin[1], 2.8, 2.6, 3.2, ...h, a2, s * b2); for (let i = 0; i < 4; i++) { const b = s * b2 + (i - 1) * .3, a = a2 + claw * (i === 3 ? -1.1 : .25), p = rod(F, o.skin, 3, 1.2, 1, h[0], h[1], h[2] + (i - 1.2) * 1, a, b, i); rod(F, [o.claw], 2, 1.7, .75, ...p, a - claw * .5, b * .8); } });
+  });
+  const torso = (F, o) => {
+    const half = y => { const w = y < 5 ? 5.4 - y * .22 : y < 16 ? 4.3 + (y - 5) * .24 : 6.9 - (y - 16) * .55; return [Math.min(w, 4.4), w]; };
+    shell(F, 2, 0, 20, half, (x, y, z) => y > 18 ? pick(o.skin, x, z) : Math.round((y + 1) / 2) === 3 ? o.trim : pick(o.scale, x + z, y));
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 5 - j % 2; i++) { const y = 2.4 + j * 2.2, [A, B] = half(y), z = (i - (4 - j % 2) / 2) * 2.1; if (Math.abs(z) < B - .8) { F.b(pick(o.scale, i + j, j), 1.2, 2.4, 1.9, -A * (1 - Math.abs(z / B) ** 2.5) ** .4 - .6, y, z, .24); F.b(o.trim, .8, .6, 1.4, -A * (1 - Math.abs(z / B) ** 2.5) ** .4 - 1.1, y - 1.1, z, .24); } } // overlapping scale armour
+    shell(F, 1.5, 19, 26, () => [2.4, 2.4], (x, y, z) => pick(o.skin, x + z, y)); for (let i = 0; i < 3; i++) F.m(o.brow, 1.6, .5, .5, -.6, 22 + i * 1.1, 2.6, .3);
+    for (let i = -3; i <= 3; i++) F.b(i % 2 ? o.trim : o.gem, 1.5, 1.7, 1.7, -3.9 + Math.abs(i) * .45, 18.2 + Math.abs(i) * .45, i * 1.7, .3); F.b(o.gem, 1.6, 2.4, 2.4, -4.8, 16.2, 0, 0, 0, .785); // collar
+    for (let j = 0; j < 6; j++) { F.b(o.back, 1.8, 1.8, 1.4, 5.2, 2 + j * 2.8, 0, -.4); F.b(o.back, 1.5, 1.5, 1, 6.6, 2.8 + j * 2.8, 0, -.4); }
+    o.chest?.(F);
+  };
+  const tail = (F, o, x, y, a, bend, i = 0) => F.part(x, y, 0, 'z', i ? .08 + i * .012 : .03, 1.9, i * .7, () => {
+    const n = bend.length, G = frame(F, 0, 0, a), L = 9.6, W = k => 6 * (o.thin || 1) * (1 - k / (n + .4)) ** .8 + .7;
+    if (i < n) { const s = Math.max(1.5, 2.1 - i * .08); 
+      for (let c = 0; c * s < L; c++) { const w = W(i + c * s / L), X = (c + .5) * s, m = Math.max(6, Math.round(w * 6 / s)); for (let j = 0; j < m; j++) { const u = (j + c % 2 * .5) / m * Math.PI * 2, cy = Math.cos(u), up = cy > .55; G.b(cy < -.5 ? pick(o.belly, c, j) : up ? pick(o.dark, c, j) : o.lamp && Math.abs(cy) < .2 && c % 2 === 0 ? o.lamp : c === 0 && i % 2 === 0 ? o.trim : pick(o.scale, c + i * 5, j), s + .3, s, 1.6, X, cy * w, Math.sin(u) * w * .9, .16, 0, Math.PI / 2 - u); }
+        G.b(o.back, 1.5, 1.7 + c % 2 * .8, 1.2, X, w + 1, 0, -.4); if (o.sail) G.b(pick(o.fin, c, i), 1.6, 2.4, .8, X + .8, w + 2.8, 0, -.4); }
+      if (!i) for (const s2 of [1, -1]) for (let k = 0; k < 4; k++) rod(G, k % 2 ? o.fin : o.dark, 5 - k, 1.9, 1.5, 2, -1 - k * 1.5, s2 * (5.6 + k * .4), -.25 - k * .3, s2 * -.6, k);
+      tail(G, o, L, 0, bend[i], bend, i + 1); }
+    else for (const s of [1, -1]) for (let k = 0; k < 6; k++) { const m = [10, 9, 8, 6, 5, 3][k], r = s * (1.1 - k * .2); const p = rod(G, k % 2 ? o.fin : o.fin2, m, 1.9, 1.7, 0, 0, s * k * -.35, r, 0, k); rod(G, [o.tip], 1, 1.9, 1.3, ...p, r); }
+  });
+  const near = (l, c) => { let m = l[0], d = 1e9; for (const k of l) { const e = ((k >> 16) - (c >> 16)) ** 2 + ((k >> 8 & 255) - (c >> 8 & 255)) ** 2 + ((k & 255) - (c & 255)) ** 2; if (e < d) { d = e; m = k; } } return m; };
+  // Only 13 plain colours fit on a skin, so every colour goes to the nearest of a short list.
+  const inks = (q0, list) => { const pal = [...new Set(list)].filter(c => typeof c === 'number').slice(0, 13); return { ...q0, b: (c, ...a) => q0.b(typeof c === 'number' ? near(pal, c) : c, ...a) }; };
+  const HUNT = 1.12, reach = (h, a) => [-14 - h * Math.sin(a), -2 + h * Math.cos(a)];
+  const beast = (o, hunt) => q0 => {
+    const q = inks(q0, [BN, BK, 0x3a0b10, ...o.skin.slice(0, 2), ...o.scale.slice(0, 2), o.dark[0], ...o.hair, o.trim, ...(o.more || [])]), B = hunt ? frame(q, -14, -2, HUNT) : frame(q, 0, 0, -.06); torso(B, o);
+    head(frame(q, ...(hunt ? reach(22, HUNT) : [.6, 23.4]), .04, 1.6), { ...o, wide: hunt ? .62 : 1, lean: hunt ? .12 : 0 });
+    arm(B, o, 1, 2.75, .45, hunt ? 1.95 : 2.2, .1, 1); arm(B, o, -1, hunt ? 2.3 : -2.6, .3, hunt ? 1.55 : 2.5, .1, 1); hunt ? tail(q, o, -13, -3, -.1, o.eels ? [.25, .3, .1, -.3, -.4, -.1, .3] : [.12, .12, .02, -.12, -.1, .1]) : tail(q, o, 0, 1, -1.75, o.bend || [.3, .5, .5, .35, .1, -.3, -.5]);
+  };
+  const table = t => y => { for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const [a, p] = t[i - 1], [b, r] = t[i], u = clamp((y - a) / (b - a), 0, 1); return p + (r - p) * u * u * (3 - 2 * u); } return t[t.length - 1][1]; };
+  // Wavy hair, in links of small blocks with a joint at every third.
+  const wave = (F, o, x, y, z, w, n, a, b, i, d, amp) => F.part(x, y, z, i % 2 ? 'y' : 'z', .06 + i * .012, 1.4, i * .6 + d, () => {
+    let P = [0, 0, 0]; for (let j = 0; j < 3 && i <= n; j++, i++) { const L = 1.9, A = a + Math.sin(i * 1.25 + d) * amp, nx = -Math.sin(A), ny = Math.cos(A), t = i + Math.round(d * 3), was = P;
+      P = rod(F, [o.hair[t % 2]], 2, L, w, ...was, A, b); rod(F, [o.hair[(t + 1) % 2]], 2, L, w * .72, was[0] + nx * w * .5, was[1] + ny * w * .5, was[2] + w * .4, A, b); rod(F, o.hair, 2, L, w * .72, was[0] - nx * w * .45, was[1] - ny * w * .45, was[2] - w * .4, A, b, i + 5); w *= i > n - 4 ? .84 : .99; b *= .72; }
+    if (i <= n) wave(F, o, ...P, w, n, a, b, i, d, amp); });
+  const cute = (F, o) => {
+    const S = o.skin, c = o.cute, X = -4.75, put = (k, w, h, y, z, out = 0, rx = 0, d = .5) => F.b(k, d, h, w, X - out, y, z, 0, 0, rx);
+    F.b(S[0], 8.6, 9.4, 9.2, -.3, 6.6); F.b(S[0], 8.4, 5.4, 10.2, -.35, 4.4); F.b(S[0], 7.8, 3, 7, -.55, 1.7); F.b(S[0], 6, 1.6, 4, -1.2, .7); // skull, cheeks and a small chin
+    const ey = c === 3 ? 5.3 : 5.1, W = c === 2 ? 3 : c === 1 ? 2.7 : 1.5, Hh = c === 2 ? 3.5 : c === 1 ? 3.1 : 2.3, ez = c === 2 ? 2.45 : 2.35;
+    for (const s of [1, -1]) { const z = s * ez;
+      if (o.turned) { put('#0d0f12', W + .5, Hh + .3, ey, z, .03); put('#ff2a14', W - .5, Hh - .7, ey - .1, z - s * .1, .16); put('#ff8a3c', W - 1.1, (Hh - .7) * .5, ey - Hh * .18, z - s * .1, .24); put('#0d0f12', .5, Hh - .9, ey - .1, z - s * .1, .32); for (let i = 0; i < 3; i++) { put('#0d0f12', 1.3, .7, ey + Hh / 2 + .1 + i * .55, s * (.9 + i * 1.05), .3, s * -.5); put('#0d0f12', .4, .9, ey - Hh / 2 - .35 - i * .75, z + s * (.3 + i * .08), .08); } } // eyes burning in black, and dark tears
+      else if (c === 3) { put('#2a1a14', W, Hh, ey, z, .1); put('#ffffff', .62, .7, ey + .5, z + .28, .28); put(o.hair[1], 2, .45, ey + 2.1, z, .05, s * -.08); for (const j of [0, 1]) put('#2a1a14', .8, .32, ey + .9 + j * .5, z + s * 1, .1, s * .5); }
+      else {
+        put('#ffffff', W + .25, Hh - .5, ey - .05, z, .02); put('#fdfeff', W - .4, Hh, ey, z, .03); // white, rounded by two blocks
+        put('#1d4f8f', W - .85, Hh - .25, ey - .02, z - s * .12, .16); put('#2b7fd0', W - 1.05, Hh - .75, ey - .22, z - s * .12, .24); put('#69d2f5', W - 1.35, (Hh - .6) * .42, ey - Hh * .24, z - s * .12, .32); put('#0c1a30', W * .32, Hh * .42, ey + .1, z - s * .12, .38); // iris, light at the bottom, and pupil
+        put('#ffffff', W * .3, W * .32, ey + Hh * .24, z + .42, .5); put('#ffffff', W * .15, W * .15, ey - Hh * .24, z - .55, .5); // sparkles
+        put('#3a2218', W * .62, .42, ey + Hh / 2 + .12, z - s * .1, .3); put('#3a2218', W * .4, .4, ey + Hh / 2 - .08, z + s * W * .42, .3, s * .55); put('#3a2218', W * .3, .4, ey + Hh / 2 - .08, z - s * W * .42, .28, s * -.5); put('#3a2218', .75, .3, ey + Hh / 2 + .22, z + s * (W * .5 + .35), .24, s * -.7); // soft brown lashes
+        put(o.hair[1], 1.7, .38, ey + Hh / 2 + 1.35, z + s * .1, .05, s * -.1); }
+      if (o.turned) continue;
+      put('#f7a79c', 1.7, 1, 2.75, s * 3.55, -.06); put('#fbc0b4', 1, .5, 2.95, s * 3.5, .02); if (c === 1) for (const [a, b] of [[2.6, 3.2], [3.3, 3.6], [2, 2.9]]) put('#d98f6c', .3, .3, b, s * a, .06); } // rosy cheeks, a few freckles
+    put(S[1], .8, .45, 3.35, 0, .1); // a button nose
+    if (o.turned) for (let i = -5; i <= 5; i++) { const k = Math.abs(i), y = 1.75 + k * k * .055; put('#3a0b10', .9, 1.9, y, i * .72, .06); put(BN, .5, .95 + (i & 1) * .4, y + .5, i * .7, .2); put(BN, .5, .8 + (1 - (i & 1)) * .4, y - .55, i * .7, .2); } // a grin too wide for the face
+    else if (c === 1) { put('#8f2440', 2.3, .5, 2.15, 0, .06); put('#8f2440', 2, 1.1, 1.75, 0, .06); put('#8f2440', 1.2, .5, 1.1, 0, .06); put('#ffffff', 1.9, .42, 2.15, 0, .16); put('#ff8f95', 1.1, .5, 1.32, 0, .16); for (const s of [1, -1]) put('#8f2440', .5, .35, 2.45, s * 1.25, .08, s * -.6); } // a big open smile
+    else { const w = c === 2 ? .62 : .8; put('#b03a4e', w * 1.5, .34, 1.8, 0, .08); for (const s of [1, -1]) { put('#b03a4e', w, .34, 1.95, s * w * 1.1, .08, s * -.4); put('#b03a4e', w * .7, .34, 2.3, s * w * 1.8, .08, s * -.9); } }
+    // Hair: a smooth cap, a swept fringe, and thick waves.
+    const H0 = o.hair[0], H1 = o.hair[1];
+    for (let r = 0; r < 7; r++) for (let j = 0, m = [1, 6, 10, 14, 15, 15, 15][r]; j < m; j++) { const th = r * .25, ph = (j + r % 2 * .5) / m * 6.283, y = 5.6 + Math.cos(th) * 8, R2 = Math.sin(th), fx = -Math.cos(ph) * 5.9 * R2 + .5; if (y < 10.6 && fx < -1.5) continue; F.b(j % 3 ? H0 : H1, 2.4, 2, r ? 6.283 * 6 * R2 / m + .35 : 2.4, fx, y, Math.sin(ph) * 6 * R2, 0, -ph, 0); }
+    F.b(H1, 8.6, 2.4, 8.6, .5, 10.9); F.b(H1, 6, 1.6, 6, .5, 12.4); F.b(H1, 4, 9, 10, 4, 6.5); 
+    for (let i = 0; i < 7; i++) { const z = -4.4 + i * 1.25, y = 10.7 - Math.max(0, (i - 1.6)) * -.02 - Math.abs(i - 1.5) * .34; F.b(i % 2 ? H1 : H0, 1.3, 2.7, 1.55, X + .15 - (i % 2) * .15, y + .3, z, 0, 0, i < 2 ? .35 : -.42); } // a fringe swept to one side
+    for (const s of [1, -1]) { for (let i = 0; i < 6; i++) F.b(i % 2 ? H1 : H0, 1.8, 1.75, 1.5, -3.4 + Math.sin(i * 1.1) * .4, 9.4 - i * 1.55, s * (5.2 + Math.sin(i * .9) * .25)); // locks beside the cheeks
+      wave(F, o, -3, 1.2, s * 5, 2, 7, -1.5 + o.fall, s * -.12, 0, .4, .2); wave(F, o, -.8, 9.6, s * 5.6, 2.6, 12, -1.45 + o.fall, s * -.16, 0, 1.1, .22); wave(F, o, 1.4, 9.6, s * 5.6, 2.8, 12, -1.25 + o.fall, s * -.18, 0, 1.9, .26); wave(F, o, 3.6, 10, s * 4.6, 2.8, 12, -1 + o.fall, s * -.14, 0, 2.6, .28); }
+    wave(F, o, 5, 10.4, 2, 2.9, 12, -.78 + o.fall, 0, 0, 3.4, .3); wave(F, o, 5, 10.4, -2, 2.9, 12, -.84 + o.fall, 0, 0, 4, .28); wave(F, o, 5, 7, 0, 2.9, 11, -1.1 + o.fall, 0, 0, 4.6, .26);
+    if (c === 1) { for (let i = -3; i <= 3; i++) { const k = Math.abs(i), y = 12.6 - k * .22; F.b(o.trim, .8, .8, 1.35, X + .1 + k * .14, y, i * 1.25); F.b(k % 2 ? '#fff6ea' : i ? o.trim : '#69d2f5', 1, i ? 1.1 : 1.6, i ? 1.1 : 1.6, X + .1 + k * .14, y + 1.1 + (i ? 0 : .3), i * 1.25, 0, 0, .785); } } // a little pearl tiara
+    if (c === 2) { for (let k = 0; k < 5; k++) { const u = k / 5 * 6.283; F.b('#ff8a5c', .9, 2.1, 1.1, X + .6, 11.6 + Math.cos(u) * 1.1, 3.7 + Math.sin(u) * 1.1, 0, 0, u); } F.b('#ffd08a', 1, .9, .9, X + .4, 11.6, 3.7); } // a starfish clip
+    if (c === 3) { for (let k = 0; k < 6; k++) { const u = k / 6 * 6.283; F.b('#ff7f9a', .9, 1.5, 1.4, X + .6, 11.2 + Math.cos(u) * 1.25, 3.8 + Math.sin(u) * 1.25, 0, 0, u); } F.b(o.trim, 1.1, 1.2, 1.2, X + .4, 11.2, 3.8); } // a big flower
+  };
+  const slim = (F, o, s, a1, b1, a2, b2, a3) => F.part(0, 16.6, s * 5.5, 'z', .05, 1.5, s, () => {
+    const tube = (cs, n, w, x, y, z, a, b, wd) => { let e = [0, 0, 0]; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = rod(F, cs, n, 1.25, w, x - Math.sin(a) * u * wd, y + Math.cos(a) * u * wd, z + v * wd, a, b, u * 3 + v); e = e.map((k, i) => k + p[i] / 4); } return e; };
+    F.b(o.skin[0], 2.9, 2.7, 2.7, 0, .1, 0, a1); const e = tube([o.skin[0]], 7, 1.25, 0, 0, 0, a1, s * b1, .56);
+    F.part(...e, 'z', .08, 1.5, s + .6, () => { const h = tube([o.skin[0]], 6, 1.1, 0, 0, 0, a2, s * b2, .48), P = u => h.map(k => k * u); tube(o.scale, 2, 1.3, ...P(.5), a2, s * b2, .6); tube([o.trim], 1, .9, ...P(.84), a2, s * b2, .55); // a scale cuff
+      F.b(o.skin[0], 1.7, 1.7, 1.9, ...h, a3, s * b2); for (let i = 0; i < 4; i++) { const a = a3 + (i === 3 ? .9 : .1 - i * .05), b = s * b2 + (i - 1) * .1, c = i === 3 ? 0 : 1, p = rod(F, [o.skin[0]], 2 + c, .85, .62, h[0], h[1], h[2] + (i === 3 ? 0 : (i - 1) * .66), a, b); rod(F, [o.turned ? BK : o.lip], o.turned ? 3 : 1, .7, .55, ...p, a - (o.turned ? .3 : 0), b); } });
+  });
+  const waist = table([[0, 5.4], [3, 5], [7, 3.7], [10, 4], [13.5, 4.7], [17, 4.9], [18.4, 3]]), depth2 = table([[0, 4.4], [3, 4], [7, 3], [10, 3.3], [13.5, 3.8], [17, 3], [18.4, 2.2]]);
+  const maid = (o, hunt) => q0 => {
+    const q = inks(q0, [BN, BK, ...o.skin, ...o.scale, ...o.hair, o.trim, o.lip, o.dark[0]]), B = hunt ? frame(q, -14, -2, HUNT) : frame(q, 0, 0, -.04), w = waist, d = depth2;
+    shell(B, 1.45, 0, 18.4, y => [d(y), w(y)], (x, y, z) => y > 15.6 ? o.skin[0] : pick(o.scale, x + z, y));
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 7 - j % 2; i++) { const y = 1.4 + j * 1.62, z = (i - (6 - j % 2) / 2) * 1.35, D = d(y), W = w(y); if (Math.abs(z) < W - .6) { const x = -D * (1 - Math.abs(z / W) ** 2.5) ** .4; B.b(pick(o.scale, i + j, j), .9, 1.7, 1.25, x - .4, y, z, .2); B.b(o.trim, .55, .38, .9, x - .75, y - .75, z, .2); } } // a coat of overlapping scales up to the collarbone
+    for (let i = -4; i <= 4; i++) { const k = Math.abs(i); B.b(i % 2 ? o.trim : BN, .9, .9, .95, -3.2 + k * .3, 15.7 + k * .22, i * .95); B.b(o.trim, .8, .9, 1.1, -4.5 + k * k * .13, .6 + k * .12, i * 1.2); } B.b('#5ce8ff', .9, 1.4, 1.4, -3.9, 14.7, 0, 0, 0, .785); // a necklace and a belt
+    shell(B, 1, 17.6, 22.6, () => [1.75, 1.75], () => o.skin[0]);
+    cute(frame(q, ...(hunt ? reach(20.6, HUNT) : [-.3, 21.6]), .02, o.cute === 2 ? 1.45 : 1.18), { ...o, fall: hunt ? 1.05 : 0 });
+    if (hunt) { slim(B, o, 1, 2.75, .45, 1.95, .1, 2.1); slim(B, o, -1, 2.3, .3, 1.55, .1, 1.8); tail(q, o, -13, -3, -.1, [.12, .12, .02, -.12, -.1, .1]); }
+    else { slim(B, o, 1, o.turned ? -2.75 : -2.55, .35, o.turned ? 2.75 : 2.35, .1, o.turned ? 2.4 : 1.9); slim(B, o, -1, -1.95, .4, -2.6, -.1, -2.4); tail(q, o, 0, 1, -2.5, [.45, .5, .5, .4, .3, .1]); }
+  };
+  const DEEP = { curl: .12, skin: [0x5a6a78, 0x4a5966, 0x687886], scale: [0x14181f, 0x1d232c, 0x262e39, 0x10131a], dark: [0x0c0e13, 0x14181f], belly: [0x3a4652, 0x2d3742], fin: [0x1d232c, 0x2b3a4a], fin2: [0x10131a, 0x1d232c], tip: GL, trim: 0x3d5a70, gem: GL, back: 0x2b3a4a, lamp: GD, up: .2, curl: .12, sail: 0, hair: [0xf6eab0, 0xe9d684], eye: GL, brow: 0x0c0e13, claw: 0xcfe6ee, fangs: .9, more: [0xcfe6ee], spines: 0, crown: F => { let p = [-1.5, 15.6, 0]; [[1.7, 3], [2.3, 3], [2.9, 3], [3.5, 3], [4.1, 2]].forEach(([a, n], i) => p = rod(F, [0x262e39, 0x3d5a70], n, 1.5, 1.2 - i * .08, ...p, a)); F.b(GL, 3, 3, 3, p[0], p[1] - 1.4, 0, .785); F.m(GL, 1, 1, 1, p[0], p[1] - 1.4, 2.2); for (let i = -2; i <= 2; i++) if (i) for (let j = 0; j < 3; j++) F.b(j === 2 ? GL : 0x262e39, 1.2, 1.6, 1.2, -2.6 + Math.abs(i), 16.4 + j * 1.5 - Math.abs(i) * .5, i * (2 + j * .3), 0, 0, i * .15); }, chest: F => { for (let j = 0; j < 4; j++) F.m(GL, .9, 1.1, 1.1, -4.6, 5 + j * 3, 1.6 + j * .8, .785); } };
+  const EELS = { eels: 1, curl: 0, skin: [0xa9b98a, 0x97a877, 0xb8c79a], scale: [0x3f6a2e, 0x5d8a3a, 0x2f5227, 0x7a9a3e], dark: [0x243d20, 0x2f5227], belly: [0xd8cf8a, 0xc7bc74], fin: [0xd9a02c, 0xb97f1e], fin2: [0x7a9a3e, 0x5d8a3a], tip: 0xffe894, trim: 0xe3b23c, gem: GL, back: 0xe3b23c, sail: 1, hair: [0xf3cd4e, 0xe0b035], more: [0xd8cf8a], under: [0xfff0b8, 0xf0d890], eye: GL, brow: 0x2f5227, claw: 0x243d20, spines: 1, bend: [.45, .7, .75, .55, .1, -.5, -.8, -.7], crown: F => { for (let i = -3; i <= 3; i++) { const k = Math.abs(i); F.b(0xe3b23c, 1.6, 1.4, 1.6, -4 + k * k * .3, 15.9 - k * .3, i * 1.55); } F.b(GL, 1.6, 2, 2, -4.6, 16.4, 0, 0, 0, .785); } };
+  const FAIR = { cute: 1, thin: .82, skin: [0xffd2b0, 0xe8a184], hair: [0xffe27a, 0xf6cb52], scale: [0xff7f96, 0xffa6ad], dark: [0xe05f7e, 0xff7f96], belly: [0xffb3b8, 0xff8fa3, 0xe86a86], fin: [0xffb3b8], fin2: [0xff8fa3], tip: 0xffe27a, back: 0xffe27a, trim: 0xf2b822, lip: 0xff8fa3 }, FOUL = { ...FAIR, turned: 1, skin: [0xc9d3c0, 0x8fa396] };
+  return { 'The Golden Siren': beast(DEEP, true), 'The Reef Siren': beast(EELS, true), 'The Siren': maid(FOUL), 'The Siren leaping': maid(FOUL, true), 'The Siren singing': maid(FAIR) };
   })(),
   'The Monsoon King': q => { // the boss: storm-black, a torn golden sail of spikes, lightning in its hide, and every hook that ever failed
     const D = 0x232c3a, C = 0x55687c, M = 0x35465c, A = 0xe0a520, B = 0x8f5f10, R = 0x9a4a1e, L = '#a8f0ff'; q.b(M, 34, 29, 22, -2, -2); q.b(M, 15, 23, 19, -18, -1.6); q.b(D, 35, 8, 17, -3, 11); q.b(C, 34, 7, 17, -5, -15); q.b(D, 13, 8, 15, -20, 8, 0, .5);
@@ -2424,7 +2507,8 @@ const octo = f => /octopus|Kraken/i.test(f.sp || ''); // which of the squid fami
 const SHARK_LOOK = { north: 'old', arctic: 'glow', tropic: 'real', dino: 'old' }; // which of them swims in each sea
 // One swordfish in ten is a knight and one in ten has come up from the deep; the pattern number decides, so a catch keeps its look.
 const swordOf = f => f.sp === 'Swordfish' ? { 3: 'knight', 7: 'deep' }[f.seed % 10] || '' : '';
-const designOf = f => swordOf(f) ? SWORDS[swordOf(f)] : f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
+const lookOf = f => f.sp === 'The Golden Siren' && f.sea === 'tropic' ? 'The Reef Siren' : f.sp; // in warm water she has eels for hair
+const designOf = f => swordOf(f) ? SWORDS[swordOf(f)] : f.great ? GREATS[f.great] : BLOCKS[lookOf(f)] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
 // The picture of a fish for the collection: the same model as in the sea, photographed from the side. The pictures are taken a few at a time, so the page opens at once.
 const darkroom = [];
 const develop = () => { const t = performance.now(); while (darkroom.length && performance.now() - t < 12) { const f = darkroom.shift(); if (f.img.isConnected) R?.portrait(f, f.img); } if (darkroom.length) requestAnimationFrame(develop); };
@@ -4441,7 +4525,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A fish has a spine: its sideways hinged tail (up and down on an orca) becomes a row of bones, and a wave runs down them from head to tail. Long blocks are cut across where the spine bends, so they curve.
   // Rays, squid, jellyfish and seahorses (LIMBED) keep a bone for each hinge instead, and the skin between two bones follows both, so wings, arms and tails flow. Everything is worked out from the design, so a new one needs nothing extra.
   const BLOCKED = {}, GLOWS = pierce(new T.MeshBasicMaterial({ vertexColors: true, skinning: true })), BEACON = new T.MeshBasicMaterial({ vertexColors: true, fog: false, skinning: true }), /* the lights of a great shark, seen before the shark is */ CELL = 4, COLS = 32, LIMBED = [RAY, SQUID, JELLY, SEAHORSE];
-  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || swordOf(f)); if (BLOCKED[key]) return BLOCKED[key];
+  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = lookOf(f) + burn + (f.great || swordOf(f)); if (BLOCKED[key]) return BLOCKED[key];
     const root = { at: [0, 0, 0], list: [] }, all = [root], paints = []; let into = root;
     const box = (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { into.list.push([c, w, h, d, x, y, z, rz, ry, rx]); if (typeof c === 'number' && !paints.includes(c)) paints.push(c); };
     const q = { b: box, m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { box(c, w, h, d, x, y, z, rz, ry, rx); box(c, w, h, d, x, y, -z, rz, -ry, -rx); },
@@ -4511,11 +4595,11 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const at = f.fin.fixed ? f.fin.at(f.ox, f.oy, f.hue) : [f.hue, 65, 50], flat = [tone([at[0], 42, 20]), tone([at[0] + 10, 30, 74]), tone([at[0] + (f.fin.fixed ? 0 : 14), 58, jelly ? 58 : 34]), ...B.paints.map(c => '#' + c.toString(16).padStart(6, '0'))]; flat.forEach((c, i) => dab(c, i * 2, B.rows + 8, 2, 4));
     const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter; tex.anisotropy = 4;
     const skin = wet(new T.MeshPhongMaterial({ map: tex, shininess: 14, specular: 0x1c1c1c, skinning: true, ...(jelly ? { transparent: true, opacity: .84 } : {}), ...(f.boss ? { emissiveMap: tex } : {}) }));
-    const GL = /Siren/.test(f.sp) ? GLOWS.clone() : GLOWS; if (GL !== GLOWS) GL.color.setHex(0xff3a1c); // the Siren's eyes change colour
+    const GL = /Siren/.test(f.sp) ? GLOWS.clone() : GLOWS, calm = { 'The Golden Siren': 0x43f0ff, 'The Reef Siren': 0x7dff4a }[lookOf(f)]; if (calm) GL.color.setHex(calm); // the deep ones' eyes and lamps change colour with their mood
     body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; g.add(body); // a ray is tipped towards the viewer, so its wings show
     const bones = B.bones.map(p => { const b = new T.Bone(); b.position.set(...p.at.map(q => q / 100)); return b; }), skel = new T.Skeleton(bones, B.inv), still = new T.Matrix4(); B.bones.forEach((p, i) => (p.up < 0 ? body : bones[p.up]).add(bones[i]));
     for (const [geo, m] of [[B.lit, skin], [B.glow, f.great ? BEACON : GL]]) if (geo) { const o = new T.SkinnedMesh(geo, m); o.bind(skel, still); body.add(o); }
-    g.userData = { eyes: GL, tex, skin, skel, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: flow(f, B, bones, body, w) };
+    g.userData = { eyes: GL, calm, tex, skin, skel, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: flow(f, B, bones, body, w) };
     return g;
   };
   const mkOther = (f, st) => {
@@ -4801,18 +4885,18 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   };
   // ---- The Golden Siren in the picture ----
   const mkSiren = sp => { const g = mkBlocky({ sp, kind: BILL, rows: SHAPES[BILL].rows, s: 1 / SHAPES[BILL].rows[0].length / S, boss: 'north', seed: 5, hue: 180, finHue: 0, ph: 0, fin: FIN[0], ...cut(5) }); g.visible = false; scene.add(g); return g; };
-  const sirens = {}, sirenOf = sp => sirens[sp] ??= mkSiren(sp), RED = new T.Color(0xff1e0a), PALE = new T.Color(0xd4ffe0), sCam = new T.Vector3(), sEye = new T.Vector3(), sirenLamp = { k: 0, c: 0, at: new T.Vector3() };
+  const sirens = {}, sirenOf = sp => sirens[sp] ??= mkSiren(sp), RED = new T.Color(0xff1e0a), sCam = new T.Vector3(), sEye = new T.Vector3(), sirenLamp = { k: 0, c: 0, at: new T.Vector3() };
   const flare = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xff3010, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending })); scene.add(flare);
   // Her rock: square stones standing on the sea bed, highest in the middle.
   let isle = null; const mkIsle = () => { const g = new T.Group(), r2 = seeded(77), tones = [0x4a4f52, 0x5a6063, 0x3d4245].map(c => mat(c)), RK = cubeOf(1), stone = (c, w, top, d, x, z) => put(RK, c, w, top + 60, d, x, top / 2 - 30, z, g); for (let i = 0; i < 46; i++) { const a = r2() * 6.283, r = Math.sqrt(r2()) * 7.5, h = 1.2 + (1 - r / 8) * 3.6 * (.6 + r2() * .6), w = 1.6 + r2() * 2; stone(tones[i % 3], w, h, w, Math.cos(a) * r, Math.sin(a) * r * .7).rotation.y = Math.floor(r2() * 3) * .4; } stone(tones[1], 4.6, 5, 4, 0, 0); scene.add(g); return g; };
   let camK = 0, sYaw = 0, rockX = 0, wet2 = false, leapt = 0; const ROCKZ = -47;
-  const eyesTo = (g, k) => { g.userData.eyes.color.copy(PALE).lerp(RED, clamp(k, 0, 1)); };
+  const eyesTo = (g, k) => { if (g.userData.calm) g.userData.eyes.color.setHex(g.userData.calm).lerp(RED, clamp(k, 0, 1)); };
   const pose3 = (g, x, y, z, yaw, len, roll = 0, lit = .4, t = clock) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll); g.scale.setScalar(len); g.userData.move(t); g.userData.skin.emissive.setScalar(lit); };
   const burst = (x, z, n, w) => { for (let i = 0; i < n; i++) { const q = i * 2.4, r = 1 + Math.random() * w; fling(x + Math.cos(q) * r * .5, heave(x, z) + .2, z + Math.sin(q) * r * .5, Math.cos(q) * r, 4 + Math.random() * 8, Math.sin(q) * r, .7 + Math.random() * .7); } };
   const stalker = { fresh: true, a: 0, red: 0, yaw: 0, at: new T.Vector3(), to: new T.Vector3() };
   // Under water: she swims to and fro behind the catch, then turns and stares straight at you, nearer the more she has seen.
   const stalkStep = (t, dt) => {
-    const o = stalker, u = stalk.t, ph = stalk.ph, slim = cam.aspect < 1, x = hx * S, y = -depth, z = hz, len = slim ? 36 : 44, amp = slim ? 14 : 36, look2 = ph === 'look' || ph === 'take' || ph === 'rise' || ph === 'turn' && u > .35, g = sirenOf('The Golden Siren'), ease2 = v => 1 - Math.exp(-dt * v);
+    const o = stalker, u = stalk.t, ph = stalk.ph, slim = cam.aspect < 1, x = hx * S, y = -depth, z = hz, len = slim ? 36 : 44, amp = slim ? 14 : 36, look2 = ph === 'look' || ph === 'take' || ph === 'rise' || ph === 'turn' && u > .35, g = sirenOf(seaNow() === 'tropic' ? 'The Reef Siren' : 'The Golden Siren'), ease2 = v => 1 - Math.exp(-dt * v);
     if (o.fresh) { o.a = 1.9; o.red = 0; o.yaw = .25; o.at.set(x + amp, y - 24, z - 60); }
     if (ph === 'away' || ph === 'bored') o.a += dt * .85;
     if (ph === 'bored') o.to.set(x + amp, y - 14 - u * 36, z - 40 - u * 26); else if (ph === 'rise' && u > 1.9) o.to.set(x, y + 2, z + 10); else if (ph === 'take') o.to.set(x + Math.max(0, u - .5) * 22, y + (u > .5 ? -(u - .5) * 20 : 1), z + (u > .5 ? 3 - (u - .5) * 34 : 8)); else {
@@ -4827,27 +4911,27 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // On the line her eyes tell the truth: red while the arrows lie, pale while they can be trusted.
   const sirenEyes = (f, dt) => {
     const red = fight?.lie ? 1 : 0, w = f.rows[0].length * f.s * S; f.redK = (f.redK || 0) + (red - (f.redK || 0)) * (1 - Math.exp(-dt * 14)); eyesTo(f.g, f.redK); if (!fight) return;
-    mouth.set(-w * .4, w * .12, 0).applyEuler(f.g.rotation).add(f.g.position); flare.position.copy(mouth); flare.material.color.setHex(red ? 0xff2408 : 0xa8ffd0); flare.material.opacity = red ? .85 : .28; flare.scale.setScalar(w * (red ? .7 : .4));
+    mouth.set(-w * .4, w * .12, 0).applyEuler(f.g.rotation).add(f.g.position); flare.position.copy(mouth); flare.material.color.setHex(red ? 0xff2408 : f.g.userData.calm); flare.material.opacity = red ? .85 : .28; flare.scale.setScalar(w * (red ? .7 : .4));
   };
   const sirenStep = (t, dt, bx) => {
     for (const k in sirens) sirens[k].visible = false; if (isle) isle.visible = false; flare.material.opacity = 0; sirenLamp.k = 0; if (!stalk) stalker.fresh = true; if (fw() || daily) return; if (stalk) return stalkStep(t, dt); if (hooked[0]?.boss === 'siren' && hooked[0].g) sirenEyes(hooked[0], dt); const u = SIREN.t, ph = SIREN.ph, slim = cam.aspect < 1, len = 11;
     const burn = (g, k, size2, o) => { mouth.set(k[0], k[1], k[2] || 0).applyEuler(g.rotation).add(g.position); flare.position.copy(mouth); flare.scale.setScalar(size2); flare.material.opacity = o; flare.material.color.setHex(0xff3010); };
     if (SIREN.x != null) {
       rockX = SIREN.x; isle ??= mkIsle(); isle.visible = Math.abs(rockX - bx) < 700; isle.position.set(rockX, 0, ROCKZ); const top = 5.6, sx = rockX - .4, sz = ROCKZ + 1.4, toCam = Math.atan2(cam.position.z - sz, -(cam.position.x - sx));
-      const away2 = !ph && SIREN.here;
+      const away2 = !ph && SIREN.here; if (away2 && sirens['The Siren singing']) sirenOf('The Siren'); // her other face is made ready while she is far off, so it turns without a stutter
       if (away2 || ph === 'song' || ph === 'show' || ph === 'leave') {
         const sing = away2 || ph === 'song', turnK = sing ? 0 : clamp(u / .5, 0, 1), dive = ph === 'show' ? clamp((u - 2.3) / 1, 0, 1) : ph === 'leave' ? clamp((u - .5) / 1.1, 0, 1) : 0, mean = ph === 'show' && u > .35, who = sirenOf(mean ? 'The Siren' : 'The Siren singing');
-        sirenLamp.k = 1.1; sirenLamp.c = mean ? 0xff6a4a : 0xffe2a0; sirenLamp.at.set(sx - 4, top + 6, sz + 8); sYaw = sing ? toCam + .75 + Math.sin(t * .7) * .12 : toCam + .75 * (1 - turnK) + (mean ? Math.sin(t * 9) * .02 : 0);
-        if (dive < 1) { pose3(who, sx + dive * 4, top + Math.sin(dive * Math.PI) * 3.2 - dive * 12, sz + dive * 9, sYaw, len, -dive * 1.9, .34, t * (sing ? .8 : 1.6)); eyesTo(who, 1); if (mean) burn(who, [-len * .06, len * .37], 6, .5); else if (sing) { burn(who, [0, len * .2], 22, .3); flare.material.color.setHex(0xffd070); } } // a golden glow, to be seen from far off
+        sirenLamp.k = 1.1; sirenLamp.c = mean ? 0xff6a4a : 0xffe2a0; sirenLamp.at.set(sx - 4, top + 6, sz + 8); sYaw = sing ? toCam + .38 + Math.sin(t * .7) * .12 : toCam + .38 * (1 - turnK) + (mean ? Math.sin(t * 9) * .02 : 0);
+        if (dive < 1) { pose3(who, sx + dive * 4, top + Math.sin(dive * Math.PI) * 3.2 - dive * 12, sz + dive * 9, sYaw, len, -dive * 1.9, .34, t * (sing ? .8 : 1.6)); eyesTo(who, 1); if (mean) burn(who, [-len * .08, len * .3], 5, .4); else if (sing) { burn(who, [0, len * .2], 22, .3); flare.material.color.setHex(0xffd070); } } // a golden glow, to be seen from far off
         const under2 = dive > .72; if (under2 && !wet2 && dt) burst(sx + 3.4, sz + 7, 110, 7); wet2 = under2;
         if (sing && dt && Math.random() < dt * 5) fling(sx - 1, top + 4.6, sz + 1, -2 - Math.random() * 3, 3 + Math.random() * 3, 2 + Math.random() * 3, 1.3); // her song drifts over the water
       }
     }
     if (!ph && pearl() && save.siren.owe && state === 'idle' && !reveal.length && !dressing) { // head and hair out of the water, watching, nearer after every catch
-      const n = Math.min(4, save.siren.owe), x = bx + (slim ? 5 : 13) - n, z = boatZ - 4 - [0, 34, 24, 15, 9][n], g = sirenOf('The Siren'); pose3(g, x, heave(x, z) - len * .2 + Math.sin(t * .9) * .25, z, Math.atan2(cam.position.z - z, -(cam.position.x - x)), len, 0, .3, t); eyesTo(g, 1); burn(g, [-.4, len * .37], 5, .45 + .15 * Math.sin(t * 3));
+      sirenOf('The Siren leaping'); const n = Math.min(4, save.siren.owe), x = bx + (slim ? 5 : 13) - n, z = boatZ - 4 - [0, 34, 24, 15, 9][n], g = sirenOf('The Siren'); pose3(g, x, heave(x, z) - len * .2 + Math.sin(t * .9) * .25, z, Math.atan2(cam.position.z - z, -(cam.position.x - x)), len, 0, .3, t); eyesTo(g, 1); burn(g, [-len * .08, len * .3], 5, .45 + .15 * Math.sin(t * 3));
     }
     if (ph === 'raid') { // over the deck in one leap, and the hold goes with her
-      const k = clamp((u - .7) / 1.7, 0, 1), x = bx + (k * 2 - 1) * 17, z = boatZ + 2.4; if (k > 0 && k < 1) { const g = sirenOf('The Golden Siren'); pose3(g, x, heave(x, boatZ - 3) - 5 + Math.sin(k * Math.PI) * 13.5, z, Math.PI - .22, 15, (1 - 2 * k) * -.8, .42, t * 2.2); eyesTo(g, 1); burn(g, [-6, 1.8], 7, .6); }
+      const k = clamp((u - .7) / 1.7, 0, 1), x = bx + (k * 2 - 1) * 17, z = boatZ + 2.4; if (k > 0 && k < 1) { const g = sirenOf('The Siren leaping'); pose3(g, x, heave(x, boatZ - 3) - 5 + Math.sin(k * Math.PI) * 13.5, z, Math.PI - .22, 15, (1 - 2 * k) * -.8, .42, t * 2.2); eyesTo(g, 1); burn(g, [-6, 1.8], 7, .6); }
       const st = u < .7 ? 0 : k < .8 ? 1 : 2; if (st !== leapt && dt && st) burst(bx + (st === 1 ? -13 : 13), z, 120, 8); leapt = st; if (dt && k > .35 && k < .7) fling(bx + (Math.random() - .5) * 5, 3, z - 1, 5 + Math.random() * 5, 5 + Math.random() * 5, (Math.random() - .5) * 5, 1);
     } else leapt = 0;
   };
