@@ -3910,7 +3910,7 @@ let called = '', bossSpell = -1;
 function huntStep(dt) {
   quiet = false;
   if (daily) { called = ''; bossSpell = -1; return; }
-  if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph && $('fg-col').hidden) save.t = now() + dt / HOUR;
+  if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph) save.t = now() + dt / HOUR;
   watchChange(); const k = seaNow(), b = BOSS[k], out = bossOut(), n = spell(); if (!b) { called = ''; return; } quiet = !GHO.ph && !!out && bossBites(out) && Math.abs(hx - out.x) / M < 80;
   const up = suits(b, n) && n >= bossRec(k).away;
   if (up && !out && !hooked.some(f => f.boss)) { fish.push(makeBoss(k)); if (bossSpell < n - 1 || called !== k) msg(b.name + ' is hunting, about ' + Math.round(spotOf(k, n) / M) + ' m out. Look for the circling gulls.'); called = k; }
