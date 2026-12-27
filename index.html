@@ -584,12 +584,30 @@ const zones = () => FZONES[seaNow()] || ZONES, zoneAt = d => zones().find(z => d
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
 // How big a fish is drawn (and how big it is to hook): it grows smoothly with weight, so two of a kind are never quite the same.
-// The big sharks and tuna: how many times longer than another fish of their weight. They are Rare and up (the giants among them [2] and up), and live out where it is at least [1] m deep.
+// The big sharks, tuna and giant squid: how many times longer than another fish of their weight. They are Rare and up (the giants among them [2] and up), and live out where it is at least [1] m deep.
 const GIANTS = { Porbeagle: [1.4, 40], 'Salmon shark': [1.4, 40], 'Sleeper shark': [1.8, 80], 'Nurse shark': [1.3, 30], Hammerhead: [1.7, 60], 'Greenland Shark': [2.3, 0], Megalodon: [2.3, 0],
   'Blue shark': [1.4, 40], Thresher: [1.6, 50], Mako: [1.4, 40], 'Basking shark': [2.2, 60, 3], 'Goblin shark': [1.4, 120], 'Sixgill shark': [1.8, 120], 'Tiger shark': [1.7, 50], 'Bull shark': [1.4, 30], 'Whale shark': [2.4, 60, 3],
-  'Yellowfin tuna': [1.6, 20], 'Bluefin tuna': [2, 30] };
-// The fastest fish: how many times quicker than the rest they cruise. They hold the body stiff and beat only the tail, fast (see flow), and bolt further and harder on the line.
-const SWIFT = { Swordfish: 1.9, 'Bluefin tuna': 1.8, 'Yellowfin tuna': 1.8, Skipjack: 1.5 }, swiftOf = sp => SWIFT[sp] || 1;
+  'Yellowfin tuna': [1.6, 20], 'Bluefin tuna': [2, 30], 'Giant squid': [2.6, 300, 3] };
+// The fastest fish: how many times quicker than the rest they cruise. They bolt further and harder on the line, too.
+const SWIFT = { Swordfish: 1.9, 'Bluefin tuna': 1.8, 'Yellowfin tuna': 1.8, Skipjack: 1.5, Marlin: 1.9, Sailfish: 2, 'Ice marlin': 1.7, Mako: 1.6 }, swiftOf = sp => SWIFT[sp] || 1;
+// How each kind of fish moves (see flow). bend: how far each part of the body swings, s from 0 at the nose to 1 at the tail; wave: how many bends fit along it; beat: how fast.
+// glide: how much it stops beating between bursts; fins and row: how fast and how far the side fins go; bank: how it leans into a turn; tilt: lying on its side; bob and rock: hovering.
+const GAIT = {
+  swim: { bend: s => .13 + .87 * s ** 1.15, glide: .8, bank: .6 },
+  hunt: { bend: s => .05 + 1.15 * s ** 2.6, beat: 1.4, bank: 1.1, row: .4 }, // tuna, marlin and mackerel: a stiff body and a quick tail
+  dart: { bend: s => .04 + 1.1 * s ** 2, beat: 1.25, glide: .95, bank: .6, row: .7 }, // pike: hangs still, then shoots off
+  shark: { bend: s => .06 + .16 * (1 - s) ** 3 + .95 * s ** 1.7, beat: .95, bank: 1, row: .3 }, // the head swings against the tail
+  eel: { bend: s => .5 + .55 * s, wave: 1.55, beat: 1.1 },
+  flat: { bend: s => .3 + .8 * s, wave: 1.35, glide: .85, tilt: -1, bank: .3 },
+  hover: { bend: s => .02 + .85 * s ** 3, fins: 1.7, row: 1.5, bob: .022, rock: .07 }, // puffers and boxfish: rowed along by their fins
+  lurk: { bend: s => .06 + .9 * s ** 1.6, beat: .65, glide: .9, fins: .7, bob: .03, rock: .1 }, // hangs in the dark
+  flap: { fins: .85, row: 1.35, bank: .9 }, ripple: { fins: 1.5, row: .85, lag: 1.9, bank: .5 }, // mantas fly; skates send a wave out along the wing
+  float: { bob: .04, rock: .1 }, scuttle: { fins: 1.6, walk: 1 }, // walk: the legs go only while it moves
+  still: { bend: s => .13 + .87 * s ** 1.15 },
+};
+const GAITS = {}; for (const [k, l] of Object.entries({ hunt: 'Swordfish,Bluefin tuna,Yellowfin tuna,Skipjack,Mackerel,Garfish,Mako,Porbeagle,Salmon shark,Xiphactinus,Ichthyosaur', dart: 'Pike,The Mill Pike,Barracuda,Needlefish,Trout,Salmon,Char', flat: 'Dab,Flounder,Halibut', hover: 'Puffer,Sunfish,Boxfish,Triggerfish,Lionfish,Lumpsucker,Tang,Parrotfish', lurk: 'Sculpin,Grouper,Coelacanth',
+  ripple: 'Skate,Thornback ray,Arctic skate,Starry ray', scuttle: 'Crayfish,Brown crab,King crab,Spiny lobster,Trilobite,Sea scorpion', still: 'Elasmosaurus,Tiktaalik,Archelon,Anomalocaris' })) for (const n of l.split(',')) GAITS[n] = GAIT[k];
+const gaitOf = f => GAITS[f.sp] || (/Siren/.test(f.sp) ? GAIT.still : { [EEL]: GAIT.eel, [ANGLER]: GAIT.lurk, [SHARK]: GAIT.shark, [RAY]: GAIT.flap, [BILL]: GAIT.hunt, [SQUID]: GAIT.still, [JELLY]: GAIT.still, [SEAHORSE]: GAIT.float }[f.kind] || GAIT.swim);
 const bigOf = sp => GIANTS[sp]?.[0] || 1;
 const sizeOf = (kg, sp) => { const big = bigOf(sp); return Math.round((big > 1 ? 1.6 + 1.36 * kg ** .23 : .8 + 1.2 * kg ** .3) * big * 100) / 100; }; // the big sharks start big, so theirs grows more slowly
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
@@ -640,7 +658,7 @@ const SPECIES = {
     ['Dogfish', 4, 'Worm', 'still'], ['Smooth hound', 4, 'Jig', 'reel'], ['Porbeagle', 4, 'Spinner', 'reel'],
     ['Blue shark', 4, 'Spinner', 'reel'], ['Thresher', 4, 'Spinner', 'reel'], ['Mako', 4, 'Spinner', 'reel'], ['Basking shark', 4, 'Glow squid', 'still'],
     ['Skate', 5, 'Jig', 'still'], ['Thornback ray', 5, 'Worm', 'still'],
-    ['Garfish', 6, 'Worm', 'reel'], ['Swordfish', 6, 'Spinner', 'reel'], ['Squid', 7, 'Jig', 'reel'], ['Cuttlefish', 7, 'Jig', 'still'], ['Moon jelly', 8, 'Glow squid', 'still'], ["Lion's mane", 8, 'Glow squid', 'still'], ['Seahorse', 9, 'Worm', 'still'],
+    ['Garfish', 6, 'Worm', 'reel'], ['Swordfish', 6, 'Spinner', 'reel'], ['Squid', 7, 'Jig', 'reel'], ['Giant squid', 7, 'Glow squid', 'still'], ['Cuttlefish', 7, 'Jig', 'still'], ['Moon jelly', 8, 'Glow squid', 'still'], ["Lion's mane", 8, 'Glow squid', 'still'], ['Seahorse', 9, 'Worm', 'still'],
     ['Brown crab', 2, 'Worm', 'still', 1],
   ],
   arctic: [
@@ -674,7 +692,7 @@ const MYTHS = {
 };
 const CRAWL = new Set(['Crayfish', 'Brown crab', 'King crab', 'Spiny lobster']); // met only on the bed (see layBed), never in open water or as the day's fish
 // Fish added later join the fish-off on a set day, so that a day's sea never changes while people are playing it.
-const JOINS = { Skipjack: '2026-12-29', 'Yellowfin tuna': '2026-12-29', 'Bluefin tuna': '2026-12-29' };
+const JOINS = { Skipjack: '2026-12-29', 'Yellowfin tuna': '2026-12-29', 'Bluefin tuna': '2026-12-29', 'Giant squid': '2026-12-29' };
 const stocked = (sea, date) => SPECIES[sea].filter(x => !CRAWL.has(x[0]) && (!date || !(date < JOINS[x[0]])));
 const TASTE = {}; for (const list of [...Object.values(SPECIES), ...Object.values(MYTHS)]) for (const [n, kind, bait, move, tall] of list) TASTE[n] = { kind, bait, move, tall: tall || 1 };
 const tallOf = f => TASTE[f.sp]?.tall || 1;
@@ -701,7 +719,7 @@ for (const row of `Minnow:Worm,Feathers|Stickleback:Spoon,Worm|Perch:Spinner,Wor
 Trout:Mayfly,Spinner|Salmon:Plug,Spinner|Grayling:Mayfly,Worm|*Barbel:Worm,Live crab|Pike:Plug,Rubber eel|*Lamprey:Worm,Live crab|Sturgeon:Jig,Live crab|The Mill Pike:Rubber eel,Plug
 Cod:Jig,Rubber eel|Mackerel:Feathers,Spoon|Bluefin tuna:Live mackerel,Trolling skirt|Ribbonfish:Glow squid,Feathers|Puffer:Live crab,Worm|Sunfish:Glow squid,Jig|Dab:Spoon,Worm|Brown crab:Sandeel,Worm|Angler:Glow squid,Rubber eel|Viperfish:Glow squid,Feathers|Gulper:Jig,Glow squid
 Dogfish:Sandeel,Rubber eel|*Smooth hound:Live crab,Live mackerel|Porbeagle:Live mackerel,Popper|Blue shark:Live mackerel,Trolling skirt|Thresher:Popper,Trolling skirt|Mako:Trolling skirt,Popper|Basking shark:Glow squid,Whole squid
-Skate:Jig,Live crab|*Thornback ray:Live crab,Sandeel|*Garfish:Sandeel,Live mackerel|Swordfish:Trolling skirt,Whole squid|Squid:Jig,Glow squid|Cuttlefish:Jig,Live crab|Moon jelly:Glow squid,Feathers|Lion's mane:Glow squid,Jig|*Seahorse:Worm,Sandeel
+Skate:Jig,Live crab|*Thornback ray:Live crab,Sandeel|*Garfish:Sandeel,Live mackerel|Swordfish:Trolling skirt,Whole squid|Squid:Jig,Glow squid|Giant squid:Whole squid,Glow squid|Cuttlefish:Jig,Live crab|Moon jelly:Glow squid,Feathers|Lion's mane:Glow squid,Jig|*Seahorse:Worm,Sandeel
 Ghost Oarfish:Glow squid,Rubber eel|Trench Angler:Glow squid,Whole squid|Kraken:Whole squid,Rubber eel|Spectral Ray:Glow squid,Trolling skirt
 Char:Spoon,Krill|Capelin:Feathers,Krill|Halibut:Rubber eel,Frozen herring|Polar cod:Jig,Krill|Herring:Feathers,Krill|*Wolf eel:Live crab,Krill|*Eelpout:Worm,Krill|*Lumpsucker:Krill,Worm|Sculpin:Jig,Spoon|Flounder:Spoon,Worm|King crab:Krill,Frozen herring|Icefish:Glow squid,Feathers|Snailfish:Glow squid,Krill|Sleeper:Glow squid,Jig
 Spiny dogfish:Spinner,Frozen herring|Salmon shark:Popper,Salmon belly|Sleeper shark:Frozen herring,Rubber eel|Frilled shark:Jig,Frozen herring|Goblin shark:Glow squid,Salmon belly|Sixgill shark:Frozen herring,Salmon belly|Lantern shark:Glow squid,Jig|Arctic skate:Jig,Live crab|*Starry ray:Live crab,Krill
@@ -764,8 +782,8 @@ const WAYS = {
 };
 const STRAIGHT = ['Pike', 'Barracuda', 'Needlefish']; // eel-shaped, but they run like any other fish
 const wayOf = f => WAYS[STRAIGHT.includes(f.sp) ? 'dash' : { [EEL]: 'twist', [SHARK]: 'long', [RAY]: 'dive', [BILL]: 'leap', [SQUID]: 'ink', [JELLY]: 'drift' }[f.kind] || 'dash'];
-// Moments in a fight that have a sound of their own: leap, ink, steal, hookback. The line's creak and snap are heard from ten.
-const tell = what => window.fgSound?.play?.(what);
+// tell('leap') plays a sound by its name; a name with no sound is ignored. A second argument places it: near 0 to 1, pan -1 (left) to 1. The line's creak and snap are heard from ten. New sounds go in the sound block at the end, or in with fgSound.add.
+const tell = (what, where) => window.fgSound?.play?.(what, where);
 // broke: the line has just snapped, { t, f, x, y, z } with the place it parted. The view goes up on deck, where the angler is knocked flat and the float tears off. part: how far in the last strand goes, for the sound.
 // A fish that snaps the line keeps the hook in its mouth and a red float on the end of the line. save.away keeps up to three of them; hooks: how many of yours it wears. Land it and each hook adds half its price.
 let broke = null; const BROKE = 3.4, AWAY = 3; // BROKE: how many seconds the break is shown
@@ -787,7 +805,7 @@ const NOTICE = [9, 20];
 let snub = false, lost = [], away = null, still = 0, bolted = []; // still: seconds the lure has hung still, which draws fish in from further off; bolted: fish that broke free and are swimming away
 let fightOn = false, fight = null, held = false, auto = false; // auto: a beaten fish is wound up without holding the reel
 // A knock for the player: phones that can, buzz. Only a lost fish ('bad') also flashes the picture red; a hook-up or a catch leaves the view alone, so play is one unbroken shot.
-const fx = (k, buzz) => { const st = cv.parentNode; st.classList.remove('bad'); if (k === 'bad') { void st.offsetWidth; st.classList.add(k); } try { navigator.vibrate?.(buzz || 30); } catch (e) {} };
+const fx = (k, buzz) => { tell('fx-' + k); const st = cv.parentNode; st.classList.remove('bad'); if (k === 'bad') { void st.offsetWidth; st.classList.add(k); } try { navigator.vibrate?.(buzz || 30); } catch (e) {} };
 // Trial: cast and wait. You cast to a spot, the lure sinks while you let go and comes up slowly while you hold, and the nearest fish that notices swims to it.
 // Cast and wait is the way the game is played now; the older steer-the-hook rules are still below but switched off.
 let lureMode = true, sunk = false, spot = null, shy = 0, cue = 0, was = false, pressed = false, // pressed: a press arrived since the last frame, so a tap shorter than one frame still counts. cue: 1 a fish is coming to the lure, 2 it is going for it
@@ -824,7 +842,7 @@ function biteStep(f, best, dt, tap, hunter, quick) {
 const WINDUP = .5; // seconds of holding, while a fish is at the bait, before it counts as winding in and not a twitch
 // A word that pops up over the picture and goes. good: gold, not red.
 let shoutOff = 0;
-const shout = (text, good) => { const o = $('fg-shout'); o.textContent = text; o.className = good ? 'good' : ''; o.hidden = false; o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; clearTimeout(shoutOff); shoutOff = setTimeout(() => { o.hidden = true; }, 900); };
+const shout = (text, good) => { tell(good ? 'yes' : 'no'); const o = $('fg-shout'); o.textContent = text; o.className = good ? 'good' : ''; o.hidden = false; o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; clearTimeout(shoutOff); shoutOff = setTimeout(() => { o.hidden = true; }, 900); };
 // The steering. steer: how far the thumb is dragged to one side while it holds, -1 left to 1 right. The arrow keys do the same.
 let steer = 0, steerX = 0; const DRAG = 50;
 const steering = () => (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0) || (held ? steer : 0);
@@ -1024,6 +1042,39 @@ const tuna = o => q => {
       q.part(14, 0, 0, 'y', .3, 6, 1.5, () => { for (const s of [1, -1]) for (let j = 0; j < 9; j++) for (let i = 0; i < (j < 2 ? 3 : j < 8 ? 2 : 1); i++) q.b(i ? 'f' : 'd', 2.6, 2.4, 2.4 - j * .13, 1 + j * .75 + j * j * .075 + i * 2.1, s * (1 + j * 2), 0, s * .12); });
     });
   });
+};
+// A giant squid stacked from small blocks: a long mantle, a heart of a tail fin, eight arms lined with suckers and two tentacles twice as long, with clubs.
+// o: spots, freckles on the mantle; tip, the ends of the arms; cup, the suckers; iris; club, the ends of the long tentacles; marks and hold, what else it wears and carries.
+const giantSquid = o => q => {
+  const L = 2.5, half = x => { const u = clamp((x + 47) / 37, 0, 1); return .9 + 6.6 * Math.sin(Math.min(1, u * 1.25) * 1.57) - Math.max(0, u - .8) * 5; }, side = (x, y, H = half(x)) => H * Math.max(.12, 1 - Math.abs(y / H) ** 2.4) ** .5;
+  const ring = (x, H, n = Math.max(2, Math.round(H * 2 / 2.5))) => { const k = H * 2 / n; for (let i = 0; i < n; i++) { const y = -H + (i + .5) * k, u = y / H, r = h2(x * 2 + 5, i + 3); q.b(u > .55 + (r - .5) * .3 ? 'd' : u < -.6 ? 'l' : 's', L + .1, k + .1, side(x, y, H) * 2 + r * .6, x, y); } };
+  for (let x = -46.6; x < -10; x += L) ring(x, half(x));
+  for (let i = 0; i < 7; i++) { const y = -6 + i * 2; q.m('d', 2, 2.1, 1.3, -10.2 + i % 2 * .8, y, side(-11, y, 7.2) + .4); } // the frill of its collar
+  for (let i = 0; i < 26; i++) { const x = -43 + h2(i, 2) * 31, y = (h2(i, 6) - .4) * half(x) * 1.3; q.m(o.spots[i % o.spots.length], 1.1 + h2(i, 8), 1.1 + h2(i, 4), .8, x, y, side(x, y) + .3); }
+  // The tail fin, in rows that ripple.
+  for (const s of [1, -1]) q.part(-36, s * 3.4, 0, 'x', .3 * s, 2, 0, () => { for (let j = 0; j < 5; j++) { const n = [7, 7, 6, 4, 2][j]; for (let i = 0; i < n; i++) q.b(i && i < n - 1 ? 'f' : 'd', 2.2, 2.3, 1.7 - j * .18, -8.2 + j * 1.5 + i * 2.1, s * (j * 2.1 + .4), 0, 0); } });
+  for (let i = 0; i < 4; i++) { const x = -8 + i * L; ring(x, [4.6, 5.2, 5.4, 4.8][i]); } q.b('l', 6, 2.6, 3.6, -8.6, -6.6, 0, .25); q.b(0x20090c, 2.4, 2, 2.4, -5.2, -6.2); // head and the jet under it
+  q.m(0x0d0f12, 8, 8, 1.6, -4.4, .5, 4.7); q.m(o.iris, 6.4, 6.4, 1.6, -4.4, .5, 5.2); q.m(o.iris2, 4.4, 4.4, 1.6, -4.4, .5, 5.6); q.m('#050505', 2.2, 4, 1.6, -4.6, .5, 6); q.m('#ffffff', 1.2, 1.2, 1.6, -5.8, 2.1, 6.2); q.m('d', 8, 1.8, 2.6, -4.4, 4.9, 4, .1);
+  q.b(0x20090c, 2.4, 6, 6, 2.6, 0); q.b(0x2a1a14, 3, 2.4, 2, 4, .8, 0, -.4); q.b(0x2a1a14, 2.6, 1.8, 1.8, 4, -1.4, 0, .4); // the beak
+  // One arm: n joints, each cut into small blocks, with a sucker under every block. a and b aim it up and sideways, c curls it a little more at each joint.
+  const arm = (len, n, x, y, z, w, a, c, b, long, o0, i = 0) => q.part(x, y, z, 'z', long ? .11 : .13, 2, i * .55 + o0, () => {
+    const m = Math.round(len / 2.3), D = [Math.cos(a) * Math.cos(b), Math.sin(a), -Math.cos(a) * Math.sin(b)], s = long ? (y < 0 ? 1 : -1) : a + c * i < 0 || y < 0 ? 1 : -1, N = [-Math.sin(a) * s, Math.cos(a) * s];
+    for (let k = 0; k < m; k++) { const t = (k + .5) / m * len, W = w * (1 - (k + i * m) / (m * n) * (long ? .2 : .62)); q.b(o.tip && !long && i === n - 1 && k > m - 2 ? o.tip : (k + i) % 3 ? 's' : 'd', len / m + .15, W, W, D[0] * t, D[1] * t, D[2] * t, a, b); if (!long || i > n - 2) for (const e of [.3, -.3]) q.b(o.cup, 1, 1, 1, D[0] * t + N[0] * W * .55, D[1] * t + N[1] * W * .55, D[2] * t + e * W, a, b); }
+    const X = D[0] * len, Y = D[1] * len, Z = D[2] * len; if (i < n - 1) arm(len, n, X, Y, Z, w, a + c, c, b, long, o0, i + 1);
+    else if (long) { for (let k = 0; k < 5; k++) for (const e of [1, -1]) { q.b(k === 4 && o.club ? o.club : k % 2 ? 's' : 'd', 2.2, 3.4 - Math.abs(k - 1.5) * .6, 1.7, X + k * 2, Y, Z + e * .9, a, b); q.b(o.cup, 1.3, 1.1, 1.2, X + k * 2, Y + s * (1.9 - Math.abs(k - 1.5) * .3), Z + e * .9, a, b); } o.hold && z > 0 && o.hold(q, X, Y, Z); }
+  });
+  // The arms above and below swing against each other, so the whole crown opens and closes; the long two take turns.
+  for (const s of [1, -1]) { const e = s > 0 ? .5 : 0; arm(5.6, 5, 3, 3.6, s * 1.6, 3, .52, -.16, -s * .1, false, e); arm(5.8, 5, 3, 1.6, s * 3.6, 3, .2, -.1, -s * .34, false, .9 + e); arm(5.8, 5, 3, -1.6, s * 3.6, 3, -.2, .1, -s * .34, false, 4 + e); arm(5.6, 5, 3, -3.6, s * 1.6, 3, -.52, .16, -s * .1, false, 3.14 + e); arm(5.6, 7, 2, s * .8, s * 2.4, 1.7, s * .1, -s * .02, -s * .14, true, s > 0 ? 1.6 : 4.4); }
+  o.marks?.(q, side, half);
+};
+const GIANTSQUID = {
+  // True to life: brick red, freckled, with a pale eye as big as a football.
+  real: giantSquid({ spots: [0x7c1f1a, 0xd9785a, 0x5a1512], cup: 0xf6e3d2, iris: '#e8c04a', iris2: '#fff0b0' }),
+  // A ghost: pale as pearl, lit from inside, with lights that run down every arm.
+  ghost: giantSquid({ spots: ['#6ff3ff', '#a78bff', '#d9ffff'], cup: '#6ff3ff', tip: '#d9ffff', club: '#a78bff', iris: '#37c8ff', iris2: '#eaffff', marks: (q, side, half) => { for (let i = 0; i < 13; i++) { const x = -44 + i * 2.7; q.m(i % 2 ? '#6ff3ff' : '#a78bff', 1.6, 1, .9, x, -half(x) * .3, side(x, half(x) * .3) + .5); } } }),
+  // An old wrecker: whale scars and barnacles, and the ship's lantern it never let go of.
+  wrecker: giantSquid({ spots: [0x2b1718, 0x4a2322, 0x94504a], cup: 0xd8c9a4, iris: '#ff5a1c', iris2: '#ffc23c', marks: (q, side, half) => { for (const [x, y] of [[-34, 1.6], [-25, -1.4], [-18, 2.6]]) for (let k = 0; k < 9; k++) { const a = k * .698, X = x + Math.cos(a) * 2.7, Y = y + Math.sin(a) * 2.7; q.m(0xe7b9a8, 1.1, 1.1, .9, X, Y, side(X, Y) + .5); } for (let i = 0; i < 16; i++) { const x = -40 + h2(i, 12) * 29, y = half(x) * (.62 + h2(i, 14) * .3); q.b(0xf1ead6, 1.6, 1.8, 1.6, x, y, (i % 2 ? 1 : -1) * side(x, y)); } },
+    hold: (q, X, Y, Z) => { const G = 0xc8963a; q.b(0x6b5a3a, 1, 5, 1, X + 6, Y - 3.4, Z); q.b(G, 5.4, 1.2, 5.4, X + 6, Y - 6, Z); q.b('#ffd060', 3.6, 5, 3.6, X + 6, Y - 9, Z); for (const x of [-2.1, 2.1]) for (const z of [-2.1, 2.1]) q.b(G, .8, 5.4, .8, X + 6 + x, Y - 9, Z + z); q.b(G, 5.4, 1.2, 5.4, X + 6, Y - 12, Z); } }),
 };
 // Every fish is drawn in the fisherman's style: soft-edged boxes, one design per species, listed in BLOCKS. A design is measured in hundredths of
 // the fish's length: nose at x -50, tail at x 50, y up, z towards the viewer. q.b(colour, w, h, d, x, y, z, rz, ry, rx) is a box and q.m the same box on
@@ -2289,6 +2340,7 @@ const BLOCKS = {
     for (const s of [1, -1]) { arm(0, 8, s * 8, 12, .75, -.42, -s * .08); arm(2, 0, s * 13, 11.6, 0, .4, -s * .35); arm(0, -8, s * 11, 12.6, -.65, .36, -s * .15); arm(-5, -12, s * 5, 11.8, -.4, .02, s * .03); } // arms like tree trunks
     q.part(37, 6, 27, 'z', .1, 1.8, 2, () => { q.b(A, 3.4, 30, 3.4, 0, -3, 0, .25); q.b(A, 14, 3.6, 3, -3, 8, 0, .25); q.b(A, 21, 4, 3.8, 3.5, -17, 0, .25); q.b(A, 4, 9, 3.2, -6.5, -16, 0, .6); q.b(A, 4, 9, 3.2, 14, -11, 0, -.15); q.b(0x9a5a34, 6, 6, 2, -3.4, 13.6, 0, .8); }); // a stolen anchor
   },
+  'Giant squid': GIANTSQUID.real,
   'Colossal Squid': q => {
     q.b('s', 16, 11, 11, -42, 0); q.b('s', 22, 18, 17, -28, 0); q.b('s', 30, 23, 22, -7, 0); q.b('l', 40, 3, 15, -12, -10.6); q.b('d', 42, 3, 10, -13, 11.2);
     for (const s of [1, -1]) { q.b('f', 30, 9, 3, -36, s * 12, 0, s * .8); q.b('f', 24, 17, 2.4, -25, s * 13, 0, s * .4); q.b('d', 24, 2, 4, -35, s * 10, 0, s * .8); for (const i of [0, 1, 2]) q.b(0xf1ead6, 3, 8, 3, -27 + i * 7.5, s * (23 - i * 3), 0, -s * .5); } // huge fins, thorned behind
@@ -2428,9 +2480,11 @@ const GREATS = {
 };
 const octo = f => /octopus|Kraken/i.test(f.sp || ''); // which of the squid family are octopuses, for the other styles
 const SHARK_LOOK = { north: 'old', arctic: 'glow', tropic: 'real', dino: 'old' }; // which of them swims in each sea
-// One swordfish in ten is a knight and one in ten has come up from the deep; the pattern number decides, so a catch keeps its look.
-const swordOf = f => f.sp === 'Swordfish' ? { 3: 'knight', 7: 'deep' }[f.seed % 10] || '' : '';
-const designOf = f => swordOf(f) ? SWORDS[swordOf(f)] : f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
+// One swordfish in ten is a knight and one in ten has come up from the deep; two giant squid in ten are ghosts and two are old wreckers. The pattern number decides, so a catch keeps its look.
+const VARIED = { Swordfish: [SWORDS, { 3: 'knight', 7: 'deep' }], 'Giant squid': [GIANTSQUID, { 1: 'ghost', 4: 'wrecker', 6: 'ghost', 9: 'wrecker' }] }, lookOf = f => VARIED[f.sp]?.[1][f.seed % 10] || '';
+// A giant squid is brick red, pearl white or dark as wine, whatever sea it is in, and still wears its finish.
+const inkOf = f => { if (f.sp !== 'Giant squid' || f.fin.fixed) return f; const [hue, a, b, c] = { ghost: [188, .35, 42, .7], wrecker: [340, .6, 4, .55] }[lookOf(f)] || [358, .9, 4, .8], at = f.fin.at; return { ...f, hue: hue + f.hue % 24, fin: { ...f.fin, at: (u, v, h) => { const [x, y, z] = at(u, v, h); return [x, y * a, b + z * c]; } } }; };
+const designOf = f => lookOf(f) ? VARIED[f.sp][0][lookOf(f)] : f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
 // The picture of a fish for the collection: the same model as in the sea, photographed from the side. The pictures are taken a few at a time, so the page opens at once.
 const darkroom = [];
 const develop = () => { const t = performance.now(); while (darkroom.length && performance.now() - t < 12) { const f = darkroom.shift(); if (f.img.isConnected) R?.portrait(f, f.img); } if (darkroom.length) requestAnimationFrame(develop); };
@@ -2455,7 +2509,7 @@ function makeFish(d, as) {
   const f = {
     rar, kg, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: Math.round(kg * MULT[rar] * fin.m),
     ...cut(seed),
-    name: [RAR[rar], fin.fixed ? '' : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
+    name: [RAR[rar], fin.fixed ? '' : spName === 'Giant squid' ? { ghost: 'Ghost', wrecker: 'Old wrecker' }[lookOf({ sp: spName, seed })] : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
     minX, maxX, x: minX + rnd() * (maxX - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
   };
   f.sp = spName; f.name = f.name.join(' '); f.sea = key;
@@ -4490,7 +4544,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A fish has a spine: its sideways hinged tail (up and down on an orca) becomes a row of bones, and a wave runs down them from head to tail. Long blocks are cut across where the spine bends, so they curve.
   // Rays, squid, jellyfish and seahorses (LIMBED) keep a bone for each hinge instead, and the skin between two bones follows both, so wings, arms and tails flow. Everything is worked out from the design, so a new one needs nothing extra.
   const BLOCKED = {}, GLOWS = pierce(new T.MeshBasicMaterial({ vertexColors: true, skinning: true })), BEACON = new T.MeshBasicMaterial({ vertexColors: true, fog: false, skinning: true }), /* the lights of a great shark, seen before the shark is */ CELL = 4, COLS = 32, LIMBED = [RAY, SQUID, JELLY, SEAHORSE];
-  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || swordOf(f)); if (BLOCKED[key]) return BLOCKED[key];
+  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || lookOf(f)); if (BLOCKED[key]) return BLOCKED[key];
     const root = { at: [0, 0, 0], list: [] }, all = [root], paints = []; let into = root;
     const box = (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { into.list.push([c, w, h, d, x, y, z, rz, ry, rx]); if (typeof c === 'number' && !paints.includes(c)) paints.push(c); };
     const q = { b: box, m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { box(c, w, h, d, x, y, z, rz, ry, rx); box(c, w, h, d, x, y, -z, rz, -ry, -rx); },
@@ -4539,21 +4593,27 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     return BLOCKED[key] = { rows, tall, paints, lit: build(true), glow: build(false), bones, bend, spineN, inv: bones.map(b => new T.Matrix4().makeTranslation(...b.rest.map(q => -q / 100))) };
   };
   // Moves the bones. t: how far on its beat is; turn: how hard it is turning, which curls the body into the turn; go: how fast it is swimming, in its own lengths a second.
+  const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   const flow = (f, B, bones, body, w) => (t, turn = 0, go = .6) => {
-    const C = B.bend, ph = f.ph || 0, swift = swiftOf(f.sp) > 1, squid = f.kind === SQUID, jelly = f.kind === JELLY && f.sp !== "Man o' war", ray = f.kind === RAY, hard = clamp(.75 + go * .28, .75, 1.25);
+    const C = B.bend, ph = f.ph || 0, G = gaitOf(f), lean = body.rotation.x, squid = f.kind === SQUID, jelly = f.kind === JELLY && f.sp !== "Man o' war", ray = f.kind === RAY, hard = clamp(.75 + go * .28, .75, 1.25);
+    // A few beats, then a glide: more so the slower it swims.
+    const rest = G.walk ? 1 - clamp(go * 5, 0, 1) : (G.glide || 0) * clamp(1.5 - go, 0, 1) * smooth(Math.sin(t * .8 + ph * 5) * 1.6 + .1), stir = 1 - rest;
     if (C) { let x = B.bones[0].at[0] / 100, off = 0; const n = B.spineN, up = C.axis === 'z';
-      for (let i = 0; i < n; i++) { const s = i / (n - 1), X = B.bones[i].at[0], a = C.swing * hard * (swift ? .05 + 1.15 * s ** 2.6 : .13 + .87 * s ** 1.15) * Math.sin(t * C.speed + ph - C.k * (X - C.x0)) - (up ? 0 : turn * s), b = bones[i]; b.position.set(x, up ? off : 0, up ? 0 : off); b.rotation[C.axis] = a; x += Math.cos(a) * C.step / 100; off += (up ? 1 : -1) * Math.sin(a) * C.step / 100; } }
-    if (swift) body.rotation.x = clamp(turn * 1.1, -.6, .6); // it leans into a turn
+      for (let i = 0; i < n; i++) { const s = i / (n - 1), X = B.bones[i].at[0], a = C.swing * hard * stir * (G.bend || GAIT.swim.bend)(s) * Math.sin(t * C.speed + ph - C.k * (G.wave || 1) * (X - C.x0)) - (up ? 0 : turn * s), b = bones[i]; b.position.set(x, up ? off : 0, up ? 0 : off); b.rotation[C.axis] = a; x += Math.cos(a) * C.step / 100; off += (up ? 1 : -1) * Math.sin(a) * C.step / 100; } }
+    if (G.bank) body.rotation.x = lean + clamp(turn * G.bank, -.6, .6); // it leans into a turn
+    if (G.walk) body.position.y = Math.abs(Math.sin(t * 6)) * w * .025 * stir;
+    if (G.bob) { body.position.y = Math.sin(t * 1.1 + ph) * w * G.bob; body.rotation.z = Math.sin(t * .8 + ph * 2) * G.rock; }
     const beat = squid || jelly || ray ? B.bones.find(b => b.chain)?.speed || 2.4 : 0, pulse = d => { const a = t * beat + ph - d; return Math.sin(a + .5 * Math.sin(a)); }; // quick to squeeze, slow to fill again
     if (squid) { const q = pulse(0) * hard; bones[0].scale.set(1 + q * .06, 1 - q * .09, 1 - q * .09); body.position.x = -pulse(1.1) * w * .05; } // a squeeze of the mantle, then it shoots forward
     if (jelly) { const q = pulse(0); bones[0].scale.set(1 + q * .09, 1 - q * .09, 1 + q * .09); body.position.y = pulse(1.4) * w * .05; }
     if (ray) body.position.y = -Math.sin(t * beat + ph - .5) * w * .025; // the body sinks as the wings go up
     const more = squid ? 1.5 : jelly ? 1.6 : ray ? 1.25 : 1;
-    for (let i = B.spineN; i < bones.length; i++) { const p = B.bones[i], b = bones[i]; b.rotation[p.axis] = Math.sin(t * p.speed + ph - p.delay) * p.swing * (p.chain ? more : 1);
+    for (let i = B.spineN; i < bones.length; i++) { const p = B.bones[i], b = bones[i]; b.rotation[p.axis] = Math.sin(t * p.speed * (G.fins || 1) + ph - p.delay * (G.lag || 1)) * p.swing * (G.row || 1) * (1 - rest * .7) * (p.chain ? more : 1);
       if (squid && p.chain) { const s = 1 + pulse(.6 + p.deep * .45) * .32 * hard; b.position.y = p.at[1] / 100 * s; b.position.z = p.at[2] / 100 * s; } } // the arms open and shut like an umbrella, the tips last
   };
   const mkBlocky = f => {
     if (f.sp === 'Blood Dragonfish') f = { ...f, hue: 356 }; // always blood red, unless its finish has a colour of its own
+    f = inkOf(f);
     const B = blockOf(f), n = f.rows[0].length, r = f.rows.length, w = n * f.s * S, [cvs, x] = sheet(COLS * CELL, B.tall * CELL), g = new T.Group(), body = new T.Group(), jelly = f.kind === JELLY;
     const dab = (c, u, v3, a = 1, b = 1) => { x.fillStyle = c; x.fillRect(u * CELL, v3 * CELL, a * CELL, b * CELL); };
     for (let v3 = 0; v3 < B.rows + 8; v3++) for (let u = 0; u < COLS; u++) { const side = v3 < B.rows, X = (u / COLS * 2 - 1) * n, Y = ((side ? v3 / B.rows : .5 + (v3 - B.rows - 4) / 16) * 2 - 1) * r, t = f.fin.at(f.ox + X * f.co - Y * f.si, f.oy + X * f.si + Y * f.co, f.hue), k = v3 / B.rows; // back, side and belly: three plain tones, as on the fisherman's clothes
@@ -4562,7 +4622,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter; tex.anisotropy = 4;
     const skin = wet(new T.MeshPhongMaterial({ map: tex, shininess: 14, specular: 0x1c1c1c, skinning: true, ...(jelly ? { transparent: true, opacity: .84 } : {}), ...(f.boss ? { emissiveMap: tex } : {}) }));
     const GL = /Siren/.test(f.sp) ? GLOWS.clone() : GLOWS; if (GL !== GLOWS) GL.color.setHex(0xff3a1c); // the Siren's eyes change colour
-    body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; g.add(body); // a ray is tipped towards the viewer, so its wings show
+    body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; else if (gaitOf(f).tilt) body.rotation.x = gaitOf(f).tilt; g.add(body); // a ray is tipped towards the viewer, so its wings show
     const bones = B.bones.map(p => { const b = new T.Bone(); b.position.set(...p.at.map(q => q / 100)); return b; }), skel = new T.Skeleton(bones, B.inv), still = new T.Matrix4(); B.bones.forEach((p, i) => (p.up < 0 ? body : bones[p.up]).add(bones[i]));
     for (const [geo, m] of [[B.lit, skin], [B.glow, f.great ? BEACON : GL]]) if (geo) { const o = new T.SkinnedMesh(geo, m); o.bind(skel, still); body.add(o); }
     g.userData = { eyes: GL, tex, skin, skel, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: flow(f, B, bones, body, w) };
@@ -4677,12 +4737,31 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   let tick = 0, made = [], school = [], lastT = 0;
   // go: how hard it swims, in its own lengths a second; left out, it is measured from how far the fish has moved.
   const asleep = g => { g.updateMatrixWorld = function (on) { if (this.visible) T.Object3D.prototype.updateMatrixWorld.call(this, on); }; return g; }; // a hidden fish costs nothing
+  // What a big fish leaves in the water, in small blocks: bubbles that rise, water curling off its tail, sand where it passes close to the bed, and loose scales while it fights on the line.
+  // One mesh for all of them, and only for fish longer than BIG metres near the camera. A slow phone gets half as many (see pace).
+  const BIG = 13, WN = 340, wash = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }), WN), washBits = [...Array(WN)].map(() => ({ l: 0 })), washO = new T.Object3D(), washC = new T.Color(); let nextWash = 0, washOn = 0;
+  wash.frustumCulled = false; wash.renderOrder = 2; scene.add(wash); for (let i = 0; i < WN; i++) wash.setColorAt(i, washC.set(0xffffff)); wash.count = 0; // the colours are laid out for as many as count says, so it is set after them
+  const shed = (kind, x, y, z, a, b, c, size, life, col) => { const q = washBits[nextWash]; Object.assign(q, { kind, x, y, z, a, b, c, size, l: life, long: life, spin: Math.random() * 6 }); wash.setColorAt(nextWash, washC.set(col)); wash.instanceColor.needsUpdate = true; nextWash = (nextWash + 1) % WN; washOn = 5; };
+  // go: how fast it swims, in its own lengths a second; turn: how hard it turns; hue: of its scales, if it is losing any.
+  const stirUp = (x, y, z, yaw, len, go, turn, dt, hue) => {
+    if (len < BIG || dt <= 0 || state === 'idle' || y > -3 || Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) > 120 + len) return;
+    const C = Math.cos(yaw), N = -Math.sin(yaw), k = clamp(len / 26, .5, 1.7) * (sharp < .99 ? .5 : 1), R = () => Math.random() - .5, at = u => [x + C * len * u, z + N * len * u]; // u: -.5 at the nose, .5 at the tail
+    const often = n => Math.random() < n * k * dt;
+    for (let i = 0; i < 2; i++) if (often(4 + 9 * go + 14 * Math.abs(turn))) { const [X, Z] = at(.46), side = Math.random() < .5 ? 1 : -1; shed('curl', X + R(), y + R() * len * .22, Z + R(), C * go * 2 - N * side * 3, R() * 2, N * go * 2 + C * side * 3, len * (.012 + Math.random() * .014), .9 + Math.random() * .8, [0x9fd6d6, 0xc9ecea, 0x7fbcc4][i + (side > 0 ? 1 : 0)]); }
+    if (often(1.2 + 5 * go)) { const [X, Z] = at(-.28 + R() * .2); for (let i = 0; i < 3; i++) shed('bubble', X + R() * 2, y + R() * 2, Z + R() * 2, R(), 3 + Math.random() * 3, R(), len * (.008 + Math.random() * .012), 1.4 + Math.random() * 1.4, 0xe8fbf8); }
+    if (hue !== undefined && often(16)) { const [X, Z] = at(R() * .7); washC.setHSL((hue % 360) / 360, .55, .62); shed('scale', X, y + R() * len * .25, Z + R() * len * .15, R() * 9, R() * 6, R() * 9, len * (.012 + Math.random() * .01), 1.6 + Math.random() * 1.2, '#' + washC.getHexString()); }
+    const bed3 = -bedC(x) + back(z); if (y - bed3 < len * .45 && often(26 * (.3 + go))) { const [X, Z] = at(.1 + Math.random() * .4); shed('silt', X + R() * 3, bed3 + .5, Z + R() * 3, R() * 4, 1.5 + Math.random() * 2.5, R() * 4, len * (.015 + Math.random() * .025), 1.6 + Math.random() * 1.6, SANDC[seaNow()] || 0xb09c74); }
+  };
+  const washStep = dt => { if (!washOn) { wash.count = 0; return; } wash.count = WN; wash.material.color.setScalar(1 - .5 * PIERCE.value); let any = false;
+    washBits.forEach((q, i) => { if (q.l > 0) { q.l -= dt; const drag3 = Math.exp(-dt * (q.kind === 'bubble' ? .8 : 2)); q.a *= drag3; q.c *= drag3; q.b = q.kind === 'bubble' ? q.b : q.b * drag3 - (q.kind === 'curl' ? 0 : .7 * dt); q.x += q.a * dt; q.y += q.b * dt; q.z += q.c * dt; if (q.y > -1) q.l = 0; any = true; }
+      const u = Math.max(0, q.l) / (q.long || 1); washO.position.set(q.x || 0, q.l > 0 ? q.y : -9999, q.z || 0); washO.rotation.set(q.spin + q.l * (q.kind === 'scale' ? 7 : 1), q.spin * 2, 0); washO.scale.setScalar(q.l > 0 ? q.size * Math.min(1, u * 2.2, (1 - u) * 8 + .3) : .001); if (q.kind === 'scale') washO.scale.z *= .25; washO.updateMatrix(); wash.setMatrixAt(i, washO.matrix); });
+    wash.instanceMatrix.needsUpdate = true; if (!any) washOn = 0; };
   const show = (f, x, y, z, yaw, sc, roll, go) => {
     const g = f.g || (made.push(f), f.g = asleep(mk(f)), f.boss && f.boss !== 'dino' && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
     if (!g.parent) scene.add(g);
     const u = g.userData; z ??= fz(f);
     if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
-      if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / (swiftOf(f.sp) > 1 ? .7 : bigOf(f.sp)); } } // faster swimming beats faster, and a big body beats slowly, but not a tuna's
+      if (d > 0) { const v2 = go ?? clamp(Math.hypot(x - P.x, y - P.y, z - P.z) / d / (f.rows[0].length * f.s * S), 0, 2.2), e = 1 - Math.exp(-d * 5); u.go += (v2 - u.go) * e; u.turn += (clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) / d * .2, -.55, .55) - u.turn) * e; u.beat += d * (.9 + .7 * u.go) / (gaitOf(f) === GAIT.hunt ? 1 : bigOf(f.sp)) * (gaitOf(f).beat || 1); if (sc === 1) stirUp(x, y, z, yaw, f.rows[0].length * f.s * S, u.go, u.turn, d, fight?.f === f && u.go > 1 ? f.hue : undefined); } } // faster swimming beats faster, and a big body beats slowly, but not a tuna's
     u.on = tick; g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll || 0); g.scale.setScalar(sc); u.move?.(u.beat, u.turn, u.go);
   };
   const v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), camT = new T.Vector3(), turnE = new T.Euler(), eye = new T.Vector3(), camQ = [new T.Quaternion(), 1, new T.Vector3(), false, new T.Quaternion()], look = { y: 3 };
@@ -5193,7 +5272,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
     sirenStep(t, dt, bx); botStep(t, dt, hxm, hy); act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t);
     marketStep(t, dt, state !== 'idle');
-    towStep(t, dt); yardStep();
+    towStep(t, dt); yardStep(); washStep(dt);
     made = made.filter(f => f.g.userData.on === tick || theft?.f === f && theft.out || (scrap(f), false)); if (theft?.f?.g && theft.t >= 2.6) theft.f.g.visible = false;
     boat.updateMatrixWorld(); boat.userData.man.userData.rig.end.getWorldPosition(tip);
     let px = hxm + nudge.x, py = hy + nudge.y, pz = hz;
@@ -5231,7 +5310,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
         if (first || !dt) continue;
         // It faces the way it is really going, and turns there smoothly.
         const vx = (o.x - ox) / dt, vy = (o.y - oy) / dt, vz = (o.z - oz) / dt, d = Math.atan2(vz, -vx) - g.rotation.y, k = Math.min(1, dt * (c.hunt ? 5 : 1.5));
-        g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; g.rotation.z += (-clamp(Math.atan2(vy, Math.hypot(vx, vz) + 4), -.45, .45) - g.rotation.z) * k;
+        g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; g.rotation.z += (-clamp(Math.atan2(vy, Math.hypot(vx, vz) + 4), -.45, .45) - g.rotation.z) * k; if (c.len && g.visible) stirUp(o.x, o.y, o.z, g.rotation.y, c.len, .5, clamp(d, -.4, .4), dt);
         if (u.block) u.block.userData.move(t * 1.5 * (c.slow || 1), clamp(Math.atan2(Math.sin(d), Math.cos(d)) * .4, -.4, .4), 1); else u.t.rotation.y = Math.sin(t * (c.slow || 1) * 2.6 + c.ph * 5) * .35; // the tail beats
       }
       hunt(t, dt); prowl = fw() ? [] : roam.filter(c => c.g.visible).map(c => ({ x: c.g.position.x, d: -c.g.position.y, z: c.g.position.z, r: (c.len || 20) / 2 + 10 })); // the shoals keep clear of all of them
@@ -6480,6 +6559,171 @@ const boot = d => {
   fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); takeDare(); takeCup(); draw(); R?.ready(); kick();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+// ───────── SOUND ─────────
+// All of the game's sound is in this one block. It watches the game through the one `peek` line at the bottom of the block and works out what
+// happened from what changed since the last frame. For moments that cannot be seen that way the game calls tell(name), and every fx(k) also plays 'fx-k'.
+// Every sound is made in code with the Web Audio API: there are no audio files to load or to license. Browsers only allow sound after a first
+// tap or key press, so the engine starts on that. The Sound button (or the M key) turns it off, and the choice is kept in localStorage 'fg-sound'.
+// To add one: a line in `play`, or fgSound.add(name, (to, at, where, kit) => ...) from anywhere: connect to `to`, start at time `at`, and use kit.tone,
+// kit.hiss, kit.bell or kit.ctx. tell(name, { near, pan }) has then already set how loud it is and which side it is on. fgSound.hush(seconds) drops the
+// sea to near silence for a while. window.fgSound.played counts each sound by name, for tests.
+const SND = (() => {
+  const AC = window.AudioContext || window.webkitAudioContext, played = {};
+  let ctx = null, out = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
+  try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
+  // The building blocks. env is a volume that jumps up and dies away; tone is a note that can slide; hiss is filtered noise; bell is a soft chime with an echo.
+  const env = (v, a, d, t, to = out) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(to); return g; };
+  const tone = (f0, f1, v, a, d, type = 'sine', t = now(), to = out) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(env(v, a, d, t, to)); o.start(t); o.stop(t + a + d + .05); };
+  const hiss = (kind, f0, f1, q, v, a, d, t = now(), to = out) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); s.connect(f); f.connect(env(v, a, d, t, to)); s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05); };
+  const bell = (f, v, d, t = now()) => { for (const to of [out, echo]) { tone(f, f, v, .004, d, 'sine', t, to); tone(f * 2, f * 2, v * .28, .004, d * .6, 'sine', t, to); tone(f * 3.01, f * 3.01, v * .1, .004, d * .3, 'sine', t, to); } };
+  const NOTES = [523, 659, 784, 1047, 1319, 1568]; // a rising run; the rarer the fish, the further up it goes
+  const play = {
+    tick() { tone(900, 640, .05, .002, .04); },
+    cast() { hiss('bandpass', 500, 3200, 1.5, .45, .14, .3); for (let i = 0; i < 9; i++) play.click(now() + .05 + i * (.03 + i * .006), .05); },
+    plop() { tone(340, 70, .32, .004, .16); hiss('lowpass', 3200, 450, .7, .2, .01, .42); },
+    click(t = now(), v = .085) { hiss('bandpass', 3300, 2900, 5, v, .001, .017, t); tone(1900, 1500, v * .2, .001, .01, 'square', t); },
+    nibble() { tone(480, 230, .11, .004, .07); tone(520, 250, .09, .004, .07, 'sine', now() + .12); },
+    lunge() { hiss('bandpass', 350, 1700, 1.4, .15, .12, .12); tone(140, 260, .12, .08, .1); }, // it goes for the bait
+    creak(k = .5) { const t = now(), f = 95 + k * 120 + Math.random() * 25; for (let i = 0; i < 5; i++) tone(f * (1 + i * .05), f * .8, .05 + k * .07, .004, .035, 'sawtooth', t + i * (.045 - k * .015)); hiss('bandpass', 700 + k * 900, 500, 7, .06 + k * .08, .03, .16); }, // the line groans as it stretches
+    fray() { hiss('highpass', 3600, 6000, 1, .13, .001, .03); tone(2400 + Math.random() * 900, 1300, .06, .001, .05, 'triangle'); }, // one strand goes
+    run() { hiss('bandpass', 900, 2600, 1.2, .26, .05, .3); },
+    sell() { for (let i = 0; i < 6; i++) bell(1700 + Math.random() * 900, .045, .16, now() + i * .055); play.buy(now() + .36); },
+    leap() { hiss('highpass', 900, 2600, .6, .2, .03, .35); hiss('lowpass', 2400, 300, .7, .3, .01, .7, now() + .75); tone(190, 60, .28, .004, .25, 'sine', now() + .75); }, // out of the water, and the crash back
+    ink() { hiss('lowpass', 1400, 160, 2, .3, .02, .5); tone(260, 60, .16, .01, .35); },
+    steal() { tSteal = now(); tone(110, 38, .5, .004, .45); hiss('lowpass', 900, 120, .8, .35, .01, .5); tone(700, 120, .1, .005, .25, 'sawtooth'); }, // something big takes the fish
+    hookback() { bell(1175, .09, .25); bell(1568, .1, .7, now() + .11); },
+    hook() { tone(160, 45, .45, .004, .24); hiss('highpass', 2600, 5000, .7, .13, .002, .12); tone(330, 660, .12, .01, .16, 'triangle', now() + .03); },
+    snap() { hiss('highpass', 1800, 4000, .7, .42, .001, .07); tone(1300, 90, .16, .002, .28, 'sawtooth'); tone(2600, 2300, .09, .002, .5, 'sine', now() + .04, echo); }, // a crack, then the loose line pinging away
+    slip() { tone(430, 170, .13, .01, .34, 'triangle'); },
+    beaten() { bell(659, .11, .3); bell(880, .11, .45, now() + .12); },
+    blank() { tone(262, 196, .09, .01, .4, 'triangle'); },
+    buy(t = now()) { hiss('highpass', 5000, 7000, .7, .07, .001, .04, t); bell(1319, .1, .25, t); bell(1976, .11, .6, t + .09); },
+    land(rar, record, over, fresh) {
+      const t = now(), n = 3 + lim(rar, 0, 4) - (rar < 1 ? 1 : 0);
+      hiss('lowpass', 2600, 380, .7, .26, .01, .55); tone(220, 80, .18, .004, .18); // it breaks the surface
+      for (let i = 0; i < n; i++) bell(NOTES[i], .1, i === n - 1 ? .9 : .3, t + .22 + i * .085);
+      let end = t + .22 + n * .085;
+      if (rar >= 4) { for (let i = 0; i < 8; i++) bell(NOTES[2 + i % 4] * 2, .035, .35, end + i * .06); end += .5; } // a legendary shimmers
+      if (fresh) { tone(120, 42, .4, .004, .3, 'sine', t + .12); hiss('lowpass', 1800, 200, .7, .2, .002, .2, t + .12); } // a species never caught before lands with a stamp
+      if (record) { bell(1568, .09, .3, end + .12); bell(2093, .1, .9, end + .26); end += .45; }
+      if (over) play.fanfare(end + .25);
+    },
+    fanfare(t = now()) { if (t - tFan < 4) return; tFan = t; for (const [i, f] of [392, 523, 659, 784, 1047].entries()) bell(f, .09, 1.4, t + i * .13); }, // the fish-off is over
+    thunder() { const v = .2 + Math.random() * .2; hiss('lowpass', 500, 60, .5, v, .06, 2.6); tone(75, 36, v * .6, .05, 1.8); hiss('lowpass', 900, 120, .5, v * .5, .02, .5, now() + .25); },
+    gull() { const t = now(), n = 2 + Math.floor(Math.random() * 3), f = 1500 + Math.random() * 500; for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), a = t + i * .3; o.type = 'triangle'; o.frequency.setValueAtTime(f * .8, a); o.frequency.linearRampToValueAtTime(f * 1.15, a + .07); o.frequency.linearRampToValueAtTime(f * .72, a + .24); o.connect(env(.03, .04, .2, a, echo)); o.start(a); o.stop(a + .3); } },
+    // The bite: a small tug on the lure, a bright note that climbs as the fish gets keener, and a dull one for a tap at the wrong moment.
+    'fx-twitch'() { tone(300, 190, .1, .003, .06); hiss('bandpass', 1100, 700, 2, .06, .002, .06); },
+    yes() { const f = 620 * (1 + .6 * lim(prev?.keen || 0, 0, 1)); tone(f, f, .07, .004, .12, 'triangle'); tone(f * 1.5, f * 1.5, .05, .004, .14, 'triangle', now() + .06); },
+    no() { tone(185, 140, .1, .005, .16, 'triangle'); },
+    'fx-thud'() { tone(95, 40, .4, .004, .2); hiss('lowpass', 700, 150, .7, .22, .01, .45); }, // the lure lands on the sea bed in a puff of sand
+    found() { tone(140, 90, .2, .004, .12); bell(988, .07, .3, now() + .1); }, // the hook has caught on something
+    keep() { hiss('lowpass', 2600, 380, .7, .2, .01, .4); bell(784, .09, .25, now() + .15); bell(1175, .09, .6, now() + .27); },
+    'fx-badge'() { const t = now(); for (const [i, f] of [659, 784, 988, 1319].entries()) bell(f, .08, i === 3 ? 1 : .25, t + i * .1); },
+    'fx-raid'() { const t = now(); for (const d of [0, .34, .9, 1.24]) tone(72, 40, .42, .006, .24, 'sine', t + d); hiss('lowpass', 160, 520, .8, .16, .9, .7, t); }, // something is after your fish: a heavy heartbeat
+    omen() { const t = now(); tone(82, 78, .2, .5, 2.2, 'sawtooth', t, echo); tone(123, 116, .16, .7, 2, 'triangle', t); tone(55, 41, .34, .3, 2.6, 'sine', t); }, // a boss is close to the hook
+    hiss() { const t = now(); hiss('highpass', 2600, 4200, .8, .2, .03, .55, t); hiss('bandpass', 5200, 3600, 1.5, .12, .02, .5, t); }, // the cat has smelled trouble
+    purr() { const t = now(); for (let i = 0; i < 34; i++) { const d = i * .042 + (i > 16 ? .16 : 0); tone(62 + i % 3 * 3, 46, .1 * Math.sin(Math.PI * (i % 17 + 1) / 18), .006, .03, 'triangle', t + d); hiss('lowpass', 420, 260, .8, .035, .006, .03, t + d); } },
+    chirp() { const t = now(); tone(520, 940, .06, .03, .13, 'triangle', t); tone(700, 1100, .05, .02, .1, 'triangle', t + .17); },
+    bell() { const t = now(); for (const [m, v, d] of [[1, .07, 3.2], [2.02, .035, 2.2], [2.74, .026, 1.6], [5.4, .011, .7]]) { tone(196 * m, 195 * m, v, .006, d, 'sine', t); tone(196 * m, 195 * m, v * .7, .006, d, 'sine', t, echo); } }, // a ship's bell, a long way off in the dark
+    screech() { const t = now(), f = 900 + Math.random() * 300; tone(f * 1.5, f * .7, .02, .05, .45, 'sawtooth', t, echo); tone(f * 1.6, f * .8, .014, .04, .3, 'sawtooth', t + .55, echo); }, // something with leather wings
+    bird() { const t = now(), n = 3 + Math.floor(Math.random() * 4), f = 2300 + Math.random() * 1300; for (let i = 0; i < n; i++) tone(f * (1 + Math.random() * .3), f * (.85 + Math.random() * .5), .04, .015, .07, 'sine', t + i * .13, echo); }, // a small bird on the bank
+    bubble() { const f = 500 + Math.random() * 500; tone(f, f * 2.2, .035, .005, .07); },
+  };
+  const fire = (name, ...a) => { if (typeof play[name] !== 'function') return; played[name] = (played[name] || 0) + 1; try { play[name](...a); } catch (e) {} };
+  // A sound that is near or far, and to one side: everything it makes goes through its own volume and left-right balance, with a tail of echo.
+  const spot = (o, secs = 12) => { const g = ctx.createGain(), n = lim(o?.near ?? .7, 0, 1), side = ctx.createStereoPanner?.(); g.gain.value = .15 + .85 * n; if (side) { side.pan.value = lim(o?.pan || 0, -1, 1); g.connect(side); } const end = side || g, wet = ctx.createGain(); wet.gain.value = 1 - n * .6; end.connect(out); end.connect(wet); wet.connect(echo); setTimeout(() => { end.disconnect(); wet.disconnect(); }, secs * 1000); return g; };
+  const added = new Set(), add = (name, fn, secs) => { added.add(name); play[name] = o => { const to = spot(o, secs); fn(to, now(), o || {}, { ctx, noise, tone, hiss, bell, env }); }; };
+  const hush = (secs = 4) => { if (ctx) hushTo = now() + secs; };
+  // The sounds that never stop, only get louder and quieter: the sea, the wind, the deep, the boat's engine, the whine of a tight line and the drag giving line.
+  const build = () => {
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; noise = buf;
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    out = ctx.createGain(); out.gain.value = 0; out.connect(comp); amb = ctx.createGain(); amb.connect(out);
+    echo = ctx.createGain(); echo.gain.value = .3; const del = ctx.createDelay(.5), fb = ctx.createGain(), damp = ctx.createBiquadFilter(); del.delayTime.value = .21; fb.gain.value = .34; damp.frequency.value = 2400; echo.connect(del); del.connect(damp); damp.connect(fb); fb.connect(del); damp.connect(out);
+    const gain = (v, to = amb) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const osc = (type, f, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o; };
+    const filt = (kind, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = kind; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+    const src = (to, at = 0) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(0, at); return s; };
+    const sea = gain(0), seaLP = filt('lowpass', 700, .4, sea), swell = gain(1, seaLP); src(swell); osc('sine', .085, gain(.45, swell.gain)); osc('sine', .13, gain(.25, swell.gain)); // slow swells
+    const wash = gain(0), washG = gain(.5, filt('bandpass', 2200, .6, wash)); src(washG, .7); osc('sine', .19, gain(.5, washG.gain)); // the hiss of water on the hull
+    const wind = gain(0), windF = filt('bandpass', 520, 4, wind); src(windF, 1.1); osc('sine', .07, gain(180, windF.frequency));
+    const deep = gain(0); osc('sine', 92, deep); osc('sine', 138.6, gain(.5, deep)); src(filt('lowpass', 240, .5, gain(.9, deep)), .3);
+    const eng = gain(0), chug = gain(.6, filt('lowpass', 210, 1, eng)); osc('sawtooth', 54, chug); osc('square', 9, gain(.4, chug.gain));
+    const whine = gain(0), whineO = osc('triangle', 300, filt('bandpass', 900, 1.2, whine)); osc('sine', 6.5, gain(7, whineO.frequency));
+    const drag = gain(0), rasp = gain(.5, filt('bandpass', 2900, 6, drag)); src(rasp, .5); osc('square', 58, gain(.5, rasp.gain));
+    const rain = gain(0); src(filt('highpass', 3800, .5, rain), 1.4); src(filt('bandpass', 1400, .8, gain(.35, rain)), .9);
+    V = { sea, seaLP, wash, wind, deep, eng, whine, whineO, drag, rain };
+  };
+  const set = (param, v, k = .15) => param.setTargetAtTime(v, now(), k);
+  // One look at the game per frame. s is now, p is the frame before.
+  const frame = () => {
+    requestAnimationFrame(frame);
+    if (!ctx || muted || ctx.state !== 'running') { prev = null; return; }
+    let s; try { s = peek(); } catch (e) { return; }
+    const p = prev || s, t = now(), dt = lim(t - lastT, 0, .1), cast = s.state !== 'idle', wet = cast && s.thr <= 0; prev = s; lastT = t;
+    if (cast && p.state === 'idle') fire('cast');
+    if (cast && p.thr > 0 && s.thr <= 0) fire('plop');
+    if (s.cue && !p.cue) fire('nibble');                    // a fish is coming to look at the bait
+    if (s.cue === 2 && p.cue !== 2) fire('lunge');          // it goes for it
+    if (s.surge && p.fight && !p.surge) fire('run');        // the fish turns and runs: let go
+    if (s.hooked > p.hooked) fire('hook');
+    // broke, once the game has it: 1 while the last strands are going, 2 when the line has parted. The snap waits for the last one.
+    if (s.lost > p.lost ? s.broke !== 1 : p.broke === 1 && s.broke === 2) { if (t - tSteal > .3) fire(s.broke || Math.max(s.ten, p.ten) >= .97 ? 'snap' : 'slip'); }
+    else if (p.fight && !s.fight && s.hooked) fire('beaten');
+    if (!cast && p.state !== 'idle') s.landed ? fire('land', s.rar, s.best > p.best, p.daily && !s.daily, s.fresh) : p.find ? fire('keep') : p.broke || s.busy || fire('blank');
+    if (s.find && !p.find) fire('found');
+    if (s.boss && !p.boss) fire('omen');
+    if (s.coins < p.coins) fire('buy'); else if (s.coins > p.coins && !cast && p.state === 'idle') fire('sell');
+    // The reel clicks while it is wound, faster with a fish on and faster still as the line tightens.
+    if (cast && !s.broke && (s.held || s.pulling || s.auto) && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
+    const under = wet ? lim(s.depth / 6, 0, 1) : 0, still = s.sea === 'pond', river = s.sea === 'river', tight = s.broke === 1 ? 1 : s.fight ? lim((s.ten - .64) / .36, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
+    set(amb.gain, t < hushTo ? .04 : 1, t < hushTo ? .25 : .9);
+    set(V.sea.gain, (still ? .05 : river ? .09 : .2) * (1 - under * .5), .4); set(V.seaLP.frequency, 700 - under * 480, .4); set(V.wash.gain, (still ? .008 : river ? .075 : .05) * (1 - under), .4); // a pond only laps, a river babbles
+    // The weather, once the game has some: rain on the water, a harder wind in a gale, and thunder now and then in a storm.
+    const sky = s.sky, air = 1 - under * .85;
+    set(V.wind.gain, ((s.sea === 'arctic' ? .05 : s.sea === 'north' ? .02 : .006) + (sky === 'gale' ? .09 : sky === 'storm' ? .07 : sky === 'rain' ? .02 : 0)) * air, .8);
+    set(V.rain.gain, (sky === 'storm' ? .075 : sky === 'rain' ? .05 : 0) * air, .8);
+    if (sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
+    set(V.deep.gain, under * lim(.05 + s.depth / 600, 0, .16), .5);
+    set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
+    // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
+    if (tight > 0) { tCreak -= dt; if (tCreak <= 0) { fire('creak', tight); tCreak = .42 - tight * .26; } } else tCreak = 0;
+    if (tight > 0) { tFray -= dt; if (tFray <= 0) { fire('fray'); tFray = .5 - tight * .4 + Math.random() * .1; } } else tFray = 0;
+    set(V.whine.gain, tight * .05, .08); set(V.whineO.frequency, 240 + lim(s.ten, 0, 1.1) * 420, .08);
+    set(V.drag.gain, s.fight && s.surge ? .07 : 0, .04);
+    if (under < .3) { tGull -= dt; if (tGull <= 0) { fire(still || river ? 'bird' : s.sea === 'dino' ? 'screech' : 'gull'); tGull = still || river ? 4 + Math.random() * 9 : (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
+    else { tBub -= dt; if (tBub <= 0) { fire('bubble'); tBub = .6 + Math.random() * 3.5; } }
+  };
+  // Start on the first tap or key press, and wake again after the phone or the tab has been away.
+  const wake = () => {
+    if (muted || !AC) return;
+    try { if (!ctx) { ctx = new AC(); build(); } if (ctx.state !== 'running') ctx.resume(); out.gain.setTargetAtTime(.9, now(), .25); } catch (e) {}
+  };
+  const show = () => { if (!btn) return; const word = muted ? 'Sound off' : 'Sound on'; if (icon) { btn.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1.5 6.5v5h3l4 3.5V3l-4 3.5z"/><path d="' + (muted ? 'M11.5 6.5l5 5M16.5 6.5l-5 5' : 'M11.5 6.5c1.4 1.4 1.4 3.6 0 5M14 4c2.8 2.8 2.8 7.2 0 10') + '"/></svg>'; btn.setAttribute('aria-label', 'Sound'); } else btn.textContent = word; btn.setAttribute('aria-pressed', String(!muted)); };
+  const mute = on => {
+    muted = on; try { localStorage.setItem('fg-sound', on ? 'off' : 'on'); } catch (e) {}
+    show(); if (!on) { wake(); fire('tick'); } else if (ctx) { try { out.gain.setTargetAtTime(0, now(), .03); const c = ctx; setTimeout(() => { if (muted) c.suspend(); }, 200); } catch (e) {} }
+  };
+  if (typeof document !== 'undefined') {
+    // The Sound button sits in the top bar with the others. It is made here so the block stays in one piece.
+    const css = document.createElement('style'); css.textContent = '#fg-snd{padding:4px 14px;font-family:var(--head);font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}#fg-snd[aria-pressed=false]{opacity:.6;text-decoration:line-through}#fg-snd.full{padding:0}#fg-snd.full[aria-pressed=false]{opacity:1;color:#ff9c92}#fg-snd.full+.full{margin-left:0}#fg-snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}'; document.head.appendChild(css);
+    btn = document.createElement('button'); btn.id = 'fg-snd'; btn.type = 'button'; btn.title = 'Sound on or off (M)'; const full = $('fg-full'); icon = !!full; if (icon) btn.className = 'full'; show();
+    const after = $('fg-dress'); full ? full.before(btn) : after ? after.after(btn) : document.querySelector('.bar')?.appendChild(btn);
+    btn.addEventListener('click', () => mute(!muted));
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wake, true); // on a phone the browser only counts the tap once the finger lifts
+    window.addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) mute(!muted); });
+    document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && b !== btn && b.id !== 'fg-go' && ctx && !muted) fire('tick'); }, true);
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; try { document.hidden ? ctx.suspend() : muted || ctx.resume(); } catch (e) {} });
+    window.addEventListener('fg-daily-done', () => { if (ctx && !muted) fire('fanfare'); }); // sent by the daily challenge when its result appears
+    requestAnimationFrame(frame);
+  }
+  window.fgSound = { played, mute, play: (n, where) => { if (ctx && !muted && ctx.state === 'running') added.has(n) ? fire(n, where) : fire(n); }, add, hush, get muted() { return muted; }, get ctx() { return ctx; } };
+  return { mute, played };
+})();
+// The one line that joins the sound to the game: everything the sound block reads, by the names the game uses.
+function peek() { return { state, held, depth, cue, ten, thr, fight: !!fight, surge: fight?.surge > 0, hooked: hooked.length, lost: lost.length, landed: reveal.length, rar: Math.max(0, ...reveal.map(f => f.rar)), fresh: reveal.some(f => f.fresh), auto, broke: typeof broke === 'undefined' || !broke ? 0 : broke.t < broke.part ? 1 : 2, coins: save.coins, best: save.best, daily: !!daily, x: boatX, z: boatZ, sea: seaNow(), pulling: !!fight?.pulling, keen: bite?.keen || 0, find: !!find, boss: bossClose(), busy: sirenBusy() || botBusy(), sky: typeof skyOf === 'function' && typeof spell === 'function' ? skyOf(spell()) : 'clear' }; }
+// ───────── END OF SOUND ─────────
 })();
 </script>
 </body>
