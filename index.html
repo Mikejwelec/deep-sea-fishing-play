@@ -9865,7 +9865,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 // or is added with fgSound.add(name, fn, secs, true), and stays clear. window.fgSound.played counts each sound by name, for tests.
 const SND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, played = {};
-  let blind = false, ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
+  let blind = false, ctx = null, vol = null, out = null, sub = null, dest = null, lid = null, leak = null, echo = null, noise = null, V = null, prev = null, lastT = 0, tReel = 0, tGull = 12, tBub = 2, tBoom = 6, tCreak = 0, tFray = 0, tSteal = -9, tLoom = 0, tGust = 2, gust = 0, gustFor = 0, gustAt = 0, tLap = 0, woodAt = 9, loomBy = null, loomN = 0, loomAt = 0, hushTo = 0, amb = null, tFan = -9, muted = false, btn = null, icon = false; // icon: the full screen game has a narrow strip, so the button is a small speaker there
   try { muted = localStorage.getItem('fg-sound') === 'off'; } catch (e) {}
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), now = () => ctx.currentTime;
   // The sounds that reach you through the water or down the line. All the rest come from above, through a lid that shuts as the hook goes under.
@@ -9947,11 +9947,12 @@ const SND = (() => {
     chop() { const t = now(); tone(190, 60, .28, .002, .12, 'triangle', t); hiss('bandpass', 1800, 500, 1.2, .3, .002, .12, t); },
     slam() { const t = now(); tone(90, 30, .5, .003, .6, 'sine', t); hiss('lowpass', 2400, 240, .7, .42, .01, .95, t); },
     whirl() { const t = now(); hiss('lowpass', 260, 620, .8, .2, 1.4, 2.6, t, echo); hiss('bandpass', 500, 1100, 1.4, .07, 1.8, 2.2, t); tone(44, 38, .16, 1.2, 2.6, 'sine', t); }, // the sea going round
-    frog() { const t = now(), f = 190 + Math.random() * 120, n = 2 + Math.floor(Math.random() * 4), v = .02 + Math.random() * .025; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) tone(f * 2.4, f * 1.7, v, .004, .022, 'triangle', t + i * .34 + j * .03, echo); }, // a croak is a few quick clicks
-    owl() { const t = now(), f = 350 + Math.random() * 50; for (const [s, d] of [[0, .3], [.75, .1], [.98, .1], [1.2, .55]]) tone(f, f * .93, .045, .06, d, 'sine', t + s, echo); },
-    diver() { const t = now(), f = 620 + Math.random() * 80; tone(f, f * 1.5, .03, .35, .5, 'sine', t, echo); tone(f * 1.5, f * 1.42, .035, .1, 1.1, 'sine', t + .8, echo); tone(f * 1.42, f * .95, .028, .1, .8, 'sine', t + 1.9, echo); }, // a long wail from far across the water
     screech() { const t = now(), f = 900 + Math.random() * 300; tone(f * 1.5, f * .7, .02, .05, .45, 'sawtooth', t, echo); tone(f * 1.6, f * .8, .014, .04, .3, 'sawtooth', t + .55, echo); }, // something with leather wings
     bird() { const t = now(), n = 3 + Math.floor(Math.random() * 4), f = 2300 + Math.random() * 1300; for (let i = 0; i < n; i++) tone(f * (1 + Math.random() * .3), f * (.85 + Math.random() * .5), .04, .015, .07, 'sine', t + i * .13, echo); }, // a small bird on the bank
+    // The pond. Nothing lives in its sound: only water, wood and wind.
+    lap() { const t = now(), n = 2 + Math.floor(Math.random() * 2), v = .09 + Math.random() * .07; for (let i = 0; i < n; i++) { const a = t + i * (.22 + Math.random() * .16), f = 420 + Math.random() * 380; hiss('lowpass', f * 2, f * .7, 1.2, v * (1 - i * .22), .05, .2, a); tone(f * .6, f * .42, v * .22, .02, .1, 'sine', a + .04); } }, // water against the posts
+    timber() { let t = now(); const f = 78 + Math.random() * 40, n = 9 + Math.floor(Math.random() * 9), up = Math.random() < .5 ? .02 : -.016; for (let i = 0; i < n; i++) { t += .05 + Math.random() * .07 + (i > n - 4 ? .05 : 0); const g = f * (1 + i * up), v = .08 * Math.sin(Math.PI * (i + 1) / (n + 1)); for (const to of [dest, echo]) { tone(g, g * .85, v, .006, .07, 'sawtooth', t, to); hiss('bandpass', g * 5.5, g * 4.6, 9, v * 2.4, .004, .06, t, to); } } }, // the pontoon takes the weight of the water: old boards, slowly
+    post() { const t = now(); for (const [a, v] of [[0, .2], [.5 + Math.random() * .5, .1]]) { tone(118, 66, v, .004, .16, 'sine', t + a); tone(250, 190, v * .35, .003, .07, 'triangle', t + a); tone(250, 190, v * .3, .003, .07, 'triangle', t + a, echo); } }, // something nudges a post
     bubble() { const f = 500 + Math.random() * 500; tone(f, f * 2.2, .035, .005, .07); },
   };
   const fire = (name, ...a) => { if (typeof play[name] !== 'function') return; played[name] = (played[name] || 0) + 1; dest = IN_WATER.has(name) ? sub : out; try { play[name](...a); } catch (e) {} dest = out; };
@@ -10009,13 +10010,19 @@ const SND = (() => {
     if (cast && !s.broke && (s.held || s.pulling || s.auto) && s.thr <= 0) { tReel -= dt; if (tReel <= 0) { fire('click'); tReel = 1 / (s.fight ? 9 + 14 * lim(s.ten, 0, 1) : s.hooked ? 19 : 13); } } else tReel = 0;
     const under = wet ? lim(s.depth / 6, 0, 1) : 0, still = s.sea === 'pond', river = s.sea === 'river', tight = s.broke === 1 ? 1 : s.fight ? lim((s.ten - .64) / .36, 0, 1) : 0, moving = !cast && Math.abs(s.x - p.x) + Math.abs(s.z - p.z) > 0;
     set(amb.gain, t < hushTo ? .04 : 1, t < hushTo ? .25 : .9);
-    set(V.sea.gain, (still ? .05 : river ? .09 : .2) * (1 - under * .5), .4); set(V.seaLP.frequency, 700 - under * 480, .4); set(V.wash.gain, (still ? .008 : river ? .075 : .05) * (1 - under), .4); // a pond only laps, a river babbles
+    // The pond is silent most of the time. A breath of wind comes over it, the water stirs, the wood answers, and then nothing again for a good while.
+    if (still) {
+      if (gustFor) { gustAt += dt; gust = Math.sin(Math.PI * Math.min(1, gustAt / gustFor)) ** 2; if (gustAt >= gustFor) { gustFor = gust = 0; tGust = 9 + Math.random() * 17; } }
+      else if ((tGust -= dt) <= 0) { gustFor = 7 + Math.random() * 6; gustAt = 0; tLap = 1.5; woodAt = gustFor * (.45 + Math.random() * .4); }
+      if (gustFor && t >= hushTo) { if (gust > .25 && (tLap -= dt) <= 0) { fire('lap'); tLap = 1.1 + Math.random() * 1.6; } if (gustAt >= woodAt) { woodAt = 99; fire(Math.random() < .7 ? 'timber' : 'post'); } }
+    } else gust = gustFor = 0;
+    set(V.sea.gain, (still ? .004 + gust * .05 : river ? .09 : .2) * (1 - under * .5), .4); set(V.seaLP.frequency, 700 - under * 480, .4); set(V.wash.gain, (still ? gust * .012 : river ? .075 : .05) * (1 - under), .4); // a pond only laps, a river babbles
     // The weather, once the game has some: rain on the water, a harder wind in a gale, and thunder now and then in a storm.
     const sky = s.sky, air = 1 - under * .85;
-    set(V.wind.gain, ((s.sea === 'arctic' ? .05 : s.sea === 'north' ? .02 : .006) + (sky === 'gale' ? .09 : sky === 'storm' ? .07 : sky === 'rain' ? .02 : 0)) * air, .8);
+    set(V.wind.gain, ((s.sea === 'arctic' ? .05 : s.sea === 'north' ? .02 : still ? gust * .06 : .006) + (sky === 'gale' ? .09 : sky === 'storm' ? .07 : sky === 'rain' ? .02 : 0)) * air, .8);
     set(V.rain.gain, (sky === 'storm' ? .075 : sky === 'rain' ? .05 : 0) * air, .8);
     if (s.bolts > p.bolts) setTimeout(() => { if (ctx && !muted) fire('thunder'); }, 500 + Math.random() * 1500); if (s.bolts === null && sky === 'storm') { tBoom -= dt; if (tBoom <= 0) { fire('thunder'); tBoom = 7 + Math.random() * 16; } }
-    set(V.deep.gain, under * (lim(.05 + s.depth / 600, 0, .16) + .16 * lim((s.depth - 150) / 450, 0, 1)), .5);
+    set(V.deep.gain, under * (still ? .08 : 1) * (lim(.05 + s.depth / 600, 0, .16) + .16 * lim((s.depth - 150) / 450, 0, 1)), .5);
     set(V.eng.gain, moving ? .07 : 0, moving ? .12 : .3);
     // Reeling against a running fish strains the line: it creaks, faster and higher the tighter it gets, then strands start to go. That is the warning before it snaps.
     // Well before that the weight can be heard on the line: slow groans, closer together as it builds. A tiddler is too light to make any.
@@ -10030,8 +10037,8 @@ const SND = (() => {
     const lo = s.loom; tLoom -= dt; if (lo && lo.f !== loomBy) { loomBy = lo.f; loomN = 0; loomAt = lo.near; }
     if (lo && lo.near > loomAt + .3) { loomN = 0; loomAt = lo.near; }
     if (lo && tLoom <= 0 && (loomN < 6 || lo.coming)) { fire('loom', lo); loomN++; tLoom = (1.25 + lo.heavy * 1.1) * (1.15 - lo.near * .35); if (lo.near > .35) hush(2.2); }
-    if (under < .3) { tGull -= dt; if (tGull <= 0) { fire(still && (s.hour >= 20 || s.hour < 6) ? Math.random() < .65 ? 'frog' : 'owl' : still && s.hour >= 17.5 && Math.random() < .35 ? 'diver' : still || river ? 'bird' : s.sea === 'dino' ? 'screech' : 'gull'); tGull = still || river ? 4 + Math.random() * 9 : (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
-    else if (t >= hushTo) { tBub -= dt; if (tBub <= 0) { fire('bubble'); tBub = .6 + Math.random() * 3.5; } }
+    if (under < .3) { if (!still) tGull -= dt; if (tGull <= 0) { fire(river ? 'bird' : s.sea === 'dino' ? 'screech' : 'gull'); tGull = river ? 4 + Math.random() * 9 : (s.sea === 'arctic' ? 30 : 14) + Math.random() * 25; } }
+    else if (t >= hushTo) { tBub -= dt; if (tBub <= 0) { fire('bubble'); tBub = still ? 6 + Math.random() * 12 : .6 + Math.random() * 3.5; } }
   };
   // Start on the first tap or key press, and wake again after the phone or the tab has been away.
   const wake = () => {
