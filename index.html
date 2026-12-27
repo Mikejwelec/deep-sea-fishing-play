@@ -2505,7 +2505,7 @@ function makeFish(d, as) {
   const f = {
     rar, kg, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: Math.round(kg * MULT[rar] * fin.m),
     ...cut(seed),
-    name: [RAR[rar], fin.fixed ? '' : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
+    name: [RAR[rar], fin.fixed ? '' : spName === 'Giant squid' ? { ghost: 'Ghost', wrecker: 'Old wrecker' }[lookOf({ sp: spName, seed })] : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
     minX, maxX, x: minX + rnd() * (maxX - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
   };
   f.sp = spName; f.name = f.name.join(' '); f.sea = key;
