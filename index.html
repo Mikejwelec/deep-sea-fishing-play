@@ -341,7 +341,7 @@ button:active{transform:translateY(1px)}
 #fg-tk .tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #fg-tk .cell .pic{display:block}
 @media (max-width:640px){#fg-tk h2{font-size:26px}#fg-tk .case{padding:10px;gap:7px}#fg-tk.box .cell .pic{width:56px}#fg-tk.box .info{padding:7px 10px;gap:3px}#fg-tkgo,#fg-stall,#fg-yard{padding:4px 14px;white-space:nowrap}
-#fg-box{width:82px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}#fg-box .pic{width:60px;height:60px}#fg-box b{font-size:14px}.stage:has(#fg-stall:not([hidden])) #fg-box{bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}}
+#fg-box{width:82px;bottom:calc(env(safe-area-inset-bottom,0px) + 126px)}.stage:has(#fg-way:not([hidden])) #fg-box{bottom:calc(env(safe-area-inset-bottom,0px) + 184px)}#fg-box .pic{width:60px;height:60px}#fg-box b{font-size:14px}.stage:has(#fg-stall:not([hidden])) #fg-box{bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}}
 @media (max-height:480px){#fg-tk .case{width:min(860px,100%);display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto auto 1fr;gap:6px 10px;padding:10px;height:100%}#fg-tk .hd{grid-column:1/-1}#fg-tk h2{font-size:22px}#fg-tk .tabs{grid-column:1/-1}#fg-tk .case>.scroll{min-height:0;grid-row:3;align-self:stretch}#fg-tk .info{grid-row:3;overflow:auto;align-self:start;max-height:100%}#fg-tk .row button{flex-basis:100%;min-height:44px}#fg-box{width:78px}#fg-box .pic{width:52px;height:52px}#fg-box b{font-size:14px}}
 /* Beat my catch: the button under a fresh catch, the card a mate opens, and the result. */
 .mates{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;justify-content:center}.mates button{pointer-events:auto;min-height:44px;padding:0 16px;border:0;border-radius:0;background:#fff8e6;color:#0b0e14;font:600 17px var(--head)}.mates button:hover{background:#fff}
@@ -820,7 +820,7 @@ let dressing = false;
 // How the land, the fish and the water are drawn, kept in save.style. The first of each is the normal look, blocky like the angler. Blocky and By map land are different in every sea.
 const STYLES = { land: ['Blocky', 'By map', 'Headland', 'Storybook'], fish: ['Blocky', 'Natural', 'Cartoon', 'Low-poly'], water: ['Blocky', 'Smooth'] };
 const styleOf = k => STYLES[k].includes(save.style?.[k]) ? save.style[k] : STYLES[k][0];
-let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
+let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0, knots = [0, 0]; // knots: how fast the boat is going, along and across, 1 is full speed
 let state = 'idle', depth = 0, boatX = 200, hx = 230, aim = 230, sail = 0, running = false, vy = 0, tr = 230, pop = 0, look = 90, more = 0, fish = [], hooked = [], reveal = [], last = 0, clock = 0, keys = {};
 // The daily run: the same sea all day (made from the date), the same gear for everyone, five casts, fish do not come back.
 const DAY = { line: 4, lure: 3, boat: 2, torch: 2 }, CASTS = 5;
@@ -2604,7 +2604,7 @@ let zone = ZONES[0];
 // floorAt: how deep the bed is at x (game units) and z (metres). The picture puts its own in, so the lure lies on the bed as it is drawn. REST: how far above it the end of the line stays.
 let floorAt = x => bedAt(x); const REST = 1.3;
 // grounded: the lure is lying on the bed. lain: for how many seconds; bottom fish are wary of it for the first five, sooner if it is dragged. stir: seconds left of the last drag's cloud, which draws bottom fish. tugs: drags this cast. sand: how much sand is waiting to be thrown up in the picture.
-let grounded = false, lain = 0, stir = 0, tugs = 0, sand = 0, find = null, foundAt = -99, shown = null; // find: what is on the hook instead of a fish; shown: the last one, while it hangs from the rod
+let grounded = false, lain = 0, stir = 0, tugs = 0, sand = 0, find = null, foundAt = -99, dugUp = null; // find: what is on the hook instead of a fish; dugUp: the last one, while it hangs from the rod
 // The kinds met on the bed in each water. CRAWL: those met nowhere else.
 const BEDFISH = { pond: ['Crayfish', 'Crayfish', 'Tench', 'Carp', 'Bream'], river: ['Crayfish', 'Crayfish', 'Barbel', 'Sturgeon'], north: ['Brown crab', 'Brown crab', 'Dab', 'Dab', 'Skate', 'Thornback ray'], arctic: ['King crab', 'King crab', 'Flounder', 'Flounder', 'Halibut', 'Starry ray'], tropic: ['Spiny lobster', 'Spiny lobster', 'Octopus', 'Moray', 'Eagle ray'], dino: ['Trilobite', 'Bothriolepis', 'Cephalaspis', 'Sea scorpion'] };
 // What a drag can turn up: [name, how often, what it fetches, times DEAR in each water].
@@ -2614,7 +2614,7 @@ const quietBed = () => !!daily || !lureMode || typeof noBites === 'function' && 
 const lowY = (f, d) => (d - f.rows[0].length * f.s * .24 / M) * M - f.rows.length * f.s / 2; // where a fish is that has its belly on the bed, d metres down
 // Three bottom fish round the spot where the lure will land, set out while the view is still above the water. Only kinds and weights the bait will tempt.
 const layBed = () => {
-  grounded = false; lain = stir = tugs = 0; find = shown = null; fish = fish.filter(f => !f.low || f.hooks);
+  grounded = false; lain = stir = tugs = 0; find = dugUp = null; fish = fish.filter(f => !f.low || f.hooks);
   if (quietBed() || maxD() < floorAt(hx, hz) - REST) return;
   for (let i = 0, n = 0; i < 40 && n < 3; i++) {
     const sp = SPECIES[seaNow()].find(l => l[0] === BEDFISH[seaNow()][Math.floor(Math.random() * BEDFISH[seaNow()].length)]), x = hx + (n % 2 ? 1 : -1) * (15 + Math.random() * 17) * M; if (!sp || x < 60 || x > wide() - 60 || Math.abs(floorAt(x, hz) - floorAt(hx, hz)) > 9) continue;
@@ -2651,7 +2651,7 @@ const bedStep = (dt, reel, tap) => {
   if (tap && !bite && !cue) tugBed();
 };
 // The find comes aboard: a few coins for it, and it is counted.
-const keepFind = g => { const n = (save.finds ??= {})[g.k] = (save.finds[g.k] || 0) + 1, name = FINDS[g.k][0]; save.coins += g.v; save.log.earned += g.v; shown = { ...g, at: clock }; restAt = clock; const small = (g.v ? 'Worth £' + g.v.toLocaleString() : 'Back it goes') + (n > 1 ? ' · your ' + nthOf(n) : ' · first one'); banner(name, small); msg(name + '. ' + (g.v ? 'Worth £' + g.v.toLocaleString() + '.' : 'Back it goes.'), true); fx('hit', [20, 40, 20]); };
+const keepFind = g => { const n = (save.finds ??= {})[g.k] = (save.finds[g.k] || 0) + 1, name = FINDS[g.k][0]; save.coins += g.v; save.log.earned += g.v; dugUp = { ...g, at: clock }; restAt = clock; const small = (g.v ? 'Worth £' + g.v.toLocaleString() : 'Back it goes') + (n > 1 ? ' · your ' + nthOf(n) : ' · first one'); banner(name, small); msg(name + '. ' + (g.v ? 'Worth £' + g.v.toLocaleString() + '.' : 'Back it goes.'), true); fx('hit', [20, 40, 20]); };
 const sinkBy = () => { const v = 4.5 + Math.min(maxD(), 480) * .03 + (maxD() > 480 ? clamp((depth - 150) * .08, 0, 92) : 0); return Math.min(v * WEIGHT[gear().sinker || 0], Math.max(v, maxD() / 2.5)); };
 const reelIn = () => Math.min(260, (8 + Math.min(maxD(), 480) * .06) * (hooked.length || find ? 2.2 : 1) + (Math.max(0, depth - 300) * .25 + Math.max(0, Math.abs(hx - boatX) / M - 100) * .5) * (hooked.length || find ? 1 : clamp((heldT - 1.5) / 3, 0, 1)));
 // Out past the shelf the cliffs are sheer. A lure or a fish drawn towards the shore slides up the face of one, not through it.
@@ -2711,9 +2711,13 @@ function step(dt) {
     f.x += f.vx * cruise(f) * dt; if ((f.x < f.minX && f.vx < 0) || (f.x > (f.maxX ?? WW) - f.rows[0].length * f.s && f.vx > 0)) f.vx *= -1; }
   swimShoals(dt, chaser);
   if (state !== 'idle' || dressing || kd + sail || kz + sailZ) going = stall.trip = false; // any other order ends the trip
-  if (going) { const gap = MARKET.x - boatX / M, side = (fw() ? fw().lane[0] + 3 : MARKET.z + 25) - boatZ; if (Math.abs(gap) > 9) kd = Math.sign(gap); if (Math.abs(side) > 2) kz = Math.sign(side); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); if (stall.trip === 'tackle') tackleShow('shop'); else if (stall.trip === 'yard') yardShow(true); else if (stall.trip) stallShow(true); } }
+  if (going) { const gap = MARKET.x - boatX / M, side = (fw() ? fw().lane[0] + 3 : MARKET.z + 25) - boatZ; if (Math.abs(gap) > 9) kd = clamp(gap / 40, -1, 1) || 0; if (Math.abs(side) > 2) kz = clamp(side / 10, -1, 1); if (kd && Math.abs(kd) < .3) kd = .3 * Math.sign(kd); if (kz && Math.abs(kz) < .3) kz = .3 * Math.sign(kz); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); if (stall.trip === 'tackle') tackleShow('shop'); else if (stall.trip === 'yard') yardShow(true); else if (stall.trip) stallShow(true); } }
   if (wind) { if (state !== 'idle') wind = null; else if (held) { wind.t += dt; return; } else { pressed = false; action(); } }
-  if (state === 'idle') { if (dressing || sirenBusy()) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + (kz + sailZ) * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+  if (state !== 'idle') knots = [0, 0];
+  if (state === 'idle') {
+    if (dressing || sirenBusy()) { knots = [0, 0]; return; } if (kd + sail || kz + sailZ) reveal = [];
+    [kd + sail, kz + sailZ].forEach((to, i) => { knots[i] += (to - knots[i]) * (1 - Math.exp(-dt * (to ? 5 : 7))); if (!to && Math.abs(knots[i]) < .01) knots[i] = 0; }); // it gathers way and slows down, it does not start and stop dead
+    boatX = clamp(boatX + knots[0] * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + knots[1] * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
     const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
@@ -4381,8 +4385,9 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const a = side3.yaw + Math.sin(t * .15) * .16; side3.back += (Math.max(34, room3(x, z, a, D)) - side3.back) * (1 - Math.exp(-dt * 1.4)); return [a, side3.back]; };
   let tick = 0, made = [], school = [], lastT = 0;
   // go: how hard it swims, in its own lengths a second; left out, it is measured from how far the fish has moved.
+  const asleep = g => { g.updateMatrixWorld = function (on) { if (this.visible) T.Object3D.prototype.updateMatrixWorld.call(this, on); }; return g; }; // a hidden fish costs nothing
   const show = (f, x, y, z, yaw, sc, roll, go) => {
-    const g = f.g || (made.push(f), f.g = mk(f), f.boss && f.boss !== 'dino' && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
+    const g = f.g || (made.push(f), f.g = asleep(mk(f)), f.boss && f.boss !== 'dino' && styleOf('fish') !== 'Blocky' && bossGear(f), f.g);
     if (!g.parent) scene.add(g);
     const u = g.userData; z ??= fz(f);
     if (u.move) { const d = clock - (u.at ?? clock), P = g.position, dy = yaw - (u.yaw ?? yaw); u.at = clock; u.yaw = yaw; u.beat ??= clock; u.go ??= .6; u.turn ??= 0;
@@ -4531,8 +4536,9 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     ropeM.visible = ropeM.count > 0; ropeM.instanceMatrix.needsUpdate = true;
   };
   // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
-  let sharp = 1, seen = 0, slow = 0, stamp = 0;
-  const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
+  let sharp = 1, seen = 0, slow = 0, stamp = 0, calmFor = 0, tried = 0;
+  const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; if (ms > 26) slow++; if (++seen < 45) return; const bad = slow / seen; seen = slow = 0;
+    if (bad > .5 && sharp > .5) { sharp = Math.max(.5, sharp * .8); calmFor = 0; fit(); } else if (bad < .05 && sharp < 1 && tried < 2 && ++calmFor > 12) { tried++; calmFor = 0; sharp = Math.min(1, sharp / .8); fit(); } };
   const cam2 = new T.PerspectiveCamera(40, 1.4, .5, 1400), HK = () => { const b = BAITS[bait()]; return b.min >= 15 ? .66 : b.min ? .58 : b.max > 14 ? .52 : .46; }; // the size of the hook and bait, in proportion to the fish they catch: big bait, big hook
   const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffe2ae, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: T.AdditiveBlending })); halo.scale.setScalar(10); scene.add(halo); // a faint glow, so a small hook is easy to find
   // Below the water the sea darkens with depth, soonest in the murky north and last in the tropics, until only the hook's lamp and the eyes show.
@@ -4625,15 +4631,30 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (let i = 0, n = Math.min(120, sand); i < n; i++) { const a = i * 2.4, r = Math.random(), big = n > 40; Object.assign(grains[nextGrain = (nextGrain + 1) % GRAIN], { x: px + Math.cos(a) * r * 1.6, y: h + .2 + Math.random() * .6, z: pz + Math.sin(a) * r * 1.6, a: Math.cos(a) * (2 + r * (big ? 9 : 5)), b: 1 + Math.random() * (big ? 7 : 4.5), c: Math.sin(a) * (2 + r * (big ? 9 : 5)), l: 1.2 + Math.random() * 2.2, h }); } sand = 0;
     const p = grit.geometry.attributes.position, q = Math.exp(-dt * 1.9); grains.forEach((o, i) => { if (o.l > 0) { o.l -= dt; o.a *= q; o.c *= q; o.b = (o.b + .9) * q - .9; o.x += o.a * dt; o.y = Math.max(o.h, o.y + o.b * dt); o.z += o.c * dt; } p.setXYZ(i, o.x || 0, o.l > 0 ? o.y : -9999, o.z || 0); }); p.needsUpdate = true;
     was3.lay = (was3.lay || 0) + ((grounded && !bite ? 1 : 0) - (was3.lay || 0)) * (1 - Math.exp(-dt * 7)); if (!hooked.length) tackle.rotation.z += was3.lay * 1.05; // it topples over once it is down
-    if (shown && (state !== 'idle' || clock - shown.at > 4 || dressing || reveal.length)) shown = null;
-    const f = find || shown, g = f && (dug[f.k] ??= (() => { const o = new T.Group(); DUG[f.k](o); scene.add(o); return o; })()); for (const k in dug) dug[k].visible = dug[k] === g; if (!g) return;
+    if (dugUp && (state !== 'idle' || clock - dugUp.at > 4 || dressing || reveal.length)) dugUp = null;
+    const f = find || dugUp, g = f && (dug[f.k] ??= (() => { const o = new T.Group(); DUG[f.k](o); scene.add(o); return o; })()); for (const k in dug) dug[k].visible = dug[k] === g; if (!g) return;
     if (find) { g.position.set(px, py - 3.6 * HK(), pz); g.scale.setScalar(1.15); } else { g.position.copy(tip); g.position.y -= .3; g.scale.setScalar(.85); }
     g.rotation.set(0, t * .9, Math.sin(t * 2.3) * .14);
   };
+  // The view never jumps. frame() works out where it should be, kept in `camAim`, and what is shown follows that like a weight on a spring: it starts gently and stops gently.
+  // When the scene changes, from the boat to the throw, the hook or the catch, the spring is soft for a moment. Only a real change of place, such as another sea, is a straight cut.
+  const camAim = { p: new T.Vector3(), q: new T.Quaternion(), on: false }, shown = { p: new T.Vector3(), q: new T.Quaternion(), v: new T.Vector3(), w: new T.Vector3(), key: '', soft: 0, x: null }, gq = new T.Quaternion(), gv = new T.Vector3(), ga = new T.Vector3();
+  const spring = (x, vel, w, dt) => { const k = Math.exp(-w * dt); ga.copy(vel).addScaledVector(x, w).multiplyScalar(dt); vel.addScaledVector(ga, -w).multiplyScalar(k); x.add(ga).multiplyScalar(k); }; // x: how far off it is, vel: how fast it is going
+  const glide = (key, cut, dt) => {
+    camAim.p.copy(cam.position); camAim.q.copy(cam.quaternion); camAim.on = true;
+    if (cut) { shown.p.copy(camAim.p); shown.q.copy(camAim.q); shown.v.set(0, 0, 0); shown.w.set(0, 0, 0); shown.soft = 0; shown.key = key; return; }
+    if (key !== shown.key) { shown.key = key; shown.soft = 1; } shown.soft = Math.max(0, shown.soft - dt / 1.2); const w = 10 - 5 * shown.soft;
+    gv.copy(shown.p).sub(camAim.p); spring(gv, shown.v, w, dt); shown.p.copy(camAim.p).add(gv);
+    gq.copy(camAim.q).invert().premultiply(shown.q); if (gq.w < 0) gq.set(-gq.x, -gq.y, -gq.z, -gq.w); // the turn still to make, as an axis times an angle
+    { const s = Math.hypot(gq.x, gq.y, gq.z), a = 2 * Math.atan2(s, gq.w); gv.set(gq.x, gq.y, gq.z).multiplyScalar(s > 1e-7 ? a / s : 2); spring(gv, shown.w, w, dt); const b = gv.length(); if (b > 1e-7) gq.setFromAxisAngle(gv.multiplyScalar(1 / b), b); else gq.identity(); shown.q.copy(gq).multiply(camAim.q); }
+    cam.position.copy(shown.p); cam.quaternion.copy(shown.q);
+  };
+  // Fish outside the picture, or lost in the murk, are not worked out or drawn. They swim on all the same.
+  const sees = new T.Frustum(), seesM = new T.Matrix4(), ballS = new T.Sphere(); let fresh3 = 0, tilt = 0;
   const frame = () => {
-    pace(); if (HUT.open === 'in') return roomFrame();
-    const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
-    lastT = t;
+    pace(); if (HUT.open === 'in') return roomFrame(); if (part === 'new' && reveal.length && scened && clock - born > 1.9) part = 'hold'; if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
+    const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
+    lastT = t; was3.news = news;
     if (shipKey() !== built) buildBoat();
     const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .15, cast = state !== 'idle' && !air && !broke; // while the lure is in the air the view stays above the water
     U.uT.value = t; freshStep(t); ripple(t); dinoStep(t, cast && cam.position.y < 0); boat.userData.cloth?.forEach((h, i) => { h.rotation.x = Math.sin(t * 1.7 + i * .8) * .16; h.rotation.y = Math.sin(t * 1.1 + i) * .2; }); airStep(dt, first); const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
@@ -4658,23 +4679,29 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 18); }
     if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
-    cam.position.lerp(camP, off && !first ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13 * (fol && was3.near || 1) * (1 - .55 * was3.low)) - (was3.lift ?? 13)) * e; if (!fol) { was3.high = false; side3.back = 0; side3.to = 0; } if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
+    cam.position.lerp(camP, off && !cutTo ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13 * (fol && was3.near || 1) * (1 - .55 * was3.low)) - (was3.lift ?? 13)) * e; if (!fol) { was3.high = false; side3.back = 0; side3.to = 0; } if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
     if ((!cast || was3.high) && !HUT.open) cam.position.y = Math.max(cam.position.y, afloat(cam.position.x, cam.position.z) + 3); // big seas never swallow the view
     if (stall.open) { const m = ud.man.position, tall = cam.aspect < 1, far = tall ? 1.42 : 1; camT.set(m.x + 1.9 * far, m.y + 1.95, 5.2 * far).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 5)); camT.set(m.x, m.y + 1.4, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : 1.15, tall ? -1.02 : 0]; }
     else if (yard.open) { const tall = cam.aspect < 1, f = Math.tan(cam.fov * Math.PI / 360), D = Math.max((ud.L + 7) / 2 / (f * cam.aspect * (tall ? .94 : .52)), 9.5 / (f * (tall ? .84 : 1.7))), q = .5 + (calm?.matches ? 0 : Math.sin(t * .35) * .42); // the whole boat, seen from the quarter, swinging slowly round it
       camT.set(1 + Math.sin(q) * D * .97, tall ? 4 + D * .44 : 3 + D * .2, Math.cos(q) * D * .97 * camSide2()).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(.8, 2.6, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : D * f * cam.aspect * .44, tall ? -D * f * .52 : 0]; }
     else if (HUT.open) yardCam(t, dt); else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
-    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
+    const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     sirenCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
     if (deck) { const m = ud.man.position, s2 = camSide2(), wide3 = cam.aspect > 1; camT.set(m.x + (wide3 ? 2 : 1), m.y + 2.6, (wide3 ? 11 : 15) * s2).applyMatrix4(boat.matrixWorld); if (was3.deck) cam.position.lerp(camT, 1); else cam.position.copy(camT); camT.set(m.x + (wide3 ? 2.4 : 1), m.y + 1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } was3.deck = deck;
-    if ((dressing || up) !== camQ[3]) { camQ[3] = dressing || up; camQ[1] = first ? 1 : 0; } // turn smoothly between the two views
+    if ((dressing || up) !== camQ[3]) { camQ[3] = dressing || up; camQ[1] = cutTo ? 1 : 0; } // turn smoothly between the two views
     if (HUT.open) camQ[1] = 1; if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * (up ? 2.2 : .9)); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
     camQ[0].copy(cam.quaternion); camQ[2].copy(cam.position); if (stall.open || yard.open) { cam.translateX(cam.userData.nudge[0]); cam.translateY(cam.userData.nudge[1]); if (yard.open) cam.position.y = Math.max(cam.position.y, heave(cam.position.x, cam.position.z) + 2.5); }
+    glide([fol && !top, air, up, deck, dressing, !!stall.open, !!yard.open, !!reveal.length].join(), cutTo || deck || !!HUT.open || !!snap, dt); shown.x = bx; shown.sea = seaNow();
+    if (fol && !top) cam.position.y = Math.max(cam.position.y, -bedC(cam.position.x) + back(cam.position.z) + 2); // the short way round never goes through the sea bed
+    cam.updateMatrixWorld(); sees.setFromProjectionMatrix(seesM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fresh3 = 0;
     { const quick = Math.abs(vy) > 60, wide = depth < 400 ? 900 : 500, tall = depth < 400 ? 130 : 75; school = fish.filter(f => (!f.shoal || Math.abs(f.x - hx) < 360 && Math.abs(f.y / M - depth) < 45) && Math.abs(f.x - (depth < 400 ? boatX : hx)) < wide && Math.abs(f.y / M - depth) < tall && (f.g || !quick || Math.abs(f.x - hx) < 200 && Math.abs(f.y / M - depth) < 40)); } // only fish that could be seen are drawn, and fewer while the lure is racing past them
-    for (const f of school) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; const fX = (f.x + w / 2) * S, free = f.shoal || f.low ? 0 : 1 - (f.look || 0), fY = -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * (f.low ? 0 : .2) + Math.sin(t * .45 + f.ph * 2) * .8 * free; { // The fish at the lure is drawn with its nose to it, not its middle, so the hook stays in sight.
+    for (const f of school) { const w = f.rows[0].length * f.s, h = f.rows.length * f.s; const fX = (f.x + w / 2) * S, free = f.shoal || f.low ? 0 : 1 - (f.look || 0), fY = -(f.y + h / 2) * S + Math.sin(t * 3 + f.ph) * (f.low ? 0 : .2) + Math.sin(t * .45 + f.ph * 2) * .8 * free;
+      { const deep = cam.position.y < 0, R2 = w * S * .75 + 5, Z = fz(f), off = Math.hypot(fX - cam.position.x, fY - cam.position.y, Z - cam.position.z) - R2;
+        if (!f.seen && !f.circ && !(f.nigh > .01) && ((deep ? !f.boss && PIERCE.value < .05 /* in the dark their eyes show from far off */ && off > scene.fog.far : fY < -34 - R2) || !sees.intersectsSphere(ballS.set(v.set(fX, fY, Z), R2)) || !f.g && off > 30 && fresh3 > 0)) { if (f.g) { f.g.visible = false; f.g.userData.on = tick; } continue; } if (!f.g) fresh3++; }
+      { // The fish at the lure is drawn with its nose to it, not its middle, so the hook stays in sight.
       const Z = fz(f) + Math.sin(t * .7 + f.ph) * 1.6 * free, /* it winds a little from side to side as it goes */ away2 = Math.hypot(fX - hxm, fY - hy, Z - hz), dir = f.vx > 0 ? 1 : -1; f.nigh = (f.nigh || 0) + ((cast && f.seen && away2 < 9 ? 1 : 0) - (f.nigh || 0)) * (1 - Math.exp(-dt * 4)); f.face = (f.face ?? dir) + (dir - (f.face ?? dir)) * (1 - Math.exp(-dt * 5));
       const k = f.nigh, C = cam.position; let y = fY > -9 ? Math.min(fY, heave(fX, Z) - h * S * .5 - 1) : fY;
       { // A fish passing between the camera and the lure goes over or under the line of sight, so the lure is never hidden.
@@ -4752,7 +4779,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
     const under = ambience(cam, cast); if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
-    if (fight) cam.rotateZ(fight.lean * -.07); ren.render(scene, cam); // the view tips a little with the rod
+    tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const inset = !!save.pip && under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
@@ -4896,6 +4923,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
         put(BOX, new T.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .3 }), 1.4, 1.4, .1, 0, -.8, 0, h); // lit a little from within, so they can be read at night
       });
     },
+    ready: () => { try { ren.compile(scene, cam); } catch (e) { console.warn(e); } },
     frame, climate, dressUp, restyle, lurePic, tint: c => lineC[0].setHex(c),
     portrait,
     // The photo's picture: small while it is being set up, full size for the one that is kept.
@@ -5064,7 +5092,7 @@ $('fg-m-sea').addEventListener('click', () => waters(true));
 $('fg-waters').addEventListener('keydown', e => { if (e.key === 'Escape') waters(false); });
 const seaPick = k => {
   if (daily) return msg(busy()); if (!isOpen(k)) return waters(true); const from = FRESH[save.sea], moved = save.sea !== k; save.sea = k; reveal = []; going = false; sale = null;
-  if (moved && (from || FRESH[k])) begin(); store(); stock(); $('fg-m-sea').lastElementChild.textContent = SEA[k].name; msg(SEA[k].name + ' · its own fish.'); draw();
+  if (moved && (from || FRESH[k])) begin(); store(); stock(); $('fg-m-sea').lastElementChild.textContent = SEA[k].name; msg(SEA[k].name + ' · its own fish.'); draw(); if (running) R?.ready();
 };
 const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribute('aria-pressed', b.dataset.view ? b.dataset.view === view : b.dataset.opt === 'fight' ? fightOn : b.dataset.opt === 'lure' ? lureMode : manual); };
 for (const b of $('fg-trial').children || []) b.addEventListener('click', () => {
@@ -5084,7 +5112,8 @@ for (const b of $('fg-style').children) b.addEventListener('click', () => {
 $('fg-pipb').addEventListener('click', e => { save.pip = !save.pip; store(); e.currentTarget.setAttribute('aria-pressed', !!save.pip); msg(save.pip ? 'A small picture of the boat shows while the lure is under water.' : 'Boat close-up off.'); });
 const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } };
 function loop(t) {
-  step(Math.min(.04, Math.max(0, (t - last) / 1000))); last = t; draw(); hud();
+  // A slow frame is played out in short steps, so the game keeps its true speed on a slow phone instead of going into slow motion.
+  { const dt = Math.min(.15, Math.max(0, (t - last) / 1000)), n = Math.max(1, Math.ceil(dt / .04)); for (let i = 0; i < n; i++) step(dt / n); } last = t; draw(); hud();
   requestAnimationFrame(loop);
 }
 const action = () => {
@@ -5925,7 +5954,7 @@ const boot = d => {
   begin();
   if (!save.blocky) { delete save.style; save.blocky = 1; } // once, when the blocky look came in: everyone starts on it, and can still change back
   try { R = window.THREE ? make3d() : null; } catch (e) { console.error(e.stack); msg('This browser could not start the 3D view.'); }
-  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); takeDare(); takeCup(); draw(); kick();
+  fit(); stock(); hud(); shop(); seaPick(isOpen(save.sea) ? save.sea : 'pond'); view = 'side'; manual = false; fightOn = save.fight !== false; trial(); styles(); $('fg-pipb').setAttribute('aria-pressed', !!save.pip); menu(true); $('fg-log').classList.remove('up'); takeDare(); takeCup(); draw(); R?.ready(); kick();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
