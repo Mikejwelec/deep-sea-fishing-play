@@ -4967,16 +4967,16 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const pondOut = (x, z) => { const X = clamp(x, 0, POND.len); return Math.hypot(Math.max(-x, x - POND.len, 0), Math.max(POND.far(X) - z, z - POND.near(X), 0)); };
   const landAt = (x, z) => { const h = VISTA.h(x, z, pondOut(x, z), sunward(x, z)), d = Math.hypot(Math.max(POND.len - x, x - 246, 0), Math.max(-40 - z, z - 13, 0)); return 1.85 + (h - 1.85) * ease(0, 45, d); }; // level ground for the village, x 168 to 246 and z -40 to 13, and the land rises slowly from it
   // Mist, birds, fireflies, and now and then a pair of eyes. Made once; `airs.g` is only there while you are at the pond.
-  const airD = new T.Vector3(), airs = { g: null, lairs: [], step(t) {
+  const EYELEAD = 5, airD = new T.Vector3(), airs = { g: null, lairs: [], step(t) {
     const g = this.g; if (!g) return; const under = cam.position.y < 0; g.visible = !under; if (under) return; const hor = U.uHor.value, dark = 1 - ease(-.1, .2, wthr.el); this.dark.material.opacity = .5 - .2 * dark - .15 * wthr.cloud;
     for (const s of this.mist) { const q = s.userData; s.position.x = q.x + ((t * q.v + q.o) % 260) - 130; const e = ((t * q.v + q.o) % 260) / 260; s.material.opacity = q.a * Math.sin(e * Math.PI) * (.75 + .6 * bell((wthr.el - .1) / .35)); s.material.color.setRGB(Math.sqrt(hor.x), Math.sqrt(hor.y), Math.sqrt(hor.z)); }
     for (const s of this.still) s.material.color.setRGB(Math.sqrt(hor.x) * .95, Math.sqrt(hor.y) * .95, Math.sqrt(hor.z) * .95);
     this.birds.forEach((b, i) => { const u = (t * 7 + 60) % 620 - 230; b.position.set(u - Math.abs(i - 3) * 5, 46 + Math.abs(i - 3) * .8 + Math.sin(t * .5 + i) * 1.2, -190 + (i - 3) * 6); b.children.forEach((w, j) => { w.rotation.x = (j ? 1 : -1) * (.15 + Math.sin(t * 5 + i * 1.3) * .5); }); });
-    // One pair at a time, 25 to 70 seconds apart, somewhere you are looking. They stay for three or four seconds, blink, and go.
+    // One pair at a time, 25 to 70 seconds apart, somewhere you are looking. They stay for three or four seconds, blink, and go. The cat knows where every other pair will open, EYELEAD seconds before.
     { const nk = nightK(); // after dark a mist lies on the water, and there is more than one of them in the wood
       for (const s of this.low) { const q = s.userData, u = ((t * q.v + q.o) % 130) / 130; s.position.x = 55 + u * 130; s.material.opacity = nk * NIGHT.mist * q.a * Math.sin(u * Math.PI); s.visible = s.material.opacity > .01; s.material.color.setRGB(Math.sqrt(hor.x), Math.sqrt(hor.y), Math.sqrt(hor.z)); }
       this.pack.forEach((g2, i) => { const q = g2.userData, a = (t + q.o) % q.every; if (i >= NIGHT.eyes || nk < .5 || a > 7) { g2.visible = false; q.set = false; return; } if (!q.set) { const l = this.lairs[Math.floor(Math.random() * this.lairs.length)]; if (!l) return; g2.position.set(...l); g2.scale.setScalar(.8 + Math.random() * .5); q.k = g2.scale.x; q.set = true; } const open = Math.min(1, a * 2, (7 - a) * 5) * (Math.abs(a - 2.6) < .08 || Math.abs(a - 5) < .08 ? .1 : 1); g2.visible = open > 0; g2.scale.y = q.k * open; g2.rotation.y = Math.atan2(cam.position.x - g2.position.x, cam.position.z - g2.position.z); }); }
-    const e = this.eyes, q = e.userData; q.next ??= t + 15 + Math.random() * 20; if (t > q.next) { cam.getWorldDirection(airD); const seen = this.lairs.filter(([x, , z]) => { const X = x - cam.position.x, Z = z - cam.position.z; return (X * airD.x + Z * airD.z) / Math.hypot(X, Z) / Math.hypot(airD.x, airD.z) > .93; }); if (seen.length) e.position.set(...seen[Math.floor(Math.random() * seen.length)]); q.t = seen.length ? t : -99; q.next = t + 25 + Math.random() * 45; }
+    const e = this.eyes, q = e.userData; q.next ??= t + 15 + Math.random() * 20; if (t > q.next) { cam.getWorldDirection(airD); const seen = this.lairs.filter(([x, , z]) => { const X = x - cam.position.x, Z = z - cam.position.z; return (X * airD.x + Z * airD.z) / Math.hypot(X, Z) / Math.hypot(airD.x, airD.z) > .93; }); if (seen.length) e.position.set(...seen[Math.floor(Math.random() * seen.length)]); if (seen.length) q.n = (q.n || 0) + 1; q.known = !!seen.length && q.n % 2 === 1 && !daily; q.t = seen.length ? t + (q.known ? EYELEAD : 0) : -99; q.next = t + 25 + Math.random() * 45; }
     const age = t - q.t, open = age < 3.6 && age >= 0 ? Math.min(1, age * 3, (3.6 - age) * 6) * (Math.abs(age - 2) < .09 ? .1 : 1) : 0; e.visible = open > 0; if (open) { e.scale.set(1, open, 1); e.rotation.y = Math.atan2(cam.position.x - e.position.x, cam.position.z - e.position.z); }
     const p = this.flies.geometry.attributes.position; this.flies.visible = dark > .05; this.flies.material.opacity = dark; if (dark > .05) { for (let i = 0; i < p.count; i++) { const q = this.at[i]; p.setXYZ(i, q[0] + Math.sin(t * .4 + q[3]) * 3, q[1] + Math.sin(t * .7 + q[3] * 2) * .9 - (Math.sin(t * 1.3 + q[3] * 5) < -.2 ? 99 : 0), q[2] + Math.cos(t * .33 + q[3]) * 2); } p.needsUpdate = true; }
   }, build() {
@@ -6605,6 +6605,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     // Pressed: it lifts its head and stares, crouches at something in the water, strikes out, or shows you its back. catStep() turns the head to you for all but the last two.
     stare: { y: .27, arch: .05, tilt: 0, leg: .35, hx: .04, hy: .13, hp: .03, hw: 0, ear: .1, eye: 1.05, jaw: 0, tb: .1, tc: .06, tw: .4, puff: 1 },
     wary: { y: .33, arch: .24, tilt: 0, leg: .62, hx: .1, hy: -.04, hp: .06, hw: 0, ear: .95, eye: 1.3, jaw: .12, tb: .12, tc: .02, tw: .1, puff: 1.9 },
+    // Something is wrong: up on its feet, stiff and low, ears forward, not blinking. catStep() aims the body and the head at the spot.
+    heed: { y: .44, arch: .16, tilt: 0, leg: .92, hx: .12, hy: .06, hp: 0, hw: 0, ear: -.15, eye: 1.4, jaw: 0, tb: -.35, tc: .04, tw: 0, puff: 2 },
     strike: { y: .5, arch: .4, tilt: 0, leg: 1.1, hx: .1, hy: .04, hp: -.02, hw: 0, ear: 1.1, eye: 1.3, jaw: 1, tb: 1, tc: .1, tw: 0, puff: 2.2 },
     snub: { y: .5, arch: 0, tilt: .88, leg: .95, hx: -.06, hy: .1, hp: -.05, hw: .12, ear: .55, eye: .55, jaw: 0, tb: -.75, tc: .12, tw: .25, puff: 1.1 },
     stroke: { y: .46, arch: .16, tilt: 0, leg: 1, hx: .05, hy: .12, hp: .25, hw: -.9, ear: .1, eye: .12, jaw: 0, tb: 1.15, tc: .16, tw: 0, puff: 1.1 },
@@ -6667,9 +6669,29 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (!hit) return false; petRay.setFromCamera(new T.Vector2(u * 2 - 1, 1 - w * 2), cam); petAt.set(0, .3, 0); kit.g.localToWorld(petAt); const far = petAt.distanceTo(cam.position) - .7, mine = new Set(); for (const o of [kit.g, kit.zs]) o.traverse(q => mine.add(q));
     const things = []; boat.traverseVisible(o => { if (o.isMesh && !mine.has(o) && !o.material.transparent) things.push(o); }); return !petRay.intersectObjects(things, false).some(h => h.distance < far);
   };
+  // What is wrong near you, and exactly where: [name, x, y, z, show it in the small picture], or null. The cat knows before you can see it, and it is never wrong.
+  // A new thing that lurks gets a line here. It should name the spot a few seconds before anything shows there.
+  const bout = n => clock % n < 9, OM = { key: '', at: new T.Vector3(), gone: 0 };
+  const wrongHere = t => {
+    if (daily || reveal.length) return null; const bx = boatX * S, idle = state === 'idle';
+    if (typeof UNDER !== 'undefined') { // the shape under the boat: the way it will come from, and then the shape itself
+      const D = UNDER, c = Math.cos(D.a), s = Math.sin(D.a); if (D.ph === 'on' && D.t > D.FROM) return ['under', D.x, -8, D.z, true];
+      if (D.ph === 'on' || !D.ph && (save.under ?? 150) < 7 && D.free()) return ['under', bx - c * 165, -8, boatZ + 6 - s * 165, true]; }
+    if (!DREAD.kind && DREAD.wait < 6 && DREAD.free() && (DREAD.can('pass') || DREAD.can('out'))) return ['deep', hx * S, -depth, hz, true];
+    const f = bossOut(), b = f && BOSS[f.boss]; if (f && !fight?.f.boss && !hooked.some(q => q.boss)) { const x = (f.x + f.rows[0].length * f.s / 2) * S; if (Math.abs(x - bx) < 130 && (fight && b.steals || bout(40))) return ['boss' + Math.floor(clock / 40), x, -(f.y + f.rows.length * f.s / 2) * S, fz(f), !!b.steals]; }
+    const e = airs.eyes?.userData; if (idle && byPond() && e?.known && t > e.t - EYELEAD && t < e.t + 4.4) { const p = airs.eyes.position; return ['eyes' + e.n, p.x, p.y, p.z, true]; }
+    if (typeof RG !== 'undefined' && idle && RG.up > 0 && (RG.up < 1 || bout(30))) return ['rival', RG.at[0], 3, RG.at[1], true]; // the stranger across the water, while he is still coming out of the mist
+    if (idle && bout(30)) { if (SIREN.here && !SIREN.ph) return ['siren', SIREN.x, 4, ROCKZ]; if (GHO.here && !GHO.ph) return ['ship', GHO.x, 5, boatZ + GH.z]; if (WHL.here && !WHL.ph) return ['whirl', WHL.x0, 0, WHL.z0]; }
+    return null;
+  };
+  const heedStep = (t, dt) => {
+    const o = wrongHere(t); if (o) { OM.gone = 0; OM.at.set(o[1], o[2], o[3]); if (o[0] !== OM.key) { OM.key = o[0]; CAT.warn(o[4]); } } else if (OM.key && (OM.gone += dt) > 1.2) OM.key = ''; CAT.omen = OM.key; if (CAT.peers() !== CAT.was) { CAT.was = CAT.peers(); hud(); }
+  };
+  // The way from the cat to a spot in the world, as a turn about the boat, and how far up or down it has to look.
+  const toSpot = p => { eyeAt.copy(p); boat.worldToLocal(eyeAt); const x = eyeAt.x - kit.at.x, z = eyeAt.z - kit.at.z; return [Math.atan2(-z, x), Math.atan2(eyeAt.y - kit.at.y - .7, Math.hypot(x, z))]; };
   const catStep = (t, dt) => {
     if (kit?.on !== boat || kit.coat !== coatNow()) makeCat();
-    ponG.cat(t, dt); const m = boat.userData.man, hx0 = kit.at.x, face = trophy() ? camSide : 1, M2 = CAT.mode, u = CAT.t, home = catAt.set(hx0, kit.at.y, kit.at.z); const size = 1.15; let yaw = face > 0 ? 0 : Math.PI, want = CP[M2] || CP.run, bob = 0;
+    ponG.cat(t, dt); heedStep(t, dt); const m = boat.userData.man, hx0 = kit.at.x, face = trophy() ? camSide : 1, M2 = CAT.mode, u = CAT.t, home = catAt.set(hx0, kit.at.y, kit.at.z); const size = 1.15; let yaw = face > 0 ? 0 : Math.PI, want = CP[M2] || CP.run, bob = 0;
     // Leaping out of its nap, up to the fish in the angler's hands, and back to the box with it.
     const hands = [m.position.x - .25, .87 + 1.95, .55 * face];
     if (M2 === 'leap') { const k = Math.min(1, u / .5); home.set(hx0 + (hands[0] - hx0) * k, kit.at.y + (hands[1] - kit.at.y) * k + Math.sin(Math.PI * k) * .7, kit.at.z + (hands[2] - kit.at.z) * k); bob = .5 - k * .6; yaw = face > 0 ? -.25 : .25; want = CP.run; }
@@ -6680,19 +6702,21 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const petted = CAT.petted() && !CAT.near, own = onPon() ? ponG.catYaw - boat.rotation.y : yaw; let headTo = null; if (onPon() && !CAT.busy()) yaw = own;
     if (petted) { const you = toYou(), off = turnBy(you - own); if (M2 === 'snub') yaw = you + Math.PI * .86; else if (M2 !== 'wary') { yaw = own + off - clamp(off, -.95, .95); headTo = clamp(off, -.95, .95); } }
     if (onPon() && M2 === 'sleep' && !CAT.near) want = ponG.pose; if (CAT.alarm) want = CP.hiss;
+    const heed = !!OM.key && !CAT.near && !CAT.alarm && (M2 === 'sleep' || M2 === 'wary') && !(onPon() && ponG.trot); let nod = 0;
+    if (heed) { const [a, up] = toSpot(OM.at), off = turnBy(a - own); yaw = own + off - clamp(off, -.6, .6); headTo = clamp(off, -.6, .6); nod = clamp(up, -1.1, .5); want = CP.heed; }
     if (petted && !CAT.alarm && headTo !== null) want = Object.assign(petP, want, { hw: 0 });
-    const P = kit.p, sp = 1 - Math.exp(-dt * (want === CP.hiss || want === CP.run || M2 === 'strike' || M2 === 'wary' ? 14 : 6)); for (const k in P) P[k] += (want[k] - P[k]) * sp;
+    const P = kit.p, sp = 1 - Math.exp(-dt * (want === CP.hiss || want === CP.heed || want === CP.run || M2 === 'strike' || M2 === 'wary' ? 14 : 6)); for (const k in P) P[k] += (want[k] - P[k]) * sp;
     kit.yaw += Math.atan2(Math.sin(yaw - kit.yaw), Math.cos(yaw - kit.yaw)) * (1 - Math.exp(-dt * 16));
-    if (onPon() && !CAT.busy() && !petted) { if (ponG.trot || Math.abs(turnBy(own - kit.yaw)) < .02) kit.yaw = own; }
-    kit.look = (kit.look || 0) + ((headTo ?? 0) - (kit.look || 0)) * (1 - Math.exp(-dt * 9));
+    if (onPon() && !CAT.busy() && !petted && !heed) { if (ponG.trot || Math.abs(turnBy(own - kit.yaw)) < .02) kit.yaw = own; }
+    kit.look = (kit.look || 0) + ((headTo ?? 0) - (kit.look || 0)) * (1 - Math.exp(-dt * 9)); kit.nod = (kit.nod || 0) + (nod - (kit.nod || 0)) * (1 - Math.exp(-dt * 9));
     // When it faces the other way the head turns to the other side, so that it still looks at you.
     const side = (onPon() ? Math.cos(ponG.catYaw) : Math.cos(kit.yaw) * face) < 0 ? -1 : 1, g = kit.g, breath = Math.sin(t * (P.eye < .1 ? 1.7 : 3)) * .012, shake = CAT.alarm ? Math.sin(t * 47) * .012 : 0;
     g.position.copy(home); g.scale.setScalar(size); g.rotation.set(shake, kit.yaw, bob);
     const c = Math.cos(P.tilt), s = Math.sin(P.tilt); kit.trunk.position.set(shake, P.y + breath, 0); kit.trunk.rotation.z = P.tilt; kit.fore.rotation.z = -P.arch; kit.hind.rotation.z = P.arch; kit.fore.position.y = kit.hind.position.y = P.arch * .1; kit.trunk.scale.set(1, 1 + breath, 1 + breath * 1.5);
     kit.rump.visible = P.tilt > .3; kit.rump.scale.setScalar(clamp(P.tilt / .88, .1, 1)); // sitting, its haunches spread out
     const run2 = M2 === 'leap' || M2 === 'dash' || onPon() && ponG.trot; kit.legs.forEach((l, i) => { const f = i < 2, base = -P.tilt + (f ? P.arch : -P.arch); l.rotation.z = base + (run2 ? (f ? .9 : -.9) * Math.cos((onPon() && ponG.trot ? t * 1.6 : u) * 9) : 0) + (CAT.alarm ? (f ? .1 : -.1) : 0) + 0; l.scale.y = Math.max(.1, kit.leg * P.leg * (P.tilt > .4 ? f ? 1.42 : .1 : 1)); });
-    kit.head.position.set(.4 + P.hx, .18 + P.hy, 0); kit.head.rotation.set(0, 0, 0); kit.head.rotation.order = 'YZX'; kit.head.rotation.y = P.hw * side + kit.look + (P.eye > .5 && !CAT.alarm && !petted ? Math.sin(t * .7) * .16 : 0); kit.head.rotation.z = P.hp - P.tilt + P.arch + (M2 === 'eat' ? Math.sin(t * 13) * .1 : 0);
-    kit.ears.forEach((e, i) => { e.rotation.x = (i ? -1 : 1) * P.ear * .9; e.rotation.z = P.ear * .7 + (Math.sin(t * 1.3 + i * 2) > .985 ? .3 : 0); }); const blink = P.eye > .5 && !CAT.alarm && !petted && t % 3.7 < .12 ? .08 : 1; kit.eyes.forEach(e => e.name || e.scale.set(1, Math.max(.05, P.eye * blink), P.eye > 1 ? P.eye : 1));
+    kit.head.position.set(.4 + P.hx, .18 + P.hy, 0); kit.head.rotation.set(0, 0, 0); kit.head.rotation.order = 'YZX'; kit.head.rotation.y = P.hw * side + kit.look + (P.eye > .5 && !CAT.alarm && !petted && !heed ? Math.sin(t * .7) * .16 : 0); kit.head.rotation.z = kit.nod + P.hp - P.tilt + P.arch + (M2 === 'eat' ? Math.sin(t * 13) * .1 : 0);
+    kit.ears.forEach((e, i) => { e.rotation.x = (i ? -1 : 1) * P.ear * .9; e.rotation.z = P.ear * .7 + (Math.sin(t * 1.3 + i * 2) > .985 ? .3 : 0); }); const blink = P.eye > .5 && !CAT.alarm && !petted && !heed && t % 3.7 < .12 ? .08 : 1; kit.eyes.forEach(e => e.name || e.scale.set(1, Math.max(.05, P.eye * blink), P.eye > 1 ? P.eye : 1));
     kit.jaw.rotation.z = -P.jaw * .75 - (M2 === 'eat' ? Math.abs(Math.sin(t * 13)) * .3 : 0); kit.fangs.forEach(o => { o.visible = P.jaw > .4; });
     kit.tail.forEach((o, i) => { o.rotation.z = (i ? -P.tc : -P.tb - P.tilt * .3) + (i && P.tb > .1 ? Math.sin(t * (CAT.alarm ? 11 : 2.4) - i * .7) * .09 : 0); o.rotation.y = P.tw * (i ? 1 : 1.4) * side * -1; const w = i ? 1 : P.puff; o.scale.set(1, w, w); });
     // Sleepy letters drift up from it.
@@ -7491,12 +7515,14 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     dreadStep(px, py, pz, t, dt); squallStep(t, dt, px, py, pz, cast); iceFrame(t, dt, bx); const under = ambience(cam, cast); if (!cast && CK.hot) { lamp.intensity = CK.hot; lamp.color.setHex(0xff8a3a); lamp.position.copy(CK.glow); lamp.distance = 9; } else if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
-    const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, inset = petting || (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
+    const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, heeds = CAT.peers(), inset = petting || heeds && (state === 'idle' || under && cast && !top) || (!!save.pip && sharp > .55 || watch) && under && cast && !top, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
       const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = box.clientWidth || Math.round(w * .27), ih = box.clientHeight || Math.round(hh * .36), left = box.offsetLeft + box.clientLeft, low = hh - box.offsetTop - box.clientTop - ih, m = ud.man.position, sw = Math.sin(t * .3) * .5;
       cam2.aspect = iw / ih; cam2.updateProjectionMatrix(); cam2.position.set(m.x + 4.2 + sw, m.y + 2.7, 5.4 - sw).applyMatrix4(boat.matrixWorld); cam2.position.y = Math.max(cam2.position.y, heave(cam2.position.x, cam2.position.z) + 1.2); cam2.lookAt(camT.set(m.x + .9, m.y + 1.95, 0).applyMatrix4(boat.matrixWorld));
       if (watch) { const x = kit.at.x; cam2.position.set(x + .5, kit.at.y + 1, kit.at.z + (iw > ih * 1.6 ? 2.9 : 3.7)).applyMatrix4(boat.matrixWorld); cam2.lookAt(camT.set(x, kit.at.y + .5, kit.at.z).applyMatrix4(boat.matrixWorld)); } // the cat, while it gives its warning
       if (petting) { const a = toYou(), far = iw > ih * 1.6 ? 2.7 : 3.4; cam2.position.set(kit.at.x + Math.cos(a) * far, kit.at.y + 1.05, kit.at.z - Math.sin(a) * far).applyMatrix4(boat.matrixWorld); cam2.lookAt(camT.set(kit.at.x, kit.at.y + .52, kit.at.z).applyMatrix4(boat.matrixWorld)); } // pressed, from where you are looking
+      cam2.zoom = heeds ? 1.7 : 1; cam2.updateProjectionMatrix();
+      if (heeds) { const [a] = toSpot(OM.at), low = OM.at.y > 1, c = Math.cos(a), s2 = -Math.sin(a), far = iw > ih * 1.6 ? 4.6 : 5.6, side = .8; cam2.position.set(kit.at.x - c * far - s2 * side, kit.at.y + (low ? .95 : 2.7), kit.at.z - s2 * far + c * side).applyMatrix4(boat.matrixWorld); cam2.lookAt(camT.set(kit.at.x + c * 2, kit.at.y + (low ? 1.05 : .5), kit.at.z + s2 * 2).applyMatrix4(boat.matrixWorld)); }
       const hid = [ring.visible, rip.visible]; ring.visible = rip.visible = false;
       ambience(cam2, false); ren.setScissorTest(true); ren.setViewport(left, low, iw, ih); ren.setScissor(left, low, iw, ih); ren.render(scene, cam2); ren.setScissorTest(false); ren.setViewport(0, 0, w, hh); [ring.visible, rip.visible] = hid;
     }
@@ -9457,26 +9483,30 @@ $('fg-hang').addEventListener('click', () => { const k = spKey(reveal[0]); HUT.s
   globalThis.addEventListener?.('keydown', e => { if (!HUT.open || JR.open) return; if (HUT.open === 'in' && e.key.toLowerCase() === 'j') { JR.show(true); e.preventDefault(); return e.stopPropagation(); } const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') HUT.show(HUT.open === 'in' ? 'out' : ''); else if (by) HUT.pan += by; else if (e.target === cv && e.key === ' ') ; else return; e.preventDefault(); e.stopPropagation(); }, true); }
 // ---- The ship's cat ----
 // It naps on the cool box. Small fish are its pay: it takes one out of your hands now and then until it is full. A fed cat wakes and hisses before a hunter comes for your fish, or when the boss is close, and each warning uses up one fish. A hungry one sleeps through it.
-// save.cat = { coat, fed }. mode: sleep, leap, dash, eat, stroke, and when it is pressed stare, wary, strike, snub. alarm: it is hissing. pip: seconds the small picture of it stays up. In the daily fish-off it only naps, so that every player gets the same.
+// Fed or hungry, it gets up and stares at the exact spot where something is wrong, before you can see it: wrongHere() in the picture says what and where. It never does so for nothing.
+// save.cat = { coat, fed, saw }, saw: it has been explained once. omen: what it is staring at, look: seconds the picture over its back stays up. mode: sleep, leap, dash, eat, stroke, and when it is pressed stare, wary, strike, snub. alarm: it is hissing. pip: seconds the small picture of it stays up. In the daily fish-off it only naps, so that every player gets the same.
 const COAT_NAMES = ['Ginger', 'Fluffy tabby', 'Siamese', 'Calico', 'Black and white', 'One-eyed Jack', 'Hairless', 'Ghost cat'], CATFULL = 3, SMALL = 3; // SMALL: it takes fish under this many kilos
 const catSave = () => save.cat ??= { coat: 'Ginger', fed: 1 }, coatNow = () => COAT_NAMES.includes(catSave().coat) ? catSave().coat : 'Ginger';
 const PETS = { stare: [3.4, 'sleep'], stroke: [2.4, 'sleep'], wary: [5, 'sleep'], strike: [1, 'snub'], snub: [5, 'sleep'] }; // how long each lasts, and what comes after it
-const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false, fish: null, wait: 0, turn: 0, lead: 0, seen: false, cap: '', pets: 0,
+const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false, fish: null, wait: 0, turn: 0, lead: 0, seen: false, cap: '', pets: 0, omen: '', look: 0, said: '', was: false,
   set(m) { this.mode = m; this.t = 0; },
   busy() { return this.mode === 'leap' || this.mode === 'dash' || this.mode === 'eat'; },
   petted() { return this.mode in PETS; },
   free() { return state === 'idle' && !wind && !reveal.length && !this.near && !this.busy() && !dressing && !going && !sail && !sailZ && !sale && !dcDue && !HUT.open && !stall.open && !yard.open && !kit.open && !JR.open && !GAZE.scene() && !BOT.ph && !SIREN.ph && ['fg-menu', 'fg-waters', 'fg-orders', 'fg-won'].every(id => $(id).hidden); },
   // You pressed it. It is a cat, not a toy: first it only stares. Again, and a fed one puts up with a stroke, while a hungry one turns its back. Go on and it lashes out.
-  // Every third time in the dark, or over deep water, it does not look at you at all. Nothing here costs or earns anything.
+  // While something is wrong it does not look at you at all. Nothing here costs or earns anything.
   pet() {
     const m = this.mode, was = this.petted(); if (was && this.t < .45) return;
-    if (!was) { this.pets++; const deep = partOf(spell()) === 'Night' || !byPond() && floorAt(boatX) / M > 200; if (deep && this.pets % 3 === 0) { this.set('wary'); tell('growl'); this.cap = 'It will not look away from the water'; } else { this.set('stare'); tell('mew'); this.cap = ''; } }
+    if (!was) { this.pets++; if (this.omen) { this.set('wary'); tell('growl'); this.cap = 'It will not look away'; } else { this.set('stare'); tell('mew'); this.cap = ''; } }
     else if (m === 'stare' && catSave().fed) { this.set('stroke'); tell('purr'); }
     else if (m === 'stare') { this.set('snub'); tell('growl'); this.cap = 'It wants a small fish first'; }
     else if (m === 'wary') { this.set('wary'); tell('growl'); }
     else { this.set('strike'); tell('hiss'); this.cap = ''; }
     kick(); hud();
   },
+  // It has just begun to stare. show: also in the small picture.
+  warn(show) { if (!show || this.near || this.busy() || this.alarm || state === 'idle' && !this.free()) return; const c = catSave(); this.look = 8; this.said = c.saw ? '' : 'The cat is staring at something'; c.saw = 1; tell('growl', { near: .45 }); if (state === 'idle') window.fgSound?.hush?.(5); hud(); },
+  peers() { return this.look > 0 && !!this.omen && !this.alarm && !(this.pip > 0) && !this.petted() && !(typeof UNDER !== 'undefined' && UNDER.ph) && (state !== 'idle' || this.free()); },
   // Called with what was landed. It leaves alone anything special: a new species, a best, a won back hook, a rare one, or one a buyer has ordered.
   landed(list) {
     this.fish = null; const f = list[0], o = orderNow(); if (daily || step1() < 6 || dcDue || list.length !== 1 || save.log.n < 4 || catSave().fed >= CATFULL || stowed.length) return; // stowed: the hold was full, so a fish has just gone back in the water
@@ -9498,7 +9528,7 @@ const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false
   },
   hiss(cap) { catSave().fed--; this.alarm = true; this.pip = 5.5; this.cap = cap; fx('raid', [60, 40, 60]); tell('hiss'); store(); },
   step(dt) {
-    this.t += dt; this.lead = Math.max(0, this.lead - dt); if (this.pip > 0 && (this.pip -= dt) <= 0) this.alarm = false;
+    this.t += dt; this.look = Math.max(0, this.look - dt); this.lead = Math.max(0, this.lead - dt); if (this.pip > 0 && (this.pip -= dt) <= 0) this.alarm = false;
     if (state === 'idle') { this.seen = this.alarm = false; this.pip = this.lead = 0; }
     else if (quiet && !this.seen && catSave().fed) { this.seen = true; this.hiss('Hiss! ' + BOSS[seaNow()].name + ' is close'); }
     if (this.near && (state !== 'idle' || sail || sailZ || dressing || !$('fg-menu').hidden)) this.show(false);
@@ -9508,7 +9538,7 @@ const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false
     if (this.fish && this.wait > 0 && part === 'hold' && (this.wait -= dt) <= 0) this.steal();
     if (this.mode === 'leap' && this.t > .5) { this.has = true; this.set('dash'); } else if (this.mode === 'dash' && this.t > .5) this.set('eat'); else if (this.mode === 'eat' && this.t > 1.6) this.eaten();
   },
-  hud() { const st = cv.parentNode, p = $('fg-pip'), c = $('fg-hiss'), pet = this.petted() && !this.near && state === 'idle', on = this.pip > 0 && state !== 'idle' || pet; st.classList.toggle('catting', this.busy()); st.classList.toggle('at-cat', this.near); p.classList.toggle('cat', on); p.classList.toggle('hiss', on && this.alarm); c.classList.toggle('hiss', this.alarm); c.hidden = !on || pet && !this.cap; if (on && c.textContent !== this.cap) c.textContent = this.cap; $('fg-cat').hidden = !this.near; },
+  hud() { const st = cv.parentNode, p = $('fg-pip'), c = $('fg-hiss'), pet = this.petted() && !this.near && state === 'idle', peer = this.peers(), on = this.pip > 0 && state !== 'idle' || pet || peer, cap = peer ? this.said : this.cap; st.classList.toggle('catting', this.busy()); st.classList.toggle('at-cat', this.near); p.classList.toggle('cat', on); p.classList.toggle('hiss', on && this.alarm); c.classList.toggle('hiss', this.alarm); c.hidden = !on || (pet || peer) && !cap; if (on && c.textContent !== cap) c.textContent = cap; $('fg-cat').hidden = !this.near; },
   // Its page: close to the cat, with its coats and a stroke.
   show(on) {
     this.near = on; if (this.petted()) this.set('sleep'); const p = $('fg-cat'); p.textContent = ''; if (!on) { cv.focus({ preventScroll: true }); return this.hud(); }
