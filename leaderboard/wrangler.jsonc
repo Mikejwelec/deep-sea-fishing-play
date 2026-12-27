@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fish-off-board",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+
+  // Settings you may change. ADMIN_KEY is NOT set here: it is a secret (see README).
+  "vars": {
+    "ALLOWED_ORIGINS": "https://mikejwelec.github.io",
+    "MAX_FISH": "120000",
+    "MIN_SECS": "20"
+  },
+
+  // The database. No database_id on purpose: the first "wrangler deploy"
+  // creates the database and writes its id back into this file.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fish-off-board", "migrations_dir": "migrations" }
+  ],
+
+  // Per-IP limit on POST /score: 30 per minute. Counters live at Cloudflare; we store no IP.
+  "ratelimits": [
+    { "name": "SCORE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
+
+  // Daily clean-up at 03:17 UTC: deletes rows older than 60 days.
+  "triggers": { "crons": ["17 3 * * *"] }
+}
