@@ -3724,18 +3724,18 @@ const DUSK1 = { t: -1, lead: 0, LEN: 9.5, /* lead: seconds the cat has been star
 // Any press covers it up. In water that showed no sign, WAITS seconds of keeping still brings in one that is heard close by, and a click towards the sound recasts to it at once (RE).
 // The pond only so far; for another water add it to SEAS. open: how far the ear has opened, 0 to 1. heard: { f, kind, pan, d }, the last thing heard while still. FAR: metres.
 const EAR = { SEAS: ['pond'], FAR: 22, WAITS: 8, open: 0, next: 0, heard: null,
-  WORDS: { flick: 'Something small', chew: 'Something chewing', slide: 'Something sliding past', claw: 'Something with claws', tail: 'Something fast', breath: 'Something breathing' },
+  WORDS: { flick: 'Something small', chew: 'Something chewing', slide: 'Something sliding past', claw: 'Something with claws', tail: 'Something fast' },
   on: () => EAR.SEAS.includes(seaNow()) && lureMode && !daily && state === 'down' && thr <= 0 && depth > 1.5 && still > 0 && !find && !bite?.lunge && !DREAD.kind && !stalk && !noBites() && WORSE.t < 0,
   big: f => f.kg >= HEFTY[seaNow()] || !!f.boss,
-  kind: f => EAR.big(f) ? FEAR.k() > .15 ? 'breath' : 'tail' : /* the breathing is for after dark, and heavier towards midnight */ CRAWL.has(f.sp) ? 'claw' : f.kind === EEL || SLIDES.has(f.sp) ? 'slide' : CHEWS.has(f.sp) || f.low ? 'chew' : TASTE[f.sp]?.move === 'reel' && f.kg > .3 ? 'tail' : 'flick',
+  kind: f => EAR.big(f) ? 'tail' : CRAWL.has(f.sp) ? 'claw' : f.kind === EEL || SLIDES.has(f.sp) ? 'slide' : CHEWS.has(f.sp) || f.low ? 'chew' : TASTE[f.sp]?.move === 'reel' && f.kg > .3 ? 'tail' : 'flick',
   near() { const lx = hx / M; return fish.filter(f => takes(f) || f.boss).map(f => { const dx = midX(f) - lx; return { f, dx, d: Math.hypot(dx, midD(f) - depth, fz(f) - hz) }; }).filter(o => o.d < 5 + (this.FAR - 5) * this.open && (!this.big(o.f) || o.d < 9)).sort((a, b) => a.d - b.d); }, // a big one further off is a slow tail (looming); close to, it is heard here
   step(dt) {
     if (!this.on()) { this.open = 0; this.next = .7; this.heard = null; return; }
     this.open = Math.min(1, this.open + dt / 3); if ((this.next -= dt) > 0) return;
     const l = this.near(), o = l[1] && !this.big(l[0].f) && Math.random() < .3 ? l[1] : l[0]; if (!o) { this.heard = null; this.next = .4; return; } // the rest go quiet round a big one
     const kind = this.kind(o.f), near = .2 + .8 * Math.max(0, 1 - o.d / this.FAR), pan = clamp(GAZE.flip() * o.dx / Math.max(o.d, 4), -1, 1) * .95;
-    this.heard = { f: o.f, kind, pan, d: o.d }; tell('ear-' + kind, { near, pan, heavy: size(o.f.kg) * (kind === 'breath' ? .4 + .6 * FEAR.k() : 1) }); window.fgSound?.hush?.(2.5);
-    this.next = (kind === 'breath' ? 3.4 : 1.4 + Math.random() * 1.1) * (1.25 - near * .4);
+    this.heard = { f: o.f, kind, pan, d: o.d }; tell('ear-' + kind, { near, pan, heavy: size(o.f.kg) }); window.fgSound?.hush?.(2.5);
+    this.next = (this.big(o.f) ? 3.4 : 1.4 + Math.random() * 1.1) * (1.25 - near * .4);
     if (step1() < 3 || save.ear > 1 || $('fg-log').classList.contains('up')) return;
     if (!save.ear) { save.ear = 1; msg('Keep still, and listen.'); } else if (Math.abs(pan) > .5 && o.d > 9 && RE.can()) { save.ear = 2; msg('It is over to the ' + (pan < 0 ? 'left' : 'right') + '. Click that way to throw to it.'); } else return;
     store();
@@ -11214,7 +11214,6 @@ function peek() { return { dive: !!seaAt, hour: now() % 24, state, held, depth, 
   add('ear-slide', (to, at, o, { hiss, tone }) => { for (let i = 0; i < 9; i++) { const k = Math.sin(Math.PI * (i + 1) / 10); hiss('bandpass', 420 + 620 * k, 380 + 500 * k, 2.6, 1.1 * k, .07, .11, at + i * .13, to); } tone(96, 70, .08, .5, .8, 'sine', at, to); }); // a long body going by
   add('ear-claw', (to, at, o, { tone, hiss }) => { for (let i = 0, n = 4 + Math.floor(Math.random() * 4); i < n; i++) { hiss('bandpass', any(2100, 3000), 1700, 7, .7, .001, .02, at, to); tone(any(620, 760), 480, .09, .001, .025, 'triangle', at, to); at += any(.05, .17); } }); // hard little feet
   add('ear-tail', (to, at, o, { tone, hiss }) => { hiss('bandpass', 180, 900, 1.1, 1, .12, .28, at, to); tone(120, 58, .2, .05, .28, 'sine', at, to); hiss('bandpass', 1400, 500, 1.5, .4, .02, .4, at + .16, to); }); // one shove, and gone
-  add('ear-breath', (to, at, o, { tone, hiss }) => { const d = 1 + .5 * (o.heavy || 0), v = any(.94, 1.06); hiss('bandpass', 300 * v, 720 * v, 2, 1.1, d * .7, d * .35, at, to); hiss('bandpass', 1500, 2300, 1.2, .16, d * .7, d * .25, at, to); at += d * 1.25; hiss('bandpass', 560 * v, 210 * v, 1.8, 1.4, d * .25, d * 1.1, at, to); tone(66, 48, .1 + .2 * (o.heavy || 0), d * .3, d, 'sine', at, to); }); // drawn in, held, let go
 }
 // On the ice: the drill, and the fire, which crackles by itself while the camp is up.
 { const add = fgSound.add, any = (a, b) => a + Math.random() * (b - a);
