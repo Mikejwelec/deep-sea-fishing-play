@@ -337,7 +337,7 @@ button:active{transform:translateY(1px)}
 @media (prefers-reduced-motion:reduce){#fg-shout,#fg-pull{animation:none}}
 /* The lure box and the tackle shop. */
 #fg-tk[hidden],#fg-box[hidden],#fg-tkgo[hidden],#fg-walk[hidden]{display:none}.shops{display:flex;gap:8px}
-#fg-tkgo,#fg-walk{pointer-events:auto;min-height:46px;padding:4px 24px;border:0;border-radius:26px;background:#1f6f4a;color:#fff;font:600 17px var(--head)}#fg-tkgo:hover,#fg-walk:hover{background:#278a5c}
+#fg-tkgo,#fg-walk{pointer-events:auto;min-height:46px;padding:4px 24px;border:0;border-radius:26px;background:#1f6f4a;color:#fff;font:600 17px var(--head)}#fg-tkgo:hover,#fg-walk:hover{background:#278a5c}@media (min-width:800px){.shops:has(#fg-walk:not([hidden])){transform:translateX(270px)}}
 #fg-box{position:absolute;right:var(--side);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:104px;padding:4px 3px 6px;border:0;border-radius:0;background:rgba(15,26,32,.88);color:#fff8e6;display:flex;flex-direction:column;align-items:center;font-family:var(--head);line-height:1.15}#fg-box:hover{background:rgba(24,40,48,.94)}#fg-box .pic{width:84px;height:84px;display:block}#fg-box b{font-weight:600;font-size:16px}#fg-box small{font:500 13px/1.2 var(--head);color:#ffd35c}
 #fg-tk{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:calc(var(--top) + 10px) var(--side) calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(5,9,13,.45);font-family:var(--head);color:#fff8e6}
 #fg-tk .case{width:min(560px,100%);max-height:100%;background:#0f1a20;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:0}#fg-tk .case>*{flex:none}#fg-tk .case>.scroll{flex:0 1 auto;overflow-y:auto;min-height:90px}
@@ -3177,10 +3177,10 @@ const chumStep = dt => {
 const mill = (f, dt) => { const q = f.fed, c = chum.now, a = q.a + q.way * chum.t * .3; paddle(f, c.x + Math.cos(a) * q.r, c.d + q.up + Math.sin(chum.t * .5 + q.a) * 2, c.z + Math.sin(a) * q.r * .8 - 3, Math.abs(midX(f) - c.x) > 75 ? 45 : 10, dt); };
 // Puts the boat where a trip starts in this water.
 // ---- The pontoon on the pond ----
-// The pond has no boat. You walk along a pontoon, sit on its edge to fish, and the cat comes with you. boatX and boatZ are where you stand on it. The boat is for the river and beyond.
-// Z: where the pontoon lies, across the pond. START: where along it you begin. WALKS: how far along it you can go. side: the edge you use, 1 towards the viewer, -1 the far one. face: 1 right, -1 left. still: seconds since you last moved. seat: 0 standing to 1 sitting. run: 0 walking to 1 running, for the legs. menu: the harbour menu is up, where the boat is shown.
-const PON = { Z: -17, START: 52, WALKS: [16, 148], side: 1, face: 1, still: 9, seat: 1, run: 0, menu: false,
-  begin(x) { boatX = clamp(x, ...this.WALKS) * M; boatZ = this.Z; this.side = this.face = 1; this.still = 9; turn = this.way(); this.rest(); },
+// The pond has no boat. You walk out on a pontoon, sit on its edge to fish, and the cat comes with you. boatX and boatZ are where you stand on it. The boat is for the river and beyond.
+// It is a short one, out from the bank by the village. Z: where it lies, across the pond. END: how far out it reaches. START: where along it you begin. WALKS: how far along it you can go. side: the edge you use, 1 towards the viewer, -1 the far one. face: 1 right, -1 left. still: seconds since you last moved. seat: 0 standing to 1 sitting. run: 0 walking to 1 running, for the legs. menu: the harbour menu is up, where the boat is shown.
+const PON = { Z: -17, START: 146, END: 140, WALKS: [141.5, 158], side: 1, face: -1, still: 9, seat: 1, run: 0, menu: false,
+  begin(x) { boatX = clamp(x, ...this.WALKS) * M; boatZ = this.Z; this.side = 1; this.face = -1; this.still = 9; turn = this.way(); this.rest(); },
   way() { const a = -.8 * this.side; return this.face > 0 ? a : Math.PI - a; }, // half turned towards the water in front of the edge
   rest() { hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; },
   busy: () => !!(wind || thr > 0 || splash > 0 || fight || side || broke || reveal.length || dressing || stall.open),
@@ -3188,7 +3188,7 @@ const PON = { Z: -17, START: 52, WALKS: [16, 148], side: 1, face: 1, still: 9, s
   aim(p) { if (Math.abs(p.x - boatX) > 3 * M) this.face = p.x > boatX ? 1 : -1; if (Math.abs(p.z - boatZ) > 2) this.side = p.z > boatZ ? 1 : -1; turn = this.way(); this.still = Math.max(this.still, .4); },
   walk(dt, kd, kz) {
     this.run = Math.abs(knots[0]) * RUSH.a; this.still = kd ? 0 : this.still + dt; if (kd) this.face = kd > 0 ? 1 : -1; else if (kz) { this.side = kz > 0 ? 1 : -1; }
-    boatX = clamp(boatX + knots[0] * 46 * (1 + perk('boat')) * RUSH.run() * dt, this.WALKS[0] * M, this.WALKS[1] * M); boatZ = this.Z;
+    boatX = clamp(boatX + knots[0] * 30 * (1 + perk('boat')) * RUSH.run() * dt, this.WALKS[0] * M, this.WALKS[1] * M); boatZ = this.Z;
     const to = Math.abs(knots[0]) > .25 ? this.face > 0 ? 0 : Math.PI : this.way(); turn += Math.atan2(Math.sin(to - turn), Math.cos(to - turn)) * (1 - Math.exp(-dt * 8)); this.rest();
   } };
 // ---- The village by the pond ----
@@ -3205,10 +3205,10 @@ const WK = { GATE: 164, UP: 1.16, RAMP: [163, 170, -18, -16], STREET: [169, 219,
   free() { return state === 'idle' && !going && !reveal.length && !dressing && !sale && !kit.open; },
   ok(x, z) { return [this.RAMP, this.STREET].some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) || Math.abs(z - PON.Z) < .02 && x >= PON.WALKS[0] && x <= 165; },
   walk(dt, kd, kz) {
-    const x = boatX / M, z = boatZ, spd = 9.2 * (1 + perk('boat')), run = RUSH.run(); let dx = knots[0] * spd * run * dt, dz = knots[1] * 7.4 * run * dt, open = '';
+    const x = boatX / M, z = boatZ, spd = 6 * (1 + perk('boat')), run = RUSH.run(); let dx = knots[0] * spd * run * dt, dz = knots[1] * 5 * run * dt, open = '';
     if (kd || kz) this.spot = null;
     if (going) { // by itself: along the planks and up the ramp to the shop, or back again
-      const trip = stall.trip === true ? 'clothes' : stall.trip || 'fish', to = trip === 'pon' ? [150, PON.Z] : trip === 'spot' ? this.spot || [181, -17] : this.SHOPS[trip], on = Math.abs(z - PON.Z) < .1;
+      const trip = stall.trip === true ? 'clothes' : stall.trip || 'fish', to = trip === 'pon' ? [PON.START, PON.Z] : trip === 'spot' ? this.spot || [181, -17] : this.SHOPS[trip], on = Math.abs(z - PON.Z) < .1;
       const n = on && x < this.GATE - .1 && to[0] > this.GATE ? [this.GATE + 1, PON.Z] : x < 176 && x > this.GATE - 2 && to[0] < this.GATE ? [Math.min(x, 170) - (Math.abs(z - PON.Z) > .3 ? 0 : 3), PON.Z] : to, ax = n[0] - x, az = n[1] - z, d = Math.hypot(ax, az), go = Math.min(d, spd * (Math.abs(to[0] - x) > 14 ? RUSH.RUN : run) * dt); // at a run when it is far
       if (Math.hypot(to[0] - x, to[1] - z) < .15) { going = stall.trip = false; this.spot = null; dx = dz = 0; $('fg-log').classList.remove('up'); if (trip === 'pon') { boatZ = PON.Z; this.pace = 0; turn = PON.way(); } else { turn = Math.PI / 2; if (trip !== 'fish' && trip !== 'spot') open = trip; } }
       else { dx = d ? ax / d * go : 0; dz = d ? az / d * go : 0; }
@@ -3217,7 +3217,7 @@ const WK = { GATE: 164, UP: 1.16, RAMP: [163, 170, -18, -16], STREET: [169, 219,
     if (!this.ashore()) { Z = PON.Z; if (kz && !kd) PON.side = kz > 0 ? 1 : -1; X = Math.max(X, PON.WALKS[0]); }
     if (!this.ok(X, Z)) { if (this.ok(X, z)) Z = z; else if (dx < 0 && x < 170) { Z = z + clamp(PON.Z - z, -4 * dt, 4 * dt); if (!this.ok(X, Z)) X = x; } /* at the end of the street, round to the ramp */ else if (this.ok(x, Z)) X = x; else { X = x; Z = z; } }
     if (X < 166) { Z += (PON.Z - Z) * Math.min(1, dt * 9); if (Math.abs(Z - PON.Z) < .05) Z = PON.Z; }
-    const mx = X - x, mz = Z - z, v = Math.hypot(mx, mz) / dt; this.pace += (Math.min(1, v / 7) - this.pace) * (1 - Math.exp(-dt * 10)); PON.run += (clamp((v / spd - 1) / (RUSH.RUN - 1), 0, 1) - PON.run) * (1 - Math.exp(-dt * 8)); boatX = X * M; boatZ = Z;
+    const mx = X - x, mz = Z - z, v = Math.hypot(mx, mz) / dt; this.pace += (Math.min(1, v / 5) - this.pace) * (1 - Math.exp(-dt * 10)); PON.run += (clamp((v / spd - 1) / (RUSH.RUN - 1), 0, 1) - PON.run) * (1 - Math.exp(-dt * 8)); boatX = X * M; boatZ = Z;
     PON.still = v > .4 ? 0 : PON.still + dt; if (Math.abs(mx) > .01) PON.face = mx > 0 ? 1 : -1;
     const to = v > .8 ? Math.atan2(-mz, mx) : this.ashore() ? this.at() && PON.still > .1 ? Math.PI / 2 : turn : PON.way(); turn += Math.atan2(Math.sin(to - turn), Math.cos(to - turn)) * (1 - Math.exp(-dt * 9));
     PON.rest(); if (open) this.use(); // last, as the boatyard moves the boat
@@ -3312,7 +3312,7 @@ function hud() {
   GAZE.hud(); huntCard(); goalHud(); noteHud(); GHO.hud(); KRA.hud(); WHL.hud(); stallHud(); ICE.button(); tackleHud(); CAT.hud(); COOK.hud();
   $('fg-coins').textContent = '£' + Math.round(save.coins - (sale ? sale.total * (1 - clamp((sale.t - SALE.fly) / (sale.end - SALE.fly), 0, 1)) : 0)).toLocaleString(); // counts up as the fish are handed over
   $('fg-best').textContent = save.best ? 'Biggest ' + save.best.toFixed(1) + ' kg' : 'Your fish so far';
-  $('fg-off').textContent = Math.round(boatX / M) + (byPond() ? ' m along' : ' m out');
+  $('fg-off').textContent = byPond() ? 'Pontoon' : Math.round(boatX / M) + ' m out';
   $('fg-day').hidden = !daily; 
   if (daily) $('fg-day').textContent = daily.cup ? (kg => kg ? daily.casts + (daily.casts === 1 ? ' cast · best ' : ' casts · best ') + kgs(kg) : 'Contest · ' + daily.casts + ' casts left')(cupRec(daily.cup.wk).kg) : daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
@@ -3811,7 +3811,7 @@ const MARKS = {
   light: ['lighthouse', 'Where a lamp is kept for sailors'], arch: ['stone arch', 'Where the rock has a door'], tree: ['lone tree', 'Where one tree grows, and no other'], mill: ['windmill', 'Where sails turn but never go to sea'], tent: ['red tent', 'Where somebody sleeps under cloth'],
   crow: ['scarecrow', 'Where a man of straw keeps watch'], mast: ['wrecked mast', 'Where a mast stands without its ship'], head: ['stone face', 'Where a stone face looks out'], skull: ['giant skull', 'Where something old still shows its teeth'], cone: ['smoking rock', 'Where the ground smokes'],
 };
-const PLACES = { pond: [['mill', 26, -47], ['tent', 54, -50], ['crow', 82, -50]], river: [['arch', 206, -39], ['mill', 252, -40], ['tent', 298, -37]], north: [['light', 84, -58], ['arch', 136, -58], ['tree', 188, -58]], arctic: [['mast', 84, -58], ['light', 136, -58], ['arch', 188, -58]], tropic: [['arch', 84, -58], ['head', 136, -58], ['mast', 188, -58]], dino: [['skull', 84, -58], ['cone', 136, -58], ['arch', 188, -58]] };
+const PLACES = { pond: [['mill', 112, -50], ['tent', 131, -50], ['crow', 150, -46]], river: [['arch', 206, -39], ['mill', 252, -40], ['tent', 298, -37]], north: [['light', 84, -58], ['arch', 136, -58], ['tree', 188, -58]], arctic: [['mast', 84, -58], ['light', 136, -58], ['arch', 188, -58]], tropic: [['arch', 84, -58], ['head', 136, -58], ['mast', 188, -58]], dino: [['skull', 84, -58], ['cone', 136, -58], ['arch', 188, -58]] };
 const HOURS = { Dawn: 'When the sun gets up', Day: 'When shadows are short', Dusk: 'When the sun goes home', Night: 'When there is only the moon' }, FATHOMS = { 7: 'One metre down for each day of the week', 12: 'One metre down for each month of the year', 24: 'One metre down for each hour of the day', 30: 'One metre down for each day in June', 52: 'One metre down for each week of the year' };
 const CHESTS = { pond: 45, river: 170, north: 850, arctic: 3000, tropic: 7500, dino: 12000 }; // what a chest holds, give or take a fifth
 const GILDED = { pond: [4, 100, 'Carp', 'Goldfish', 'Bream'], river: [9, 350, 'Trout', 'Salmon', 'Barbel'], north: [21, 2200, 'Cod', 'Bream', 'Sunfish'], arctic: [26, 6000, 'Halibut', 'Char', 'Lumpsucker'], tropic: [28, 14000, 'Grouper', 'Snapper', 'Parrotfish'], dino: [34, 20000, 'Xiphactinus', 'Bothriolepis', 'Trilobite'] }; // the golden fish: kg, what it sells for, and which kinds
@@ -3825,9 +3825,10 @@ const digging = () => noteOut('map') && !BOT.ph, botBusy = () => BOT.ph === 'rea
 const botPhase = ph => { BOT.ph = ph; BOT.t = 0; cv.parentNode.classList.toggle('siren', ph === 'open'); };
 // While a map is out, or something other than a fish is on the hook, nothing bites. With the golden fish about, only it does.
 const noBites = () => !daily && (!!WHL.ph || !!KRA.ph || !!GHO.ph || !!BOT.ph || !!BOT.gold || BOT.quiet || BOT.due && state !== 'idle' && !bossClose() || digging());
+const pondX = (sea, x) => sea === 'pond' ? clamp(x, 124, 154) : x; // what can be reached from the pontoon
 const newNote = () => {
   const sea = seaNow(), pick = l => l[Math.floor(Math.random() * l.length)], n = bottles().read, v = n === 0 ? 'map' : n === 1 ? 'riddle' : pick(['map', 'riddle']), near = fw() ? .6 : 1;
-  if (v === 'map') { const m = pick(PLACES[sea]); return { v, sea, mark: m[0], x: Math.round(m[1] + (Math.random() - .5) * 28 * near), z: Math.round(m[2] + (fw() ? 20 : 30) + Math.random() * 22 * near), digs: [] }; }
+  if (v === 'map') { const m = pick(PLACES[sea]); return { v, sea, mark: m[0], x: pondX(sea, Math.round(m[1] + (Math.random() - .5) * 28 * near)), z: Math.round(m[2] + (fw() ? 20 : 30) + Math.random() * 22 * near), digs: [] }; }
   const m = pick(PLACES[sea]), room = Math.min(bedAt(m[1] * M) - 3, LINE[save.line] - 1); return { v, sea, mark: m[0], part: pick(Object.keys(HOURS).filter(p => p !== partOf(spell()))), deep: +pick(Object.keys(FATHOMS).filter((d, i) => !i || +d <= room)), sp: pick(GILDED[sea].slice(2)) };
 };
 // Called as a line is cast: is there a bottle for it? The first comes once a few fish have been landed; after that about one cast in twenty.
@@ -3918,7 +3919,7 @@ function noteChart(c, b) {
     cone: (x, y) => { for (let i = 0; i < 11; i++) q(STONE, x - 2 - i * .7, y - 11 + i, 5 + Math.round(i * 1.4), 1); q(RED, x - 2, y - 11, 5, 2); q('#9a8a68', x - 1, y - 16, 4, 3); q('#9a8a68', x + 1, y - 20, 6, 3); },
   };
   for (const [m, x, z] of list) { const a = Math.round(X(x)), y = Math.round(Y(z)); pics[m](a, y); q('#8b7a5c', a - 8, y, 17, 3); q(I, a - 9, y + 3, 19, 1); }
-  { const mk = w?.market || SEAMARKET, x = X(mk.x), y = Y(mk.z); q(I, x - 9, y + 5, 19, 1); q(RED, x - 8, y - 3, 17, 3); for (let i = 0; i < 4; i++) q(PALE, x - 6 + i * 4, y - 3, 2, 3); q(I, x - 7, y, 1, 5); q(I, x + 7, y, 1, 5); q(GOLD, x - 3, y - 10, 7, 4); q(GOLD, x + 4, y - 11, 2, 6); }
+  { const mk = b.sea === 'pond' ? { x: 164, z: -24 } : w?.market || SEAMARKET, x = X(mk.x), y = Y(mk.z); q(I, x - 9, y + 5, 19, 1); q(RED, x - 8, y - 3, 17, 3); for (let i = 0; i < 4; i++) q(PALE, x - 6 + i * 4, y - 3, 2, 3); q(I, x - 7, y, 1, 5); q(I, x + 7, y, 1, 5); q(GOLD, x - 3, y - 10, 7, 4); q(GOLD, x + 4, y - 11, 2, 6); }
   const x = Math.round(X(b.x)), y = Math.round(Y(b.z)); for (let i = 1; i < 14; i++) q('#8a3a22', 20 + (x - 26) * i / 14, 72 + (y - 72) * (i / 14) ** 1.6, 2, 1);
   for (const d of b.digs) { q('#4a3018', X(d.x) - 2, Y(d.z) - 2, 5, 5); q('#dcc68e', X(d.x) - 1, Y(d.z) - 1, 3, 3); } // where you have tried
   if (b.sea === seaNow()) { const u = Math.round(X(boatX / M)), w2 = Math.round(Y(boatZ)); q('#fff8e6', u - 7, w2 - 9, 15, 13); q('#1f5a78', u - 5, w2, 11, 2); q('#1f5a78', u - 4, w2 + 2, 9, 1); q('#1f5a78', u, w2 - 7, 1, 7); q('#2f8fbf', u + 1, w2 - 7, 4, 5); } // you
@@ -5037,7 +5038,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2), span = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
     const limb = (m, k, p, q) => along(b(m, k * 1.9, span(p, q) + k * 1.1, k * 1.9, ...mid(p, q)), p, q);
     const suit = wear === 'Dungarees' || wear === 'Oilskins', legs = CT ? k0(CT.legs) : suit ? main : wear === 'Hoodie' || wear === 'Jacket' ? jean : navy, body = wear === 'Dungarees' ? plain : wear === 'Life vest' ? navy : main; if (CT) { main.color.setHex(CT.coat); boot.color.setHex(CT.boot); }
-    for (const s of [1, -1]) { bendy(s); b(legs, .31, .66, .3, 0, .62, s * .19); into = knees[knees.length - 1]; shin(b(legs, .27, .44, .27, 0, .54, s * .19)); b(boot, .34, .34, .33, 0, .22, s * .19); b(boot, .2, .2, .33, .24, .15, s * .19); b(sole, .56, .08, .36, .08, .04, s * .19, .03); if (!suit && !CT) b(jean, .35, .1, .34, 0, .4, s * .19); }
+    for (const s of [1, -1]) { bendy(s); hips[hips.length - 1].userData.thigh = b(legs, .31, .66, .3, 0, .62, s * .19); into = knees[knees.length - 1]; shin(b(legs, .27, .44, .27, 0, .54, s * .19)); b(boot, .34, .34, .33, 0, .22, s * .19); b(boot, .2, .2, .33, .24, .15, s * .19); b(sole, .56, .08, .36, .08, .04, s * .19, .03); if (!suit && !CT) b(jean, .35, .1, .34, 0, .4, s * .19); }
     into = upper; b(dark, .5, .11, .78, 0, .98, 0); b(brass, .04, .1, .14, .25, .98, 0, .015); trim = slight; b(body, .48, .84, .76, 0, 1.42, 0, .07); b(skin, .24, .16, .24, 0, 1.87, 0);
     if (CT) CT.top(); CS?.();
     if (wear === 'Jacket') { b(plain, .04, .78, .22, .235, 1.42, 0, .015); b(main, .52, .74, .27, .015, 1.46, .265, .05); b(main, .52, .74, .27, .015, 1.46, -.265, .05); b(dark, .53, .1, .8, 0, 1.07, 0); b(main, .3, .2, .56, -.12, 1.85, 0, .06); for (const s of [1, -1]) { b(main, .2, .14, .12, .16, 1.83, s * .19); b(dark, .03, .72, .03, .27, 1.46, s * .125, .01); } b(plain, .02, .13, .15, .28, 1.6, .27, .01); b(hc, .02, .06, .06, .292, 1.6, .27, .01); b(dark, .02, .03, .18, .28, 1.3, .27, .01); b(dark, .02, .03, .18, .28, 1.3, -.27, .01); }
@@ -5056,6 +5057,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     into = hold; hold.visible = false; for (const s of [1, -1]) { const w = armR.position.z, sh = [.02, SHOULDER, s * w], el = [.12, 2.18, s * (w + .19)], h = [.2, 2.7, s * (w + .03)], cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, at = k => el.map((v, i) => v + (h[i] - v) * k);
       limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.66)); limb(skin, .085, at(.66), h); b(skin, .2, .18, .2, ...h); }
     into = stand; stand.visible = false; for (const s of [1, -1]) { const w = armR.position.z, sh = [.02, SHOULDER, s * w], el = [0, 1.36, s * (w + .07)], h = [.1, .98, s * (w + .08)], at = k => el.map((v, i) => v + (h[i] - v) * k), cuff = CT?.cuff ? k0(CT.cuff) : body; limb(body, .125, sh, el); limb(body, .12, el, at(.6)); limb(cuff, .128, at(.5), at(.7)); limb(skin, .085, at(.7), h); b(skin, .19, .18, .19, ...h); }
+    // Loose arms, for walking: each bends at the shoulder and the elbow. They hang straight down until ponG.arms() moves them.
+    const loose = [1, -1].map(s => { const w = armR.position.z * s, cuff = CT?.cuff ? k0(CT.cuff) : wear === 'Jacket' ? dark : wear === 'Oilskins' ? plain : body, z = w + s * .04, k = her ? .88 : 1, sh = joint(.02, SHOULDER, w, upper), el = joint(.02, SHOULDER - .4, z, sh); sh.visible = false; into = sh; limb(body, .125 * k, [.02, SHOULDER, w], [.02, SHOULDER - .4, z]); into = el; limb(body, .118 * k, [.02, SHOULDER - .4, z], [.02, SHOULDER - .62, z]); limb(cuff, .126 * k, [.02, SHOULDER - .58, z], [.02, SHOULDER - .66, z]); limb(skin, .085, [.02, SHOULDER - .66, z], [.02, SHOULDER - .76, z]); b(skin, .19, .2, .17, .02, SHOULDER - .78, z); return { sh, el }; });
     // Arms for the photo: each pose is [side, elbow, hand] twice.
     const poses = {}; for (const [n, l] of Object.entries({ Cuddle: w => [[1, [.34, 1.3, w + .1], [.62, 1.2, .3]], [-1, [.34, 1.3, -w - .1], [.62, 1.2, -.3]]], 'Side by side': w => [[1, [-.02, 1.38, w + .34], [.2, 1.08, w + .04]], [-1, [.12, 1.72, -w - .24], [.3, 1.9, -w - .46]]], Kiss: w => [[1, [.52, 1.52, .16], [.46, 1.72, -.5]], [-1, [.3, 1.5, -w - .22], [.42, 1.72, -w - .42]]],
       // How a catch is held up, by its size (see stanceOf): off the rod with the line in the other hand, by the lip, and out across both hands.
@@ -5091,7 +5094,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (let i = 0; i < 8; i++) { const o = new T.Group(); o.position.x = i ? .75 : 0; at.add(o); at = o; rods.push(o); const w = (.036 - i * .0032) * RD.w; bit(CYL, cane, w, .76, w, .375, 0, 0, o).rotation.z = Math.PI / 2; bit(CYL, wrap, w * 1.35, .05, w * 1.35, .72, 0, 0, o).rotation.z = Math.PI / 2; if (i) bit(TYRE, steelM, .1, .1, .1, .7, -.055, 0, o).rotation.y = Math.PI / 2; }
     const end = new T.Object3D(); end.position.x = .75; at.add(end);
     bit(CYL, steelM, .1, .13, .1, .24, -.13, 0, rodG).rotation.x = Math.PI / 2; bit(CYL, wrap, .105, .03, .105, .24, -.13, .06, rodG).rotation.x = Math.PI / 2; const crank = new T.Group(); crank.position.set(.24, -.13, .1); rodG.add(crank); bit(BOX, steelM, .2, .03, .02, .06, 0, 0, crank); bit(ROUND, dark, .035, .035, .05, .15, 0, .03, crank);
-    g.userData.rig = { hips, knees, poses, rodAt, stand, upper, hd, armR, armL, hold, rodG, rods, end, crank, lean: 0, bend: .05, yaw: 0, nod: 0, turn: 0, wave: 0, party: 0, sad: 0, pop: 0, seen: reveal, ...(kept ? { lean: kept.lean, bend: kept.bend, yaw: kept.yaw, seen: kept.seen, pop: 1 } : {}) };
+    g.userData.rig = { hips, knees, loose, poses, rodAt, stand, upper, hd, armR, armL, hold, rodG, rods, end, crank, lean: 0, bend: .05, yaw: 0, nod: 0, turn: 0, wave: 0, party: 0, sad: 0, pop: 0, seen: reveal, ...(kept ? { lean: kept.lean, bend: kept.bend, yaw: kept.yaw, seen: kept.seen, pop: 1 } : {}) };
   };
   const steelM = mat(0x9aa3a8, { flatShading: false, shininess: 90, specular: 0x777777 }); steelM.dispose = () => {}; // shared by every rod
   // The angler comes to life: turns to the cast, whips the rod, cranks the reel, leans into a fight, and jumps for joy over a catch.
@@ -5821,8 +5824,8 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const catchView = t => {
     const f = part === 'tank' ? prize : reveal[0], key = reveal.length ? part + (part === 'tank' ? tankSea : '') + cam.aspect.toFixed(2) : '';
     if (key !== scened) { const same = scened?.slice(0, 4) === key.slice(0, 4); scened = key; if (!same) born = t; strike(bang); strike(tank); bang = tank = null; camSide = Math.cos(boat.rotation.y) < 0 ? -1 : 1; if (key && part === 'new') bang = makeBang(reveal[0]); if (key && part === 'tank') tank = makeTank(tankSea); }
-    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !(WK.ashore() && state === 'idle') && !COOK.on && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false; strand.visible = strand2.visible = false; if (R.rodG.scale.x !== 1) { R.rodG.position.copy(R.rodAt); R.rodG.rotation.set(0, 0, .75); R.rodG.scale.setScalar(1); }
-    if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
+    const u = calm?.matches ? 9 : t - born, R = boat.userData.man.userData.rig, up = trophy(); stageG.visible = !!(bang || tank); line.visible = !key && !((WK.ashore() || ponG.carry > .02) && state === 'idle') && !COOK.on && !stall.open && !yard.open; R.hold.visible = up; R.armL.visible = R.armR.visible = R.rodG.visible = !up && !stall.open; R.stand.visible = stall.open && !up; if (up && CAT.has) { R.hold.visible = false; R.armL.visible = R.armR.visible = true; } for (const n in R.poses) R.poses[n].visible = false; strand.visible = strand2.visible = false; if (R.rodG.scale.x !== 1) { R.rodG.position.copy(R.rodAt); R.rodG.rotation.set(0, 0, .75); R.rodG.scale.setScalar(1); }
+    ponG.arms(R); if (!key) return; if (stageG.visible) { stageG.position.copy(cam.position); stageG.quaternion.copy(cam.quaternion); }
     if (part === 'new') { const dt = clamp(t - swum, 0, .1); swum = t; if (!spun.own) spun.a = .32 + Math.sin(t * .9) * .38; else if (spun.x == null) { spun.a += spun.v * dt; spun.v *= Math.exp(-dt * 2.5); } const near = .7; /* the same picture from closer by, so a long fish turned end on stays clear of the letters */ const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D).multiplyScalar(near); stageG.localToWorld(v); pose(f, v, near * Math.min(vw * .68, vh * (tall ? .43 : .68)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), spun.a, Math.sin(t * 1.7) * .04 - .07); }
     else if (up && snap) snapPose(t, f, R);
     else if (up) holdUp(f, t, u, R);
@@ -6410,7 +6413,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     WG.q.copy(cam.quaternion); cam.position.lerp(wv1.set(x, slim ? 76 : 44, Z + (slim ? 92 : 62)), k); cam.position.x += Math.sin(clock * 47) * j; cam.position.y += Math.sin(clock * 39) * j; cam.lookAt(wv2.set(x, slim ? -10 : -7, Z + 2)); WG.q2.copy(cam.quaternion); cam.quaternion.copy(WG.q).slerp(WG.q2, k); };
   // ---- The pontoon, the angler sitting on it, and the cat beside them ----
   // The deck stays where it is; the boat group is only the angler, who moves along it. Its planks are at y .87, like a boat's.
-  const ponG = { g: null, pose: CP.sleep, catYaw: 0, trot: false, cx: null, cz: 0, off: .5, foot: 0, beat: 0, // beat: where the legs are in their stride
+  const ponG = { g: null, pose: CP.sleep, catYaw: 0, trot: false, cx: null, cz: 0, off: .5, foot: 0, carry: 0, beat: 0, // beat: where the legs are in their stride. carry: 0 both hands on the rod, 1 it is over the shoulder
     build() {
       const g = this.g = new T.Group(), l = [], lit = [], rr = seeded(154), some = a => a[Math.floor(rr() * a.length)], Z = PON.Z, T0 = .87; scene.add(g);
       const b = (c, w, h, d, x, y, z, a = 0, r = 0) => l.push([w, h, d, x, y, z, c, a, r]), WOOD = [0xb98a58, 0xa97a4a, 0xc49664, 0x9e7044, 0xb58250], DARK = 0x5a3f28, FLOAT = 0x2f6f9c;
@@ -6424,25 +6427,41 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       const bucket = (x, z, c) => { b(c, .6, .55, .6, x, T0 + .28, z, .3); b(0xe8e4d8, .66, .06, .66, x, T0 + .52, z, .3); b(0xdfe8ec, .3, .12, .12, x + .05, T0 + .6, z, .8); }, tin = (x, z) => { b(0x3f7a52, .85, .38, .5, x, T0 + .19, z, .2); b(0x32633f, .9, .1, .55, x, T0 + .42, z, .2); b(0xe0a92e, .12, .1, .06, x + .06, T0 + .3, z + .26, .2); }, flask = (x, z) => { b(0xc23b2e, .24, .52, .24, x, T0 + .26, z); b(0xe8e4d8, .2, .16, .2, x, T0 + .6, z); b(0xe8e4d8, .2, .18, .2, x + .36, T0 + .09, z + .1); };
       const ice = (x, z) => { b(0xeef3f2, 1.2, .46, .8, x, T0 + .23, z, .05); b(0x2c7fae, 1.28, .17, .88, x, T0 + .54, z, .05); }, net = (x, z) => { b(0x8a6238, .1, 3, .1, x, T0 + 1.4, z, 0, -.12); for (const [w, h, X, Y] of [[1, .09, 0, 0], [1, .09, 0, 1], [.09, 1, -.5, .5], [.09, 1, .5, .5]]) b(0xe0a92e, w, h, .09, x + .25 + X, T0 + 2.8 + Y, z); for (let i = 0; i < 4; i++) { b(0xdfe8d8, .04, .95, .04, x - .05 + i * .2, T0 + 3.3, z - .06); b(0xdfe8d8, .95, .04, .04, x + .25, T0 + 2.95 + i * .22, z - .06); } };
       const pads = (X, z0) => { for (let i = 0; i < 9; i++) { const x = X + (rr() - .5) * 9, z = z0 + (rr() - .5) * 4, s = .9 + rr() * .9; b(some([0x3f9440, 0x54aa4a, 0x348238]), s * 1.7, .16, s * 1.5, x, .24, z, rr() * 3); if (rr() < .4) { b(0xf6a8c8, .7, .4, .7, x, .5, z, .4); b(0xfff0f4, .42, .4, .42, x, .76, z, .9); } } };
-      // From the bank on the left right across the pond, with a way off to the hut. The village has the last stretch, up to the bank on the right.
-      deck(-6, 152, Z - 1.5, Z + 1.5, true); deck(15.4, 18.6, Z - 10.2, Z - 1.5);
-      for (let x = 4, i = 0; x < 152; x += 9, i++) { if (x < 14 || x > 20) post(x, Z - 1.7, i % 3 === 1); if (i % 3 === 0 && x > 20) rope(x - 9, x, Z - 1.7); if (i % 4 === 1) ring(x, T0 + .95, Z - 1.4); }
-      for (const x of [38, 74, 107]) { tin(x, Z - 1); bucket(x + 1.4, Z - 1, x === 74 ? 0xc23b2e : 0x4f7fa0); } net(47, Z - 1.5); net(98, Z - 1.5); flask(61, Z - 1.1); ice(88, Z - 1); for (const x of [30, 66, 96, 138]) pads(x, Z - 5.6);
+      // Out over the water from the village, which has the last stretch, up to the bank.
+      deck(PON.END, 152, Z - 1.5, Z + 1.5, true);
+      const E = PON.END; post(E + .4, Z - 1.7, true); post(E + .4, Z + 1.7); post(E + 8.4, Z - 1.7); rope(E + .4, E + 8.4, Z - 1.7); rope(E + 8.4, 157, Z - 1.7); ring(E + 8.4, T0 + .95, Z - 1.4);
+      tin(E + 3, Z - 1); bucket(E + 4.4, Z - 1, 0x4f7fa0); net(E + 11.4, Z - 1.5); flask(E + 9.8, Z - 1.1); ice(E + 13.4, Z - 1); pads(E - 5, Z - 6.5); pads(E + 9, Z - 6);
       boxes3(l, solidM, g); boxes3(lit, shineM, g);
     },
     step(t, dt, first) {
-      const on = onPon(); if (!on) { if (this.g) this.g.visible = false; this.cx = null; return; } if (!this.g) this.build(); this.g.visible = true; const up = WK.ashore(); this.beat += dt * 9 * (1 + PON.run * .5);
+      const on = onPon(); if (!on) { if (this.g) this.g.visible = false; this.cx = null; return; } if (!this.g) this.build(); this.g.visible = true; const up = WK.ashore(); this.beat += dt * (13 + PON.run * 5); { const to = WK.ashore() || PON.still < .3 && !PON.busy() && state === 'idle' ? 1 : 0; this.carry = first || Math.abs(to - this.carry) < .01 ? to : this.carry + (to - this.carry) * (1 - Math.exp(-dt * 11)); }
       const sit = !PON.busy() && PON.still > .7 && !up; PON.seat = first ? +sit : clamp(PON.seat + (sit ? 1.9 : -3.2) * dt, 0, 1); const k = this.ease(), to = PON.still < .3 || up ? 0 : PON.side * .5; this.off = first ? to : this.off + (to - this.off) * (1 - Math.exp(-dt * 5));
       boat.rotation.x = boat.rotation.z = 0; boat.position.y = this.g.position.y = Math.sin(t * .9) * .035; boat.position.y += WK.land(boatX * S); boat.position.z = boatZ + this.off * (1 - k) + PON.side * 1.17 * k; boat.userData.l.intensity = 2.4 - 1.7 * wthr.light;
     },
     ease: () => PON.seat * PON.seat * (3 - 2 * PON.seat),
-    // The legs: walking, or sitting with the thighs level with the deck and the shins over the edge, feet swinging a little.
-    legs(R, k, walk, t) { R.hips.forEach((h, i) => { const n = R.knees[i], u = n.userData; h.rotation.z = k * 1.5 + walk * Math.sin(this.beat) * (i ? -.6 : .6); n.rotation.z = -k * (1.5 - Math.sin(t * 1.5 + i * 1.3) * .16) - walk * Math.max(0, Math.sin(this.beat + (i ? 0 : Math.PI))) * .5; n.children.forEach(o => { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 - (o === u.shin ? .32 : .26) * k; }); u.shin.visible = k > .1; }); },
-    stand() { const R = boat.userData.man?.userData.rig; if (R) this.legs(R, 0, 0, 0); }, // before a copy is made of the angler
+    // The legs: walking, or sitting with the thighs level with the deck and the shins over the edge, feet swinging a little. While walking the knee sits higher, the trouser leg is cut at it and the shin shows.
+    // Gives back how far the body drops, so that the lower foot is always on the ground.
+    legs(R, k, walk, t) {
+      const run = PON.run, up = Math.min(1, walk * 4), rise = .22 * up; let low = 0;
+      R.hips.forEach((h, i) => {
+        const n = R.knees[i], u = n.userData, a = this.beat + (i ? Math.PI : 0), hip = walk * (Math.sin(a) * (.56 + run * .24) + .06 + run * .16), bend = walk * (.1 + run * .22 + Math.max(0, Math.cos(a - .35)) ** 1.4 * (.95 + run * .75));
+        h.rotation.z = k * 1.5 + hip; n.rotation.z = -k * (1.5 - Math.sin(t * 1.5 + i * 1.3) * .16) - bend; n.position.y = .4 - HIP + rise; low = Math.max(low, (.55 - rise) * Math.cos(hip) + (.4 + rise) * Math.cos(hip - bend));
+        const q = h.userData.thigh; q.scale.y = 1 - .42 * up; q.position.y = .62 - HIP + .14 * up;
+        n.children.forEach(o => { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 - (o === u.shin ? .32 : .26) * k - rise - (o === u.shin ? .03 * up : 0); }); u.shin.visible = k > .1 || up > 0;
+      }); return walk ? HIP - low : 0;
+    },
+    // Over what catchView() has just set out: loose arms that swing against the legs, with the rod over the far shoulder. In the village it has been left on the pontoon.
+    arms(R) {
+      const c = onPon() && state === 'idle' && !dressing && !reveal.length && !COOK.on && !stall.open ? this.carry : 0, on = c > .02, up = WK.ashore(), w = this.walk, run = PON.run, k = c * c * (3 - 2 * c); R.loose.forEach(o => o.sh.visible = on);
+      if (!on) { if (this.held) { this.held = false; R.rodG.position.copy(R.rodAt); R.rodG.rotation.z = .75; } return; } this.held = true; R.armL.visible = R.armR.visible = false; R.rodG.visible = !up; if (up) for (const o of [R.hold, R.stand]) o.visible = false;
+      R.loose.forEach(({ sh, el }, i) => { const swing = -Math.sin(this.beat + (i ? Math.PI : 0)) * w, rod = i && !up, a = rod ? .35 + swing * .05 : .04 + swing * (.5 + run * .35) - run * w * .1, b = rod ? 1.9 : .14 + w * (.2 + run * 1.2) + Math.max(0, swing) * .35; sh.rotation.set(rod ? 0 : (i ? .06 : -.06), 0, .45 + (a - .45) * k); el.rotation.z = 1.05 + (b - 1.05) * k; });
+      R.rodG.position.set(R.rodAt.x + (.42 - R.rodAt.x) * k, R.rodAt.y + (1.61 - HIP - R.rodAt.y) * k, R.rodAt.z + (R.loose[1].sh.position.z - .04 - R.rodAt.z) * k); R.rodG.rotation.z = .75 + 1.8 * k;
+    },
+    stand() { const R = boat.userData.man?.userData.rig; if (R) { this.legs(R, 0, 0, 0); R.loose.forEach(o => o.sh.visible = false); } }, // before a copy is made of the angler
     sit(g, R, t) {
-      if (!onPon()) return; const k = this.ease(), walk = PON.still < .3 ? Math.min(1, daily ? Math.abs(knots[0]) * 1.4 : WK.pace * 1.2) : 0; if (WK.ashore() && !dressing && !reveal.length) { R.rodG.visible = R.stand.visible = R.hold.visible = false; for (const n in R.poses) R.poses[n].visible = false; R.armL.visible = R.armR.visible = true; } // the rod is left on the pontoon
-      g.position.y += -.79 * g.scale.y * k + walk * Math.abs(Math.sin(this.beat)) * .1; this.legs(R, k, walk, t); if (state === 'idle') R.upper.rotation.z -= k * .06 + PON.run * walk * .2;
-      const foot = Math.floor(this.beat / Math.PI); if (walk > .5 && foot !== this.foot) tell('step'); this.foot = foot;
+      if (!onPon()) return; const k = this.ease(), walk = PON.still < .3 ? Math.min(1, daily ? Math.abs(knots[0]) * 1.4 : WK.pace * 1.2) : 0; this.walk = walk;
+      g.position.y += -.79 * g.scale.y * k - this.legs(R, k, walk, t) + PON.run * walk * Math.abs(Math.cos(this.beat)) * .13; if (state === 'idle') { R.upper.rotation.z -= k * .06 + walk * (.05 + PON.run * .2); R.upper.rotation.y += walk * Math.sin(this.beat) * (.1 + PON.run * .08); R.hd.rotation.y -= walk * Math.sin(this.beat) * .08; }
+      const foot = Math.floor(this.beat / Math.PI + .5); if (walk > .5 && foot !== this.foot) tell('step'); this.foot = foot;
     },
     // The cat lies beside you. It trots after you when you walk, sits up to watch the line while you fish, and dozes off when nothing happens. When the line snaps it jumps clear of you, and it keeps clear of the grill.
     cat(t, dt) {
@@ -6454,8 +6473,14 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     } };
   // ---- The village by the pond ----
   // Four shops along a paved street on the bank, open at the front, with someone behind each counter. Built the first time you are at the pond.
+  const SIGN = { face: ['#4a3222', '#432c1d', '#4d3525'], ink: '#f6e3b8', frame: 0x2a1c13, iron: 0x1d2024 }; // the shop signs' colours; the line round each is the last colour in NAMES
   const villG = { g: null,
-    sign(txt, w, h, x, y, z, bg = '#7a5230', fg = '#f6e0c0') { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 512; c.height = Math.round(512 * h / w); q.fillStyle = bg; q.fillRect(0, 0, 512, c.height); q.strokeStyle = 'rgba(0,0,0,.35)'; q.lineWidth = 16; q.strokeRect(0, 0, 512, c.height); q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; let s = c.height * .62; do q.font = '700 ' + (s -= 2) + 'px Grandstander, sans-serif'; while (q.measureText(txt).width > 450); q.fillText(txt, 256, c.height / 2 + 4); const t = new T.CanvasTexture(c), m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); m.position.set(x, y, z); return m; },
+    // The painted face of a sign: planks with the grain showing, a coloured line round the edge, and the name as big as it will go.
+    sign(txt, w, h, x, y, z, line) {
+      const c = document.createElement('canvas'), q = c.getContext('2d'), W = c.width = 1024, H = c.height = Math.round(1024 * h / w), rr = seeded(txt.length * 31), F = SIGN.face; for (let i = 0; i < 3; i++) { q.fillStyle = F[i]; q.fillRect(0, i * H / 3, W, H / 3); q.fillStyle = 'rgba(0,0,0,.4)'; q.fillRect(0, i * H / 3, W, 5); } for (let i = 0; i < 90; i++) { q.fillStyle = i % 2 ? 'rgba(0,0,0,.13)' : 'rgba(255,220,170,.05)'; q.fillRect(rr() * W, rr() * H, 60 + rr() * 260, 3); }
+      q.strokeStyle = line; q.lineWidth = 12; q.strokeRect(24, 24, W - 48, H - 48); q.textAlign = 'center'; q.textBaseline = 'alphabetic'; let s = H * .74, m; do { q.font = '800 ' + (s -= 2) + 'px Grandstander, sans-serif'; m = q.measureText(txt); } while (m.width > W - 130); const Y = H / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; q.fillStyle = 'rgba(0,0,0,.55)'; q.fillText(txt, W / 2 + 5, Y + 7); q.fillStyle = SIGN.ink; q.fillText(txt, W / 2, Y);
+      const t = new T.CanvasTexture(c), o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t })); t.anisotropy = 8; o.position.set(x, y, z); return o;
+    },
     build() {
       const g = this.g = new T.Group(), rr = seeded(77), some = a => a[Math.floor(rr() * a.length)], l = [], lit = []; scene.add(g);
       const b = (c, w, h, d, x, y, z, a = 0, r = 0) => l.push([w, h, d, x, y, z, c, a, r]), WOOD = [0xb98a58, 0xa97a4a, 0xc49664, 0x9e7044, 0xb58250], DARK = 0x5a3f28, CREAM = 0xf4ecd8, lamp = (x, y, z, s = .5) => lit.push([s, s, s, x, y, z, 0xffd890]);
@@ -6473,14 +6498,16 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
         tackle: (x, y, z) => { folk(x + 1, y, z + 1.4, 0x3f7a52, 0x2a4468, 0xdfae8c, 0xe0c890); counter(x + .4, y, z + 3.2, 6, ''); for (let i = 0; i < 5; i++) rodUp(x - 3.6 + i * .5, y, z + .7, [0xc23b2e, 0x2f6f9c, 0xe0a92e, 0x2a2f33, 0x3f7a52][i], .06); b(0x8f6239, 5, 2, .16, x + 1.2, y + 4.2, z + .35); for (let i = 0; i < 12; i++) bait(x - .8 + i % 6 * .8, y + 4.8 - Math.floor(i / 6), z + .5, [0xf0402c, 0xffcf4a, 0x39b8d8, 0xd95fc0, 0x6fd08c, 0xff8a5c][(i * 5 + (i > 5)) % 6]); },
         clothes: (x, y, z) => { folk(x - 2.6, y, z + 2.2, 0x6a4a94, 0xb02a26, 0xf0cdb4, CREAM); b(DARK, 5, .16, .16, x + 1, y + 3.4, z + .8); for (const e of [-1.4, 3.4]) b(DARK, .16, 3.4, .16, x + e, y + 1.7, z + .8); for (let i = 0; i < 6; i++) { const c = [0xe0701f, 0x1d2f52, 0x5f7c8f, 0x9c2020, 0x5f6d3a, 0xc9b48a][i], X = x - .9 + i * .8; b(c, .6, 1.4, .4, X, y + 2.5, z + .8); for (const e of [.36, -.36]) b(c, .16, .9, .3, X + e, y + 2.7, z + .8); } suit(x + .2, y, z + 3, 0xe0a81c, 0xe0a81c); suit(x + 2.6, y, z + 3, 0x9c2020, 0x2a2d31); },
         yard: (x, y, z) => { hull(x - .2, y, z + 2.4, 0xc23b2e); folk(x + 3, y, z + 1.2, 0x2f6f9c, 0xe0a92e, 0x7f5334); for (let i = 0; i < 3; i++) b([0x2f6f9c, 0xe0a92e, 0x3f7a52][i], .7, .7, .7, x - 3.4 + i * .8, y + .35, z + 4.1 - i * .1); for (const e of [-2, 0, 2]) b(0xc49664, .24, 3.6, .24, x + e, y + 2.6, z + .5, 0, .5); b(0x8f6239, 1.4, .5, .16, x - .2, y + 4.6, z + .5); } };
-      const NAMES = { fish: ['Fish market', 0xc23b2e, '#5e2620'], tackle: ['Tackle shop', 0x3f7a52, '#22392e'], clothes: ['Clothes', 0x6a4a94, '#35294a'], yard: ['Boatyard', 0x2f6f9c, '#1f3448'] }, y = 2.03;
+      const NAMES = { fish: ['Fish market', 0xc23b2e, '#c4473a'], tackle: ['Tackle shop', 0x3f7a52, '#5c9a6e'], clothes: ['Clothes', 0x6a4a94, '#8a68b8'], yard: ['Boatyard', 0x2f6f9c, '#4f8fb8'] }, y = 2.03;
       const planks = (x0, x1, z0, z1, y) => { const n = Math.round((x1 - x0) / .62), w = (x1 - x0) / n; for (let i = 0; i < n; i++) b(some(WOOD), w - .05, .18, z1 - z0 + (rr() - .5) * .14, x0 + (i + .5) * w, y - .09 + (rr() - .5) * .03, (z0 + z1) / 2); };
       planks(151.8, 164, PON.Z - 1.5, PON.Z + 1.5, .87); for (const z of [-1.38, 1.38]) b(DARK, 12.2, .28, .2, 158, .56, PON.Z + z); for (let x = 153.4; x < 163; x += 4.2) for (const z of [-.8, .8]) b(0x2f6f9c, 2, .8, 1, x, .08, PON.Z + z); for (const x of [157, 163]) { b(0x6b4a2e, .42, 40, .42, x, -18, PON.Z - 1.7); post(x, PON.Z - 1.7, .87, 1.6); }
       for (let i = 0; i < 10; i++) b(some(WOOD), .58, .18, 3, 163.3 + i * .62, .8 + (i + .5) * .116, PON.Z, 0, .18);
       for (let x = 168.6; x < 221; x += 1.3) for (let z = -21.6; z <= -13.6; z += 1.3) b(some([0xa39a88, 0x958c7a, 0xaea591, 0x8a8372]), 1.22, .3, 1.22, x, y - .15 + (rr() - .5) * .06, z);
       const tub = (x, z) => { b(0x8a5a30, 1.3, .8, 1.3, x, y + .4, z); b(0x4f9a3a, 1.2, .4, 1.2, x, y + .95, z); for (let i = 0; i < 5; i++) b(some([0xf2d04a, 0xe86a7a, 0xf4f0e6, 0xb07ae0]), .34, .34, .34, x + (rr() - .5) * .9, y + 1.25, z + (rr() - .5) * .9); };
       for (const k in WK.SHOPS) { const X = WK.SHOPS[k][0], c = NAMES[k][1], z = -29.4, W = 9.6; b(0xdccba4, W, 5.4, .3, X, y + 2.7, z); for (const e of [-1, 1]) { b(0xdccba4, .3, 5.4, 5, X + e * W / 2, y + 2.7, z + 2.4); b(DARK, .4, 5.6, .4, X + e * W / 2, y + 2.8, z + 5); } planks(X - W / 2, X + W / 2, z, z + 5.4, y + .02); b(DARK, W + .4, .5, .4, X, y + 5.5, z + 5);
-        for (let r = 0; r < 5; r++) b(r % 2 ? c : tcMul(c, .82), W + 1.4, .9, 7.4 - r * 1.5, X, y + 6.1 + r * .85, z + 2.4); awn(X, y + 5.2, z + 5, W, 2, c); goods[k](X, y, z); sign(NAMES[k][0], 6.8, 1.7, X, y + 7, z + 6.5, NAMES[k][2]); b(DARK, .25, 1.4, .8, X - 2.5, y + 6.4, z + 6.1); b(DARK, .25, 1.4, .8, X + 2.5, y + 6.4, z + 6.1); for (const e of [-3, 3]) lamp(X + e, y + 4.7, z + 4.2, .45); tub(X + 6.2, -23.4); }
+        for (let r = 0; r < 5; r++) b(r % 2 ? c : tcMul(c, .82), W + 1.4, .9, 7.4 - r * 1.5, X, y + 6.1 + r * .85, z + 2.4); awn(X, y + 5.2, z + 5, W, 2, c); goods[k](X, y, z); 
+        // The sign hangs clear of the roof and the awning, from two iron arms.
+        sign(NAMES[k][0], 7.2, 1.7, X, y + 7.05, z + 7.32, NAMES[k][2]); b(SIGN.frame, 7.6, 2.1, .26, X, y + 7.05, z + 7.17); for (const e of [-2.7, 2.7]) { b(SIGN.iron, .16, .16, 3.4, X + e, y + 8.75, z + 5.7); b(SIGN.iron, .28, .28, .28, X + e, y + 8.75, z + 7.4); for (let i = 0; i < 3; i++) b(SIGN.iron, i % 2 ? .1 : .2, .24, i % 2 ? .2 : .1, X + e, y + 8.55 - i * .2, z + 7.17); } for (const e of [-3, 3]) lamp(X + e, y + 4.7, z + 4.2, .45); tub(X + 6.2, -23.4); }
       const c3 = new T.Color(), hsl = {}; for (const q of l) { c3.set(q[6]).getHSL(hsl); q[6] = c3.setHSL(hsl.h, hsl.s * .6, hsl.l * .52).getHex(); } // deeper and quieter than they are written above
       boxes3(l, solidM, g); if (lit.length) boxes3(lit, shineM, g);
     },
@@ -8619,6 +8646,7 @@ const boot = d => {
   // the new trip lists went in before each water's last one, so anyone part of the way through a last list is still on it
   if (save.promise == null && save.goals?.at) for (const [k, n] of Object.entries({ pond: 1, river: 3, north: 4, arctic: 4, tropic: 4, dino: 2 })) if (save.goals.at[k] === TRIPS[k].length - 1 - n) save.goals.at[k] = TRIPS[k].length - 1;
   save.promise ??= old && nextWater() || '';
+  if (save.bottle?.v === 'map' && save.bottle.sea === 'pond' && save.bottle.x < 124) Object.assign(save.bottle, { x: pondX('pond', save.bottle.x + { mill: 86, tent: 77, crow: 68 }[save.bottle.mark]), digs: [] }); // a map from before the pontoon was a short one: the X moves with its landmark
   save.landed ??= Object.values(save.log.sp || {}).reduce((a, s) => a + s.n * s.kg * .4, 0); // from before strength was counted: a fair guess from each kind's number and its record
   save.first ??= save.log.n || save.sea !== 'pond' ? 6 : 0;
   // once, when boats began to open waters: whoever is past the pond keeps the rowing boat they had for nothing, and a pond player has none yet
