@@ -175,12 +175,13 @@ button:active{transform:translateY(1px)}
 #fg-way i{font-style:normal;color:#ffc94d}
 #fg-way.sell{background:#e0a52e;border-color:#ffdc85;color:#1b1406;font-size:20px;min-height:56px;padding:5px 28px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 #fg-way.sell small{color:#3d2c08;font-size:14px}
-.dressing .pad,.dressing #fg-gauge,.stage:has(.menu:not([hidden])) .pad{display:none}
-/* What just happened, over the picture for as long as it takes to read. It clears the buttons under it, and comes to the bottom when the menu is open. */
-#fg-log{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);z-index:9;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 20px));padding:9px 16px;background:var(--slab);color:var(--foam);font-size:15px;line-height:1.4;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.dressing #fg-gauge,:is(.dressing,.stage:has(:is(#fg-menu,#fg-waters):not([hidden]))) .pad>:not(#fg-log){display:none}
+/* What just happened, over the picture for as long as it takes to read. It stands on top of the prompt and the buttons, however tall they are, so it never covers them. With the menu open they are away and it comes to the bottom. */
+#fg-log{max-width:min(520px,100%);padding:9px 16px;background:var(--slab);color:var(--foam);font-size:15px;line-height:1.4;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #fg-log.up{opacity:1;visibility:visible}
-.stage:has(#fg-fight:not([hidden])) #fg-log{bottom:calc(env(safe-area-inset-bottom,0px) + 186px)}
-.stage:has(:is(#fg-menu,#fg-waters):not([hidden])) #fg-log{bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--foam);color:#0b0e14}
+:is(.dressing,.at-stall,.stage:has(:is(#fg-menu,#fg-waters):not([hidden]))) .pad{z-index:9}
+:is(.dressing,.at-stall) #fg-log{margin-bottom:122px}
+.stage:has(:is(#fg-menu,#fg-waters):not([hidden])) #fg-log{background:var(--foam);color:#0b0e14}
 .showing #fg-log{display:none}
 @media (max-width:640px){
 #fg-go{min-width:150px;min-height:60px}
@@ -265,14 +266,14 @@ button:active{transform:translateY(1px)}
 #fg-won{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;font-family:var(--head);color:#fff8e6;background:rgba(5,9,13,.6)}
 #fg-won .bdg{width:min(210px,44vw,34vh);height:min(210px,44vw,34vh);animation:slap .42s cubic-bezier(.2,1.5,.4,1) both}#fg-won b{font-weight:700;font-size:clamp(34px,9vw,58px);line-height:1;text-transform:uppercase;background:#d8352b;padding:.08em .3em .12em}#fg-won p{margin:0;font-size:19px;max-width:24em;text-shadow:0 1px 6px #000}#fg-won button{min-height:54px;padding:0 34px;border:0;border-radius:30px;background:#fff8e6;color:#0b0e14;font:600 19px var(--head)}
 @keyframes slap{from{opacity:0;transform:rotate(-14deg) scale(2.6)}}@media (prefers-reduced-motion:reduce){#fg-won .bdg,.goal.new i{animation:none}}
-@media (max-width:820px){.stage:has(#fg-goal:not([hidden])) #fg-way{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}.stage:has(#fg-goal:not([hidden])):has(#fg-way:not([hidden])) #fg-log{bottom:calc(env(safe-area-inset-bottom,0px) + 194px)}}
+@media (max-width:820px){.stage:has(#fg-goal:not([hidden])) #fg-way{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}.stage:has(#fg-goal:not([hidden])):has(#fg-way:not([hidden])) #fg-log{margin-bottom:72px}}
 #fg-goal>button{display:block;width:100%;border:0;border-radius:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;line-height:1.25}#fg-goal>button+button{border-top:2px solid #33474f;margin-top:5px;padding-top:7px}
 #fg-col .book{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #fg-orders h3{margin:6px 0 0;font:500 17px var(--head);color:#cfdadb}#fg-col h3{margin:14px 0 8px;font:500 14px var(--head);color:#cfdadb}#fg-goal .goal{padding-top:3px}
 #fg-orders>div>*{flex:none}.stars{display:block;margin-top:2px}
 @media (min-width:641px){.plate:has(.gain){bottom:84px}}
 /* The clothes stall. */
-.at-stall .bar,.at-stall .pad,.at-stall #fg-gauge,.at-stall #fg-way{display:none}
+.at-stall .bar,.at-stall .pad>:not(#fg-log),.at-stall #fg-gauge,.at-stall #fg-way{display:none}
 #fg-stall{pointer-events:auto;min-height:46px;padding:4px 24px;border:0;border-radius:26px;background:#6a4a94;color:#fff;font:600 17px var(--head)}#fg-stall:hover{background:#7a58a8}
 #fg-rack{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:10px 14px 12px;background:rgba(15,26,32,.96);color:#fff8e6;display:flex;flex-direction:column;gap:8px;font-family:var(--head)}
 #fg-rack .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center}#fg-rack h2{margin:0;font-weight:700;font-size:28px;line-height:1.05;text-transform:uppercase}#fg-rack small{color:#b9c6c8;font:14px "Segoe UI",system-ui,sans-serif}
@@ -283,13 +284,13 @@ button:active{transform:translateY(1px)}
 #fg-rack .end{display:flex;justify-content:space-between;align-items:center;gap:8px}#fg-rack .end button{background:none;font-weight:400;font-size:16px;color:#c6d0d2;padding:0 4px}#fg-rack .purse{color:#ffd35c;font-size:20px;font-weight:600}
 #fg-note{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:4;width:max-content;max-width:90%;padding:8px 18px;background:#ffd35c;color:#0b0e14;text-align:center;font:600 20px/1.2 var(--head);pointer-events:none}
 #fg-rack[hidden],#fg-note[hidden]{display:none}
-@media (max-width:820px){.stage:has(#fg-goal:not([hidden])):has(#fg-stall:not([hidden])) #fg-way{bottom:calc(env(safe-area-inset-bottom,0px) + 184px)}.stage:has(#fg-goal:not([hidden])):has(#fg-stall:not([hidden])):has(#fg-way:not([hidden])) #fg-log{bottom:calc(env(safe-area-inset-bottom,0px) + 250px)}}
+@media (max-width:820px){.stage:has(#fg-goal:not([hidden])):has(#fg-stall:not([hidden])) #fg-way{bottom:calc(env(safe-area-inset-bottom,0px) + 184px)}}
 @media (min-width:641px) and (max-height:480px){#fg-rack{gap:4px;padding:8px 14px}#fg-rack h2{font-size:22px}#fg-rack .ar{height:44px}#fg-rack .main{min-height:44px}#fg-rack .note{display:none}}
 @media (min-width:641px){#fg-rack{left:auto;right:3%;bottom:auto;top:50%;transform:translateY(-50%);width:min(430px,46%);max-height:96%;overflow:auto;padding:16px}}
 /* The lure box and the tackle shop. */
 #fg-tk[hidden],#fg-box[hidden],#fg-tkgo[hidden]{display:none}.shops{display:flex;gap:8px}
 #fg-tkgo{pointer-events:auto;min-height:46px;padding:4px 24px;border:0;border-radius:26px;background:#1f6f4a;color:#fff;font:600 17px var(--head)}#fg-tkgo:hover{background:#278a5c}
-#fg-box{position:absolute;right:var(--side);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;width:104px;padding:4px 3px 6px;border:0;border-radius:0;background:rgba(15,26,32,.88);color:#fff8e6;display:flex;flex-direction:column;align-items:center;font-family:var(--head);line-height:1.15}#fg-box:hover{background:rgba(24,40,48,.94)}#fg-box .pic{width:84px;height:84px;display:block}#fg-box b{font-weight:600;font-size:16px}#fg-box small{font:500 13px/1.2 var(--head);color:#ffd35c}
+#fg-box{position:absolute;right:var(--side);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:104px;padding:4px 3px 6px;border:0;border-radius:0;background:rgba(15,26,32,.88);color:#fff8e6;display:flex;flex-direction:column;align-items:center;font-family:var(--head);line-height:1.15}#fg-box:hover{background:rgba(24,40,48,.94)}#fg-box .pic{width:84px;height:84px;display:block}#fg-box b{font-weight:600;font-size:16px}#fg-box small{font:500 13px/1.2 var(--head);color:#ffd35c}
 #fg-tk{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:calc(var(--top) + 10px) var(--side) calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(5,9,13,.45);font-family:var(--head);color:#fff8e6}
 #fg-tk .case{width:min(560px,100%);max-height:100%;background:#0f1a20;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:0}#fg-tk .case>*{flex:none}#fg-tk .case>.scroll{flex:0 1 auto;overflow-y:auto;min-height:90px}
 #fg-tk .hd{display:flex;align-items:center;gap:10px}#fg-tk h2{margin:0;font-weight:700;font-size:30px;line-height:1.05;text-transform:uppercase;flex:1}#fg-tk .purse{color:#ffd35c;font-weight:600;font-size:21px}#fg-tk .x{width:44px;height:44px;background:#22313a;font-size:19px;padding:0}
@@ -326,6 +327,7 @@ button:active{transform:translateY(1px)}
 <button id="fg-way" hidden><i data-l></i><span><span></span><small></small></span><i data-r></i></button>
 <button id="fg-box" aria-haspopup="dialog" hidden></button>
 <div class="pad">
+<div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail, then tap the water to cast.</div>
 <div class="shops"><button id="fg-tkgo" hidden>Tackle shop</button><button id="fg-stall" hidden>Clothes stall</button></div>
 <div id="fg-tip" aria-hidden="true"></div>
 <div id="fg-fight" hidden><b id="fg-fn"></b><div class="ten"><u id="fg-ft"></u></div><div class="prog"><u id="fg-fp"></u></div></div>
@@ -416,7 +418,6 @@ button:active{transform:translateY(1px)}
 </div>
 </div>
 </div>
-<div id="fg-log" aria-live="polite" aria-atomic="true">Hold the arrows to sail, then tap the water to cast.</div>
 </div>
 <div id="fg-dc" class="dc" hidden><div role="dialog" aria-modal="true" aria-label="Daily fish-off"></div></div>
 </main>
@@ -3844,17 +3845,17 @@ function make3d() {
   let sharp = 1, seen = 0, slow = 0, stamp = 0;
   const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
   const cam2 = new T.PerspectiveCamera(40, 1.4, .5, 1400), HK = () => { const b = BAITS[bait()]; return b.min >= 15 ? .66 : b.min ? .58 : b.max > 14 ? .52 : .46; }; // the size of the hook and bait, in proportion to the fish they catch: big bait, big hook
-  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffe2ae, transparent: true, opacity: .3, depthWrite: false, fog: false, blending: T.AdditiveBlending })); halo.scale.setScalar(7); scene.add(halo); // a faint glow, so a small hook is easy to find
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffe2ae, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: T.AdditiveBlending })); halo.scale.setScalar(10); scene.add(halo); // a faint glow, so a small hook is easy to find
   // Below the water the sea darkens with depth, soonest in the murky north and last in the tropics, until only the hook's lamp and the eyes show.
   // How murky the water is everywhere: a light haze near the surface that closes in on the way down. Clear water loses the most; water you can only see 70 m through
-  // is left alone, as the lure hangs about 60 m from the view.
+  // is left alone. That is sight for a lure 56 m from the view: ambience adds whatever the view hangs further back than that.
   const murky = (sight, d) => sight - Math.max(0, sight - 70) * (.32 + .16 * clamp(d / 160, 0, 1));
   const ambience = (eyeCam, cast) => {
     const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < heave(cx, cz), d = Math.max(0, -cy);
     if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
     if (under) bg.multiplyScalar(.4 + .6 * wthr.light); rain.visible = !under && wthr.rain > .02 && !wthr.snow; flakes.visible = !under && wthr.rain > .02 && wthr.snow;
-    scene.fog.color.copy(bg); scene.fog.near = under ? 18 : 300; scene.fog.far = under ? Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) + (cast ? (gear().torch || 0) * 16 * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
-    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set(scene.fog.far * .15, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
+    scene.fog.color.copy(bg); const far = cast ? clamp(eyeCam.position.distanceTo(eye) - 56, 0, 70) : 0; scene.fog.near = under ? 18 + far : 300; scene.fog.far = under ? far + Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) + (cast ? (gear().torch || 0) * 16 * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
+    U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
     dome.position.copy(eyeCam.position); U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
     { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1, .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + wthr.flash * .5; sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); }
     lamp.intensity = cast ? clamp(.9 + depth / 50, .9, 2.2) : 0; lamp.color.setHex(bait() === 'Glow squid' ? 0x9dffd0 : 0xffd9a0);
@@ -3877,7 +3878,7 @@ function make3d() {
     const top = cast && view === 'top';
     U.uOp.value += ((top ? .3 : 1) - U.uOp.value) * e;
     const fol = cast && lureMode;
-    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 64 : 56) + (hooked[0] ? Math.min(26, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 8, -5), hz + Math.cos(a) * D); { const w = fight?.surge > 0 ? 51 : 45; was3.fov += (w - was3.fov) * e; } { const w = fw(); if (w) { camP.x = clamp(camP.x, 14, w.len - 14); camP.z = Math.min(camP.z, w.near(camP.x) - 4); } } camP.y = Math.max(camP.y, -bedC(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3));
+    if (fol && !top) { const a = Math.sin(t * .15) * .5; const D = (cam.aspect < 1 ? 98 : 84) + (hooked[0] ? Math.min(26, hooked[0].rows[0].length * hooked[0].s * S * .5) : 0); camP.set(hxm + Math.sin(a) * D, Math.min(hy + 11, -5), hz + Math.cos(a) * D); { const w = fw(); if (w) { camP.x = clamp(camP.x, 14, w.len - 14); camP.z = Math.min(camP.z, w.near(camP.x) - 4); } } { const w = fight?.surge > 0 ? 51 : 45, short = clamp(D / Math.hypot(camP.x - hxm, camP.z - hz), 1, 1.5); /* where a bank stops the view going back, it opens wider instead */ was3.fov += (Math.atan(Math.tan(w * Math.PI / 360) * short) * 360 / Math.PI - was3.fov) * e; } camP.y = Math.max(camP.y, -bedC(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3));
       was3.high = fight?.way === WAYS.leap && depth < 9 || was3.high && depth < 16; if (was3.high) camP.y = 8.5; } // for a leaper near the top the view comes up out of the water and stays there // never under the sea bed, and in the deep high enough to see over the boulders
     else if (top) camP.set(fol ? hxm : bx, hy + 60, fol ? hz : boatZ); else camP.set(fol ? hxm : bx + (cast ? 0 : 4), fy + (cast ? 12 : rv ? 2 : 11.5), (fol ? hz : boatZ) + (cast ? 85 : rv ? 52 : 46));
     if (!fol) was3.fov += (45 - was3.fov) * e; if (Math.abs(cam.fov - was3.fov) > .02) { cam.fov = was3.fov; cam.updateProjectionMatrix(); } // the view opens a little while a fish runs
@@ -3885,7 +3886,7 @@ function make3d() {
     if (fol && !top && bedM(camP.x) - back(camP.z) < 6 - hy && depth > 380) { camP.x = hxm + Math.abs(camP.x - hxm); camP.y = Math.max(hy + 4, -bedM(camP.x) + back(camP.z) + 18); }
     if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
-    cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 9) + ((was3.high && fol ? 3 : 9) - (was3.lift ?? 9)) * e; if (!fol) was3.high = false; if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
+    cam.position.lerp(camP, e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13) - (was3.lift ?? 13)) * e; if (!fol) was3.high = false; if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
     if (!cast || was3.high) cam.position.y = Math.max(cam.position.y, heave(cam.position.x, cam.position.z) + 3); // big seas never swallow the view
     if (stall.open) { const m = ud.man.position, tall = cam.aspect < 1, far = tall ? 1.42 : 1; camT.set(m.x + 1.9 * far, m.y + 1.95, 5.2 * far).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 5)); camT.set(m.x, m.y + 1.4, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : 1.15, tall ? -1.02 : 0]; }
     else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
