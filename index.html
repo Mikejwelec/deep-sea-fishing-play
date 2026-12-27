@@ -199,7 +199,7 @@ button:active{transform:translateY(1px)}
 /* The catch screen: a new fish is announced in block letters, the angler holds it up, and the records swim in the tank. */
 #fg-rev{position:absolute;inset:0;pointer-events:none;--white:#fff8e6;z-index:2;background:none;font-family:var(--head);color:var(--white)}
 #fg-rev::after{content:'';position:absolute;inset:50% 0 0;z-index:-1;background:linear-gradient(transparent,rgba(5,9,13,.93) 42%)}
-#fg-rev.on-new::after{display:none}#fg-rev.on-tank::after{inset:38% 0 0}
+#fg-rev.on-new::after{display:none}#fg-rev.on-tank::after{display:none}
 .showing .pad{z-index:3}.showing :is(.keys .sail,#fg-tip,#fg-way),.telling .keys{display:none}
 #fg-rev h2{margin:0;font-weight:700;font-size:clamp(34px,10.5vw,54px);line-height:1;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 #fg-rev p{position:static;margin:0;text-align:inherit;font:15px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--white)}
@@ -213,15 +213,15 @@ button:active{transform:translateY(1px)}
 @keyframes slam{from{opacity:0;transform:translateX(-50%) rotate(-9deg) scale(2.3)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 #fg-rec{min-height:56px;border-radius:30px;padding:0 18px;font-family:var(--head);font-weight:500;font-size:16px;letter-spacing:.08em;text-transform:uppercase;background:rgba(17,21,27,.86);border-color:rgba(216,212,200,.5)}
-#fg-shut{position:absolute;right:10px;top:10px;z-index:4;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;background:rgba(10,13,18,.72);border-color:rgba(216,212,200,.4)}
+#fg-shut{position:absolute;right:var(--side);top:calc(var(--top) + 10px);z-index:4;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;background:rgba(10,13,18,.72);border-color:rgba(216,212,200,.4)}
 .keys .flip{width:56px;border-radius:30px;background:rgba(17,21,27,.86);border-color:rgba(216,212,200,.5)}
 :is(#fg-rec,#fg-shut,.keys .flip)[hidden]{display:none}
-.panel{position:absolute;left:0;right:0;bottom:80px;padding:0 12px;display:flex;flex-direction:column;gap:9px;animation:rise .3s ease-out .15s both}
-.seas{display:flex;gap:6px}.seas button{flex:1;min-height:44px;padding:0 4px;font-size:13px;pointer-events:auto;background:rgba(16,38,47,.9);border-color:transparent}.seas [aria-pressed=true]{background:var(--white);color:#0b0e14}
+.panel{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(80px + env(safe-area-inset-bottom,0px));background:rgba(8,18,25,.97);display:flex;flex-direction:column;gap:9px;animation:rise .3s ease-out .15s both}
+.seas{position:absolute;left:var(--side);right:calc(var(--side) + 52px);top:calc(var(--top) + 10px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}.seas button{flex:none;min-height:44px;padding:0 11px;font-size:13px;pointer-events:auto;background:rgba(16,38,47,.9);border-color:transparent}.seas [aria-pressed=true]{background:var(--white);color:#0b0e14}
 .who{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;min-height:74px}.who>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.who .side{align-items:flex-end;gap:2px}.who .nums{flex-wrap:wrap;justify-content:flex-end;gap:0 10px}
 .on-tank .nums{gap:12px}.on-tank .nums b{font-size:24px}#fg-rev.on-tank h2{font-size:clamp(26px,8vw,46px)}
-.shelf{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
-.slot{pointer-events:auto;background:#1d4552;border:0;border-radius:0;padding:0;min-height:34px;display:grid;place-items:center}.slot canvas{width:92%;height:auto;display:block}
+.shelf{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding:3px;margin:0 -12px}:is(.seas,.shelf)::-webkit-scrollbar{display:none}
+.slot{pointer-events:auto;background:#1d4552;border:0;border-radius:0;padding:0;flex:0 0 64px;height:46px;min-height:0;display:grid;place-items:center}.slot canvas{width:92%;height:auto;display:block}
 .slot.none{background:#10262f;cursor:default}.none canvas{filter:brightness(0) invert(.24)}
 .slot[aria-pressed=true]{background:#6fb1ff;outline:2px solid var(--white);z-index:1}
 @media (max-width:640px){#fg-go{min-width:0;flex:none;padding:0 22px}.keys #fg-rec{font-size:14px;padding:0 14px}}
@@ -230,9 +230,9 @@ button:active{transform:translateY(1px)}
 #fg-rev.on-hold::after{inset:0 45% 0 0;background:linear-gradient(90deg,rgba(5,9,13,.8),transparent)}
 .plate{left:4%;right:auto;bottom:9%;align-items:flex-start;text-align:left;padding:0}.plate .tag{justify-content:flex-start}.stamp{left:20%;top:9%}
 .showing:not(.tanking) .keys{margin-left:0}
-#fg-rev.on-tank::after{inset:0 0 0 45%;background:linear-gradient(90deg,transparent,rgba(5,14,20,.85) 40%)}
-.panel{left:auto;right:3%;width:45%;top:58px;bottom:74px;padding:0;gap:12px;justify-content:center}.shelf{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}#fg-rev.on-tank .nums b{font-size:30px}
+.panel{padding:10px 20px calc(80px + env(safe-area-inset-bottom,0px))}.tanking .who{min-height:58px}.shelf{margin:0}#fg-rev.on-tank .nums b{font-size:30px}
 }
+@media (max-height:520px) and (min-width:641px){.panel{flex-direction:row;align-items:center;gap:20px;padding:6px var(--side) calc(74px + env(safe-area-inset-bottom,0px))}.tanking .who{flex:none;width:46%;min-height:0}.shelf{flex:1;min-width:0}#fg-rev.on-tank h2{font-size:26px}#fg-rev.on-tank .nums b{font-size:22px}}
 @media (prefers-reduced-motion:reduce){#fg-rev *{animation:none!important}}
 /* The waters: a list to travel by, and to open the next one from. */
 #fg-waters{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,9,13,.5);font-family:var(--head);color:#fff8e6}
@@ -247,7 +247,6 @@ button:active{transform:translateY(1px)}
 #fg-new b{display:inline-block;padding:.08em .3em .12em;background:#d8352b;animation:opened .35s cubic-bezier(.2,1.5,.4,1) both}#fg-new small{display:block;margin-top:10px;font:500 19px var(--head);text-transform:none;text-shadow:0 1px 8px #000,0 0 2px #000}
 @keyframes opened{from{opacity:0;transform:rotate(-7deg) scale(2)}}@media (prefers-reduced-motion:reduce){#fg-new b{animation:none}}
 #fg-way.open{background:#1f6f4a;border-color:#7fe0ae}#fg-way.open small{color:#d8ffe9}
-@media (max-width:640px){.seas{flex-wrap:wrap}.seas button{flex:1 1 30%}}
 /* Goals and badges: the list on the picture, the panels it opens, and the patch that is slapped on when a badge is won. */
 .bdg{display:block;image-rendering:pixelated}
 #fg-goal{position:absolute;left:var(--side);top:calc(var(--top) + var(--hud) + 2px);z-index:3;display:flex;flex-direction:column;gap:3px;align-items:stretch;padding:7px 12px 8px 8px;border:0;border-radius:0;background:rgba(15,26,32,.86);color:#fff8e6;font:500 15px/1.25 var(--head);text-align:left;max-width:min(280px,calc(100vw - 90px))}#fg-goal:hover{background:rgba(24,40,48,.92)}
@@ -2016,7 +2015,7 @@ function begin() { boatX = (fw()?.start || 40) * M; hx = aim = tr = boatX + 30; 
 let baitDay = null; // the shop is redrawn when a fish-off starts or ends
 // ---- The catch screen: what it says ----
 // part: 'new' a new species is announced, 'hold' the angler holds the fish up, 'tank' the record catches. prize: the record fish in the tank; tankSea: whose sea.
-let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0; // landedAt: the clock when it came up; a tap in the half second after that was meant for the reel
+let part = 'hold', prize = null, tankSea = 'north', told = '', landedAt = 0, restAt = -9; // restAt: the clock when it was put away; the boat has a quiet second before a tap can cast. landedAt: the clock when it came up; a tap in the half second after that was meant for the reel
 const spKey = f => f.sea + '|' + f.sp, bossNamed = sp => Object.keys(BOSS).find(k => BOSS[k].name === sp), seaFish = sea => [...[...SPECIES[sea], ...MYTHS[sea]].map(x => x[0]), ...(BOSS[sea] ? [BOSS[sea].name] : [])], nthOf = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // Called as a fish is landed, before it is counted: notes what is special about it, and keeps the heaviest of each species for the tank.
 const remember = f => {
@@ -2036,7 +2035,7 @@ function catchWords() {
   const rev = $('fg-rev'), f = reveal[0], now = f ? part + f.seed + f.kg + (part === 'tank' ? tankSea + prize?.sp : '') : ''; if (now === told) return; const was2 = told; told = now;
   rev.hidden = !f; $('fg-game').classList.toggle('showing', !!f); $('fg-game').classList.toggle('telling', !!f && part === 'new'); $('fg-game').classList.toggle('tanking', !!f && part === 'tank'); $('fg-rec').hidden = !f || part !== 'hold'; $('fg-shut').hidden = !f || part === 'new';
   for (const id of ['fg-prev', 'fg-nextf']) { $(id).hidden = !f || part !== 'tank'; $(id).disabled = caughtIn(tankSea).length < 2; }
-  if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); return; }
+  if (part === 'tank' && f && was2.startsWith('tank' ) && rev.dataset.sea === tankSea) { rev.querySelector('.who').replaceChildren(); record(rev.querySelector('.who')); for (const b of rev.querySelectorAll('.slot')) b.setAttribute('aria-pressed', b.dataset.sp === prize?.sp); onShelf(); return; }
   rev.textContent = ''; rev.className = 'on-' + part; if (!f) return; rev.dataset.sea = tankSea;
   if (part === 'new') el('b', 'sr', 'New catch: ' + f.sp, rev);
   if (part === 'hold') {
@@ -2047,18 +2046,23 @@ function catchWords() {
     if (gain) { const g = el('p', 'gain', null, p); badge(gain[0], g); el('span', '', gain[1], g); }
   }
   if (part === 'tank') {
-    const p = el('div', 'panel', null, rev), seas = el('div', 'seas', null, p); seas.setAttribute('role', 'group'); seas.setAttribute('aria-label', 'Sea');
+    const seas = el('div', 'seas', null, rev), p = el('div', 'panel', null, rev); seas.setAttribute('role', 'group'); seas.setAttribute('aria-label', 'Sea');
     for (const [k, s] of Object.entries(SEA)) { const b = el('button', '', s.name + ' ' + caughtIn(k).length + '/' + seaFish(k).length, seas); b.setAttribute('aria-pressed', k === tankSea); b.addEventListener('click', () => openTank(k)); }
     record(el('div', 'who', null, p)); const shelf = el('div', 'shelf', null, p);
     for (const sp of seaFish(tankSea)) { const r = recordFish(tankSea, sp), o = r || plainFish(tankSea, sp), b = el('button', 'slot' + (r ? '' : ' none'), null, shelf); b.dataset.sp = sp; b.disabled = !r; b.setAttribute('aria-label', r ? sp + ', ' + r.kg.toFixed(1) + ' kg' : 'Not caught yet'); b.setAttribute('aria-pressed', sp === prize?.sp); paint(o, 108, 72); b.append(o.img); b.addEventListener('click', () => openTank(tankSea, sp)); }
+    for (const b of rev.querySelectorAll('.seas [aria-pressed=true]')) b.parentNode.scrollLeft = b.offsetLeft - 60; onShelf();
   }
 }
-const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '', 'Nothing yet', l); el('p', '', 'Your heaviest of each fish in the ' + SEA[tankSea].name + ' will swim here.', l); return; } el('h2', '', prize.sp.replace('The ', ''), l); facts(prize, l); const d = el('div', 'side', null, p); sums(prize, d); el('p', '', prize.n > 1 ? 'Best of ' + prize.n : 'Only one so far', d); };
+// Brings the picked fish into view on the shelf.
+const onShelf = () => { const b = $('fg-rev').querySelector('.slot[aria-pressed=true]'); if (b) b.parentNode.scrollLeft = b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2; };
+// How tall the angler is, in the metres of longOf.
+const TALL = 2.3;
+const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '', 'Nothing yet', l); el('p', '', 'Your heaviest of each fish in the ' + SEA[tankSea].name + ' will swim here.', l); return; } el('h2', '', prize.sp.replace('The ', ''), l); facts(prize, l); const d = el('div', 'side', null, p); sums(prize, d); el('p', '', (longOf(prize) / TALL).toFixed(1) + ' × your height', d); };
 // Opens the tank on a species, or on the most valuable record in that sea.
 const openTank = (sea, sp) => { const all = caughtIn(sea).map(n => recordFish(sea, n)); part = 'tank'; if (prize?.sp !== sp || tankSea !== sea) prize = all.find(f => f.sp === sp) || all.sort((a, b) => b.kg - a.kg)[0] || null; tankSea = sea; };
 const flip = by => { const all = caughtIn(tankSea); if (all.length > 1) openTank(tankSea, all[(all.indexOf(prize.sp) + by + all.length) % all.length]); };
 // Leaves the part that is up: the letters and the tank go to the angler, the angler back to the sea.
-const stepBack = () => { if (part === 'hold') { reveal = []; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
+const stepBack = () => { if (part === 'hold') { reveal = []; restAt = clock; if (away) say(); /* the one that got away was behind the catch */ } else part = 'hold'; prize = null; hud(); };
 // The message line. It comes up over the picture for as long as it takes to read. A quiet one only repeats what the prompt or the gauge already shows, so it is left for screen readers.
 let sayOff = 0;
 const say = () => { const l = $('fg-log'); l.classList.add('up'); clearTimeout(sayOff); sayOff = setTimeout(() => l.classList.remove('up'), clamp(1600 + l.textContent.length * 55, 2600, 11000)); };
@@ -2074,7 +2078,7 @@ function hud() {
   $('fg-day').hidden = !daily; if (daily !== baitDay) { baitDay = daily; baits(); }
   if (daily) $('fg-day').textContent = 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
-  $('fg-go').textContent = state === 'idle' ? !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Cast again' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? 'Let go' : 'Reel' : auto ? 'Got it' : sinking ? 'Stop' : 'Reel in';
+  $('fg-go').textContent = state === 'idle' ? !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : dcDue ? 'See result' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink ? 'Let go' : 'Reel' : auto ? 'Got it' : sinking ? 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ hunt = fight && theft && !theft.out ? theft.who : '';
   $('fg-fight').className = (fight?.f.boss ? 'boss ' : '') + (fight?.ink ? 'ink ' : '') + (hunt ? 'hunt ' : '') + (fight?.fray > .12 && ten > .6 ? 'fray' : '');
   $('fg-fight').hidden = !fight; // the tension bar is only up while a fish is fighting
@@ -3602,7 +3606,7 @@ function make3d() {
   };
   const v = new T.Vector3(), tip = new T.Vector3(), camP = new T.Vector3(), camT = new T.Vector3(), turnE = new T.Euler(), eye = new T.Vector3(), camQ = [new T.Quaternion(), 1, new T.Vector3(), false, new T.Quaternion()], look = { y: 3 };
   // ---- The catch screen ----
-  // Three parts, told apart by `part`: 'new', big block letters behind a fish of a new species; 'hold', the angler lifts the fish over their head; 'tank', the record catches, one at a time, in a cut-out block of sea.
+  // Three parts, told apart by `part`: 'new', big block letters behind a fish of a new species; 'hold', the angler lifts the fish over their head; 'tank', the record catches, all of that sea's together at their true sizes, with the angler in front of the glass.
   const outBack = u => { u = clamp(u, 0, 1) - 1; return 1 + 2.7 * u * u * u + 1.7 * u * u; }, stageG = new T.Group(), CUBE = new T.BoxGeometry(1, 1, 1), calm = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
   const mM = new T.Matrix4(), mQ = new T.Quaternion(), mE = new T.Euler(), mP = new T.Vector3(), mS = new T.Vector3(), upright = new T.Quaternion();
   let bang = null, tank = null, scened = null, born = 0, camSide = 1; stageG.visible = false; scene.add(stageG);
@@ -3633,26 +3637,50 @@ function make3d() {
   };
   // Sand, rock, water and weed of each sea.
   const TANKC = { pond: [0x7d6d47, 0x5a5a48, 0x4f8a50, 0x6f9c3c], river: [0x9a8f78, 0x74706a, 0x3f8a94, 0x5d8a34], north: [0x8a7a5a, 0x4a5058, 0x2f7f86, 0x4f7a3a], arctic: [0xd9e6ee, 0x6d8496, 0x4aa0c0, 0x7fb8a8], tropic: [0xf0d9a0, 0xb08a5a, 0x28b4bc, 0xe0708a] };
+  // It fills the picture above the words. Everything in it is in metres, from the floor up, and `k` is how much of the view a metre takes: picking a big fish draws the view back, a small one brings it close.
+  // The things in it are placed so that being further off never makes them look smaller, or a small fish in front would pass for a big one.
   const makeTank = sea => {
-    const g = new T.Group(), inn = new T.Group(), [sand, rock, water2, weed] = TANKC[sea], D = 14, [vw, vh] = spread(D), tall = cam.aspect < 1, weeds = [], bubs = [];
-    put(new T.PlaneGeometry(1, 1), glow(0x07141c, { transparent: true, opacity: .84, fog: false, depthWrite: false }), vw * 2.3, vh * 2.3, 1, 0, 0, -20, g).renderOrder = 6; g.add(inn);
-    const bx = (c, w, h, d, x, y, z, o) => { const m = put(soften(w, h, d, .08), plain(c, o), 1, 1, 1, x, y, z, inn); m.renderOrder = 7; return m; };
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const e = h2(i + 3, j + 5), up = Math.floor(e * 3) * .28; bx(e > .75 ? rock : sand, 1.98, 1.1 + up, 1.98, i * 2 - 5, up / 2 - 4.1, j * 2 - 2); bx(rock, 1.98, .9, 1.98, i * 2 - 5, -5.1, j * 2 - 2); }
-    for (const [x, z, n] of [[-5, -2.1, 5], [-4, -2.5, 3], [4.6, -2.2, 6], [5.3, -1.4, 4], [-5.3, 1.8, 2], [3.4, -2.6, 3]]) for (let i = 0; i < n; i++) weeds.push([bx(i % 2 ? weed : new T.Color(weed).multiplyScalar(.75), .5, .95, .5, x, i * .9 - 3, z), x, i]);
-    for (const [x, z, c] of [[-2.4, 1.9, 0xd8553f], [2, 2.1, 0xe8b23c], [.4, -2, 0xc85a8a]]) { bx(c, .5, 1, .5, x, -2.9, z); bx(c, 1.2, .4, .4, x, -2.6, z); bx(c, .35, .6, .35, x + .45, -2.2, z); }
-    for (let i = 0; i < 9; i++) bubs.push([bx(0xdff6ff, .2, .2, .2, 0, 0, 0, { transparent: true, opacity: .75 }), (h2(i, 2) - .5) * 10, (h2(i, 5) - .5) * 4.6, h2(i, 9)]);
-    put(CUBE, plain(water2, { transparent: true, opacity: .62, depthWrite: false, side: T.BackSide, emissive: new T.Color(water2).multiplyScalar(.7) }), 12.1, 8.2, 6.1, 0, .5, 0, inn).renderOrder = 8; put(CUBE, plain(0xbdeef0, { transparent: true, opacity: .55, depthWrite: false }), 12.1, .22, 6.1, 0, 4.65, 0, inn).renderOrder = 9; // the water is drawn on the far walls only, so it never tints the fish
-    const k = tall ? Math.min(vw / 14.6, vh * .39 / 12) : Math.min(vw * .5 / 14, vh * .62 / 12), at = tall ? [0, vh * .27] : [-vw * .2, vh * .06];
-    g.userData = { inn, k, sea, move: (u, t) => { const s = outBack((u - .02) / .4); inn.position.set(at[0], at[1] - (1 - s) * 5, -D); inn.scale.setScalar(k * Math.max(.01, s)); inn.rotation.set(.3, Math.sin(t * .35) * .22 - .42, 0); for (const [m, x, i] of weeds) m.position.x = x + Math.sin(t * 1.3 + i * .6 + x) * .05 * i; for (const [m, x, z, p] of bubs) m.position.set(x, (t * .16 + p) % 1 * 7.4 - 3, z); } };
+    const g = new T.Group(), inn = new T.Group(), [sand, rock, water2, weed] = TANKC[sea], D = 14, [vw, vh] = spread(D), all = caughtIn(sea).map(n => recordFish(sea, n)), top = Math.max(3, ...all.map(longOf)), b = Math.max(.6, top / 9), weeds = [], bubs = [];
+    const [cvs, x2] = sheet(1, 12), deep2 = new T.Color(water2), c2 = new T.Color(); for (let i = 0; i < 12; i++) { x2.fillStyle = '#' + c2.copy(deep2).lerp(new T.Color(i < 5 ? 0xbdeef0 : 0x04141c), i < 5 ? .3 - i * .06 : (i - 4) * .075).getHexString(); x2.fillRect(0, i, 1, 1); } const map = new T.CanvasTexture(cvs); map.magFilter = T.NearestFilter;
+    const far = (D + 13) / D, wall = put(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map, fog: false }), 1, 1, 1, 0, 0, -D - 13, g); g.add(inn);
+    const bx = (c, w, h, d, x, y, z, o, to = inn) => put(CUBE, plain(c, o), w, h, d, x, y, z, to);
+    for (let i = -13; i < 13; i++) for (let j = 0; j < 3; j++) { const e = h2(i + 30, j + 5), up = b * (.12 + Math.floor(e * 3) * .16 + j * .14); bx(e > .78 ? rock : j ? new T.Color(sand).multiplyScalar(1 - j * .13) : sand, b * .99, up + 9 * b, 1, (i + .5) * b, up / 2 - 4.5 * b, -j - 1); }
+    for (let i = 0; i < 15; i++) { const x = (h2(i, 31) - .5) * 24 * b, n = 2 + Math.floor(h2(i, 32) * 5), q = b * .32; for (let j = 0; j < n; j++) weeds.push([bx(j % 2 ? weed : new T.Color(weed).multiplyScalar(.75), q, q * 1.9, .3, x, 0, -2.6), x, j, q]); }
+    for (let i = 0; i < 9; i++) { const x = (h2(i, 41) - .5) * 22 * b, c = [0xd8553f, 0xe8b23c, 0xc85a8a][i % 3], q = b * .3; if (sea === 'pond' || sea === 'river') { bx(rock, q * 3, q * 2, .5, x, q, -1.6); continue; } bx(c, q, q * 3, .3, x, q * 1.6, -1.5); bx(c, q * 3, q, .3, x, q * 2, -1.5); bx(c, q * .8, q * 1.6, .3, x + q * 1.1, q * 2.9, -1.5); }
+    for (let i = 0; i < 14; i++) bubs.push([bx(0xdff6ff, 1, 1, 1, 0, 0, -1, { transparent: true, opacity: .7 }, g), h2(i, 2) - .5, h2(i, 9), .06 + h2(i, 5) * .07]);
+    // The angler stands on the ledge outside, to measure the fish by.
+    const ledge = bx(0x1b252c, 1, 1, 1, 0, 0, .1, {}, g), src = boat.userData.man, kept = []; src.traverse(o => { kept.push([o, o.userData]); o.userData = {}; }); const me = src.clone(); for (const [o, u] of kept) o.userData = u;
+    const R = src.userData.rig, twin = o => { const path = []; for (let u = o; u !== src; u = u.parent) path.unshift(u.parent.children.indexOf(u)); return path.reduce((u, i) => u.children[i], me); };
+    twin(R.hold).visible = twin(R.rodG).visible = false; twin(R.armL).visible = twin(R.armR).visible = true; twin(R.upper).rotation.set(0, 0, 0);
+    me.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); m.fog = false; if (m.emissive) m.emissive.copy(m.color).multiplyScalar(.3); } }); me.position.set(0, 0, 0); me.rotation.set(0, 0, 0); me.scale.setScalar(1); me.updateMatrixWorld(true);
+    const foot = box3.setFromObject(me).min.y, tall = box3.max.y - foot; g.add(me); let k = 0, picked;
+    const dim = (f, on) => { const m = f.g.userData.skin, e = m.map ? on ? .52 : .2 : .1; m.color.setScalar(on ? 1 : .55); m.emissive.setScalar(e); };
+    g.userData = { sea, all, move: (u, t, dt) => {
+      const panel = $('fg-rev').querySelector('.panel'), low = panel ? panel.offsetTop / Math.max(1, panel.parentNode.clientHeight) : .64, y0 = vh * (.5 - low), wh = vh * low, f = all.find(o => o.sp === prize?.sp), L = f ? longOf(f) : 2, thick = f?.fit ? f.fit[0].y / Math.max(f.fit[0].x, f.fit[0].y, f.fit[0].z) * L : L * .4;
+      const want = Math.min(vw / (L * 1.45), wh * .8 / Math.max(3.1, thick * 1.35)); k = k && !calm?.matches ? k * (want / k) ** (1 - Math.exp(-dt * 3.2)) : want;
+      // Only as many of the others stay as there is room for behind the picked one; the rest swim out at the sides.
+      const flat = o => o.fit ? o.fit[0].y / Math.max(...o.fit[0].toArray()) : .4;
+      if (picked !== f) { picked = f; let room = vw * wh / want ** 2 * .3; for (const o of [...all].sort((a, b2) => h2(a.seed, 71) - h2(b2.seed, 71))) { const l = longOf(o), a = l * l * .4; o.stay = o === f || l < vw / want * .7 && a < room; if (o.stay && o !== f) room -= a; } }
+      const W = vw / k, H = wh * .86 / k, rail = wh * .035; wall.scale.set(vw * far * 1.02, wh * far, 1); wall.position.y = (y0 + wh / 2) * far;
+      inn.position.set(0, y0 + rail, -D); inn.scale.set(k, k, 1); ledge.scale.set(vw * 1.1, rail, .8); ledge.position.set(0, y0 + rail / 2, -D + .5);
+      const h = TALL / tall * k; me.scale.setScalar(h); me.position.set(-vw / 2 + Math.max(.8 * k, vw * .035), y0 + rail - foot * h, -D + 1.1); me.position.multiplyScalar((D - 1.1) / D).z = -D + 1.1; me.scale.multiplyScalar((D - 1.1) / D); me.rotation.y = -Math.PI / 2 + .55 + Math.sin(t * .6) * .12;
+      for (const [m, x, j, q] of weeds) m.position.set(x + Math.sin(t * 1.3 + j * .6 + x) * .08 * j * q, b * .3 + (j * 1.9 + .9) * q, -2.6);
+      for (const [m, x, p, r] of bubs) { m.scale.setScalar(r * vh * .11); m.position.set(x * vw, y0 + rail + (t * .13 + p) % 1 * wh, -D + .4); }
+      g.updateMatrixWorld(true); stageG.updateMatrixWorld(true); let built = 0;
+      all.forEach((o, i) => { const on = o === f; if (!on && !o.g && (!o.stay || built++)) return; const l = longOf(o), z = on ? -.9 : -2.2 - i / all.length * 4, off = (D - z) / D, a = t * .16 / (1 + l * .06) + i * 2.4, ease = calm?.matches ? 1 : 1 - Math.exp(-dt * 3.2), seen = o.home ??= [h2(i, 61), h2(i, 62), 0, 1]; seen[2] += ((on ? 1 : 0) - seen[2]) * ease; seen[3] += ((o.stay ? 0 : 1) - seen[3]) * ease * .6;
+        const n = seen[2], hi = flat(o) * l * .5, side = i % 2 ? 1 : -1, over = seen[3] * (W + l * 1.3), x1 = ((seen[0] - .5) * .5 + Math.sin(a) * .34) * W + side * over, y1 = hi + b * .5 + Math.max(0, H - hi * 2 - b * .5) * (.04 + seen[1] * .92), x0 = Math.max(0, .8 * 1.6 - (W - l) / 2) * .5 + Math.sin(t * .5) * Math.max(0, W - l) * .05, yy = Math.max(hi + .25, Math.min(H * .52, 1.2 + l * .3)) + Math.sin(t * 1.1) * .03 * H;
+        if (!on && !o.stay && Math.abs(x1) - l * .55 > W / 2 && n < .05) { o.at = null; return; }
+        v.set((x1 + (x0 - x1) * n) * k * off, (y0 + rail + (y1 + (yy - y1) * n) * k) * off, z - D); stageG.localToWorld(v); const turn = Math.PI / 2 + Math.atan(Math.cos(a) * 5), face = Math.sin(t * .5) * .3 - .25;
+        pose(o, v, l * k * off * clamp((u - .05) / .3, .01, 1), !o.stay ? side > 0 ? Math.PI : 0 : turn + (face - turn) * n, 0); dim(o, n > .5); o.at = [(x1 + (x0 - x1) * n) / W + .5, .5 - (y0 + rail + (y1 + (yy - y1) * n) * k) / vh, l / W / 2, Math.max(hi * k / vh, .03)]; });
+    } };
     stageG.add(g); return g;
   };
   // Draws fish f with its longest side `long` and its middle at p; `stand` rests its belly there instead, with the fins hanging lower. It is lit up, so it stands out.
   const box3 = new T.Box3();
   const pose = (f, p, long, yaw, roll, stand) => {
     if (!f.fit || !f.g) { show(f, 0, 0, 0, 0, 1); f.g.updateMatrixWorld(true); box3.setFromObject(f.g); f.fit = [box3.getSize(new T.Vector3()), box3.getCenter(new T.Vector3())]; const m = f.g.userData.skin; if (m.map) { m.emissiveMap = m.map; m.needsUpdate = true; } m.emissive.setScalar(m.map ? .52 : .1); m.color.setScalar(1); }
-    const [size2, mid] = f.fit, k = Math.max(.01, long / Math.max(size2.x, size2.y, size2.z)); show(f, p.x - (mid.x * Math.cos(yaw)) * k, p.y + (stand ? size2.y * .34 : 0) * k - mid.y * k, p.z + mid.x * Math.sin(yaw) * k, yaw, k, roll);
+    const [size2, mid] = f.fit, k = Math.max(1e-5, long / Math.max(size2.x, size2.y, size2.z)); show(f, p.x - (mid.x * Math.cos(yaw)) * k, p.y + (stand ? size2.y * .34 : 0) * k - mid.y * k, p.z + mid.x * Math.sin(yaw) * k, yaw, k, roll);
   };
-  // The fish next to the angler, in metres: a small one fits in the hands, a giant dwarfs them.
   const trophy = () => reveal.length > 0 && part === 'hold';
   const catchView = t => {
     const f = part === 'tank' ? prize : reveal[0], key = reveal.length ? part + (part === 'tank' ? tankSea : '') + cam.aspect.toFixed(2) : '';
@@ -3662,8 +3690,9 @@ function make3d() {
     if (part === 'new') { if (t - born > 1.9) { part = 'hold'; return catchView(t); } const { D, vw, vh, tall } = bang.userData; bang.userData.move(u); stageG.updateMatrixWorld(true); v.set(0, vh * (tall ? .135 : -.02), 1 - D); stageG.localToWorld(v); pose(f, v, Math.min(vw * .8, vh * (tall ? .5 : .8)) * clamp(.8 + (f.s - 2.4) * .075, .72, 1) * outBack((u - .28) / .5), .32 + Math.sin(t * .9) * .38, Math.sin(t * 1.7) * .04 - .07); }
     else if (up) { const g = boat.userData.man, hop = u < 1.05 ? Math.abs(Math.sin(u * 9)) * .16 : 0; g.position.y = .87 + hop; g.rotation.y = camSide * -Math.PI / 2 + .3 + Math.sin(t * .8) * .08; R.upper.rotation.set(0, 0, -.04); R.hd.rotation.set(0, Math.sin(t * .9) * .1, .06); boat.updateMatrixWorld();
       const k = outBack((u - .1) / .5); v.set(.2, 2.79 - HIP - (1 - k) * 2.6, 0); R.upper.localToWorld(v); pose(f, v, longOf(f) * k, boat.rotation.y + (camSide < 0 ? Math.PI : 0) + .22 + Math.sin(t * .8) * .16, Math.sin(t * 2.1) * .04, true); }
-    else { tank.userData.move(u, t); tank.updateMatrixWorld(true); stageG.updateMatrixWorld(true); if (!f) return; if (f !== shownPrize) { shownPrize = f; cameIn = t; } const { inn, k } = tank.userData, long = Math.min(clamp(6.4 + (f.s - 2.4) * 1.1, 6, 9.6), f.kind === JELLY || f.kind === SEAHORSE ? 6.6 : 99), sw = Math.sin(t * .5); v.set(sw * (10.2 - long) * .4, .75 + Math.sin(t * 1.1) * .3, .4); inn.localToWorld(v); pose(f, v, long * k * outBack((Math.min(u - .15, calm?.matches ? 9 : t - cameIn)) / .4), inn.rotation.y + .12 * sw, 0); }
+    else { tank.userData.move(u, t, clamp(t - swum, 0, .1)); swum = t; }
   };
+  let swum = 0;
   // ---- Fish towed behind the boat ----
   // Each one is built once from its record and measured: rings are how thick it is at the places the ropes go round, found by looking in from outside.
   const hung = new Map(), ropeM = many2(400, mat(0xd9bf8a, { flatShading: false, shininess: 0 })), rayT = new T.Raycaster(), tq = new T.Quaternion(), tq2 = new T.Quaternion(), tp = new T.Vector3(), ta = new T.Vector3(), tb = new T.Vector3(), tk = new T.Vector3(), AX = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)];
@@ -3699,7 +3728,6 @@ function make3d() {
     });
     ropeM.visible = ropeM.count > 0; ropeM.instanceMatrix.needsUpdate = true;
   };
-  let shownPrize = null, cameIn = 0;
   // On a slow machine the picture is drawn a little softer, a step at a time, until it runs smoothly.
   let sharp = 1, seen = 0, slow = 0, stamp = 0;
   const pace = () => { const n = performance.now(), ms = n - stamp; stamp = n; if (ms > 1000) return; slow += ms; if (++seen < 45) return; if (slow / seen > 26 && sharp > .5) { sharp = Math.max(.5, sharp * .8); fit(); } seen = slow = 0; };
@@ -3830,7 +3858,7 @@ function make3d() {
       const h = levi[0].position, yaw = levi[0].rotation.y; leviEyes.forEach((e2, i) => { const s = i ? 1.7 : -1.7; e2.position.set(h.x - Math.cos(yaw) * 3.3 + Math.sin(yaw) * s, h.y + 1.5, h.z + Math.sin(yaw) * 3.3 + Math.cos(yaw) * s); });
       for (const g of eyes) { const u = g.userData, cx = cam.position.x, cy = cam.position.y; g.position.set(cx + wrap(u.x - cx, 180) - 90, cy + wrap(u.y - cy, 110) - 55, here.z + u.z); g.visible = g.position.y < -150 && g.position.y > -bedM(g.position.x) + 4 && Math.sin(t * .35 + u.ph) > .2; }
     }
-    { const a = cast || air || dressing ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, heave(a.x * S, a.z) + .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
+    { const a = cast || air || dressing || reveal.length || clock - restAt < 1 ? null : aimSpot(); ring.visible = !!a; if (a) { ring.position.set(a.x * S, heave(a.x * S, a.z) + .4, a.z); ring.scale.setScalar(1 + Math.hypot(a.x * S - bx, a.z - boatZ) / 45); ring.material.color.setHex(a.far ? 0xd8463c : 0xe8e4d2); } }
     omenStep(t);
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
@@ -3865,6 +3893,8 @@ function make3d() {
     // where on the play slice a point across the view (0 to 1) falls, in the game's own units
     // where a click on the picture meets the sea's surface: x in the game's units, z in metres; nothing for a click on the sky
     spot: (u, w) => { v.set(u * 2 - 1, 1 - w * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.001) return null; const gap = k => cam.position.y + v.y * k - heave(cam.position.x + v.x * k, cam.position.z + v.z * k); v.normalize(); let a = Math.max(0, (cam.position.y - 9) / -v.y), b = a; for (let i = 0; i < 90 && gap(b) > 0; i++) { a = b; b += 1 + b * .02; } for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (gap(m) > 0) a = m; else b = m; } return { x: (cam.position.x + v.x * b) * M, z: cam.position.z + v.z * b }; },
+    // The record fish under a tap on the tank, u across and v down the picture: the smallest, as it is the hardest to hit.
+    record: (u, v3) => tank?.userData.all.filter(f => f.g && f.at && Math.abs(u - f.at[0]) < Math.max(f.at[2], .05) && Math.abs(v3 - f.at[1]) < f.at[3]).sort((a, b) => a.at[2] - b.at[2])[0]?.sp,
     pick: u => (cam.position.x + (u * 2 - 1) * (cam.position.z - boatZ) * Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * M,
   };
 }
@@ -4076,7 +4106,7 @@ const buy = k => {
   hud(); shop();
 };
 // One press, from the picture, the red button or the keyboard. It casts, or it takes hold of the reel; the press that casts never reels, however long it is held.
-const press = () => { if (state === 'idle') { if (reveal.length && clock - landedAt < .5) return; if (reveal.length && part !== 'hold') return stepBack(); if (reveal.length) mouse = null; /* the sea is not under the mouse on the catch screen */ return action(); } if (!held) pressed = true; held = true; };
+const press = () => { if (state === 'idle') { if (reveal.length ? clock - landedAt < .5 : clock - restAt < 1) return; if (reveal.length) { mouse = null; /* the sea is not under the mouse on the catch screen */ return stepBack(); } return action(); } if (!held) pressed = true; held = true; };
 const point = e => {
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
   // From above, the picture is the sea at the hook's depth: 44 m either side and 25 m nearer or further.
@@ -4087,7 +4117,7 @@ const point = e => {
 };
 cv.addEventListener('pointermove', point);
 // A click only casts: clicking while steering used to reel the line straight back in.
-cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
+cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {} point(e); if (reveal.length && state === 'idle' && part === 'tank') { const r = cv.getBoundingClientRect(), sp = R?.record?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (sp) openTank(tankSea, sp); return; } if (reveal.length && state === 'idle') return void (clock - landedAt < .5 || stepBack()); press(); if (lureMode) return; if (state === 'down' && !lureMode) state = 'up'; else if (manual && state === 'up') state = 'down'; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { held = false; });
 cv.addEventListener('pointerleave', () => { mouse = null; });
 cv.addEventListener('keydown', e => {
