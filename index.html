@@ -416,8 +416,9 @@ const zones = () => FZONES[seaNow()] || ZONES, zoneAt = d => zones().find(z => d
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
 // How big a fish is drawn (and how big it is to hook): it grows smoothly with weight, so two of a kind are never quite the same.
-// The big sharks: how many times longer than another fish of their weight. They are Rare and up, and live out where it is at least [1] m deep.
-const GIANTS = { Porbeagle: [1.4, 40], 'Salmon shark': [1.4, 40], 'Sleeper shark': [1.8, 80], 'Nurse shark': [1.3, 30], Hammerhead: [1.7, 60], 'Greenland Shark': [2.3, 0], Megalodon: [2.3, 0] };
+// The big sharks: how many times longer than another fish of their weight. They are Rare and up (the giants among them [2] and up), and live out where it is at least [1] m deep.
+const GIANTS = { Porbeagle: [1.4, 40], 'Salmon shark': [1.4, 40], 'Sleeper shark': [1.8, 80], 'Nurse shark': [1.3, 30], Hammerhead: [1.7, 60], 'Greenland Shark': [2.3, 0], Megalodon: [2.3, 0],
+  'Blue shark': [1.4, 40], Thresher: [1.6, 50], Mako: [1.4, 40], 'Basking shark': [2.2, 60, 3], 'Goblin shark': [1.4, 120], 'Sixgill shark': [1.8, 120], 'Tiger shark': [1.7, 50], 'Bull shark': [1.4, 30], 'Whale shark': [2.4, 60, 3] };
 const bigOf = sp => GIANTS[sp]?.[0] || 1;
 const sizeOf = (kg, sp) => Math.round((1.6 + 1.36 * kg ** .23) * bigOf(sp) * 100) / 100;
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
@@ -456,21 +457,27 @@ const SPECIES = {
     ['Minnow', 0, 'Worm', 'still', .8], ['Perch', 0, 'Worm', 'reel', 1.15], ['Bream', 0, 'Worm', 'still', 1.35], ['Cod', 0, 'Jig', 'still', 1], ['Mackerel', 0, 'Spinner', 'reel', .75],
     ['Eel', 1, 'Worm', 'still', .8], ['Ribbonfish', 1, 'Glow squid', 'reel', 1], ['Pike', 1, 'Spinner', 'reel', 1.5], ['Puffer', 2, 'Worm', 'still', 1], ['Sunfish', 2, 'Glow squid', 'still', 1.15], ['Dab', 2, 'Jig', 'still', .75],
     ['Angler', 3, 'Glow squid', 'still', 1.1], ['Viperfish', 3, 'Glow squid', 'reel', .75], ['Gulper', 3, 'Jig', 'still', .9],
-    ['Dogfish', 4, 'Worm', 'still'], ['Smooth hound', 4, 'Jig', 'reel'], ['Porbeagle', 4, 'Spinner', 'reel'], ['Skate', 5, 'Jig', 'still'], ['Thornback ray', 5, 'Worm', 'still'],
+    ['Dogfish', 4, 'Worm', 'still'], ['Smooth hound', 4, 'Jig', 'reel'], ['Porbeagle', 4, 'Spinner', 'reel'],
+    ['Blue shark', 4, 'Spinner', 'reel'], ['Thresher', 4, 'Spinner', 'reel'], ['Mako', 4, 'Spinner', 'reel'], ['Basking shark', 4, 'Glow squid', 'still'],
+    ['Skate', 5, 'Jig', 'still'], ['Thornback ray', 5, 'Worm', 'still'],
     ['Garfish', 6, 'Worm', 'reel'], ['Swordfish', 6, 'Spinner', 'reel'], ['Squid', 7, 'Jig', 'reel'], ['Cuttlefish', 7, 'Jig', 'still'], ['Moon jelly', 8, 'Glow squid', 'still'], ["Lion's mane", 8, 'Glow squid', 'still'], ['Seahorse', 9, 'Worm', 'still'],
   ],
   arctic: [
     ['Char', 0, 'Spinner', 'reel', .9], ['Capelin', 0, 'Worm', 'still', .7], ['Halibut', 0, 'Jig', 'still', 1.35], ['Polar cod', 0, 'Jig', 'still', 1], ['Grayling', 0, 'Worm', 'reel', 1.1], ['Herring', 0, 'Spinner', 'reel', .8],
     ['Wolf eel', 1, 'Jig', 'still', 1.5], ['Eelpout', 1, 'Worm', 'still', 1.1], ['Lamprey', 1, 'Worm', 'reel', .7], ['Lumpsucker', 2, 'Worm', 'still', 1.1], ['Sculpin', 2, 'Jig', 'reel', .85], ['Flounder', 2, 'Worm', 'still', .7],
     ['Icefish', 3, 'Glow squid', 'reel', .7], ['Snailfish', 3, 'Glow squid', 'still', .9], ['Sleeper', 3, 'Glow squid', 'still', 1.1],
-    ['Spiny dogfish', 4, 'Worm', 'still'], ['Salmon shark', 4, 'Spinner', 'reel'], ['Sleeper shark', 4, 'Jig', 'still'], ['Arctic skate', 5, 'Jig', 'still'], ['Starry ray', 5, 'Worm', 'still'],
+    ['Spiny dogfish', 4, 'Worm', 'still'], ['Salmon shark', 4, 'Spinner', 'reel'], ['Sleeper shark', 4, 'Jig', 'still'],
+    ['Frilled shark', 4, 'Jig', 'still'], ['Goblin shark', 4, 'Glow squid', 'still'], ['Sixgill shark', 4, 'Jig', 'still'], ['Lantern shark', 4, 'Glow squid', 'reel'],
+    ['Arctic skate', 5, 'Jig', 'still'], ['Starry ray', 5, 'Worm', 'still'],
     ['Ice marlin', 6, 'Spinner', 'reel'], ['Bobtail squid', 7, 'Jig', 'reel'], ['Dumbo octopus', 7, 'Jig', 'still'], ['Ice jelly', 8, 'Glow squid', 'still'], ['Comb jelly', 8, 'Glow squid', 'still'], ['Crown jelly', 8, 'Glow squid', 'reel'],
   ],
   tropic: [
     ['Snapper', 0, 'Spinner', 'reel', 1.15], ['Grouper', 0, 'Jig', 'still', 1.3], ['Parrotfish', 0, 'Worm', 'still', 1.2], ['Tang', 0, 'Worm', 'still', 1.4],
     ['Moray', 1, 'Jig', 'still', 1.4], ['Barracuda', 1, 'Spinner', 'reel', 1.5], ['Needlefish', 1, 'Spinner', 'reel', .7], ['Boxfish', 2, 'Worm', 'still', .9], ['Triggerfish', 2, 'Worm', 'reel', 1], ['Lionfish', 2, 'Jig', 'still', 1.1],
     ['Dragonfish', 3, 'Glow squid', 'reel', .7], ['Hatchetfish', 3, 'Glow squid', 'still', 1.2], ['Fangtooth', 3, 'Jig', 'reel', 1],
-    ['Reef shark', 4, 'Spinner', 'reel'], ['Nurse shark', 4, 'Worm', 'still'], ['Hammerhead', 4, 'Jig', 'reel'], ['Manta ray', 5, 'Glow squid', 'reel'], ['Eagle ray', 5, 'Worm', 'still'],
+    ['Reef shark', 4, 'Spinner', 'reel'], ['Nurse shark', 4, 'Worm', 'still'], ['Hammerhead', 4, 'Jig', 'reel'],
+    ['Tiger shark', 4, 'Jig', 'still'], ['Bull shark', 4, 'Spinner', 'reel'], ['Whale shark', 4, 'Glow squid', 'still'], ['Sawshark', 4, 'Worm', 'still'],
+    ['Manta ray', 5, 'Glow squid', 'reel'], ['Eagle ray', 5, 'Worm', 'still'],
     ['Marlin', 6, 'Spinner', 'reel'], ['Sailfish', 6, 'Spinner', 'reel'], ['Reef squid', 7, 'Jig', 'reel'], ['Octopus', 7, 'Worm', 'still'], ['Box jelly', 8, 'Glow squid', 'still'], ["Man o' war", 8, 'Glow squid', 'still'], ['Thorny seahorse', 9, 'Worm', 'still'], ['Sea dragon', 9, 'Worm', 'reel'],
   ],
 };
@@ -1485,6 +1492,100 @@ const BLOCKS = {
     q.part(13, 0, 0, 'y', .22, 5, .5, () => { q.b('s', 14, 14, 11, 4, 0); q.b('s', 13, 8, 7, 14, .6); q.b('f', 6, 5, 2.4, 9, 7.4, 0, -.5); q.b('f', 6, 5, 2.4, 9, -7, 0, .5);
       q.part(19, 1, 0, 'y', .28, 5, 1.1, () => { q.b('f', 8, 6.2, 4, 2, 0); q.b('f', 20, 6, 3, 8.4, 8, 0, .9); q.b('f', 5, 8, 2.6, 13.6, 16, 0, -.3); q.b('f', 9, 5, 2.8, 5, -5, 0, -.8); }); });
   },
+  'Blue shark': q => {
+    const N = 0x1c3f8f; q.b('s', 46, 17, 14, -4, 0); q.b('s', 14, 14, 13, -29, 1); q.b('s', 12, 9, 11, -39, 3, 0, .05); q.b('s', 7, 5, 8, -47, 4, 0, .08); q.b(N, 50, 3, 9, -7, 8.6); q.b(N, 14, 2.4, 8, -39, 7.6, 0, .1); q.b(0xf4f6f4, 44, 4, 11, -6, -8); // a long blue needle, dark above and white below
+    q.b(0x3a0b0d, 13, 5, 10.6, -36, -3.6); q.b(0xf4f6f4, 15, 3.4, 10, -33, -7.6, 0, -.16); q.teeth(6, -42, -31, -1.8, 5.6, 4.4); q.teeth(4, -40, -32, -6, 5.6, 3.4, 1); q.eye(3.1, -35, 4.6, 6.3, N); for (const i of [0, 1, 2, 3]) q.m('d', 1.1, 7, 1.4, -24 + i * 2.5, -.6, 7.1);
+    q.parts(-16, -5, 6, 'y', .25, 3, 0, () => { q.b('f', 9, 2.4, 14, 3, -1, 6, 0, .4); q.b('f', 7, 2, 13, 9, -2, 17, 0, .5); q.b(N, 5, 1.8, 8, 14, -3, 25, 0, .6); }); // fins like a glider's wings
+    q.b('f', 11, 8, 2.8, 1, 11, 0, -.4); q.b(N, 6, 6, 2.4, 5, 15.4, 0, -.5); q.m('f', 6, 5, 2.2, 14, -8, 3.6, .5);
+    q.part(17, 0, 0, 'y', .24, 4, .5, () => { q.b('s', 14, 11, 9, 4, 0); q.b('s', 13, 6.4, 6, 14, .6); q.b('f', 5, 4, 2, 9, 5.6, 0, -.5);
+      q.part(19, 1, 0, 'y', .32, 4, 1.2, () => { q.b('f', 7, 5.4, 3.8, 1, 0); q.b('f', 17, 5, 2.8, 7, 7, 0, .9); q.b(N, 7, 4.4, 2.4, 13, 15, 0, .75); q.b('f', 9, 4.6, 2.6, 4.4, -4.4, 0, -.8); }); });
+  },
+  Thresher: q => {
+    const V = 0x2c2350, W = 0xf0eef4; q.b('s', 26, 25, 20, -26, 0); q.b('s', 10, 19, 17, -41, 1); q.b('s', 5, 11, 12, -47, 2.4); q.b(V, 25, 4, 12, -25, 12.4); q.b(W, 28, 6, 16, -25, -11.4); q.m(W, 11, 6, 1.6, -18, -7, 9.8, .2); // a short, stout shark
+    q.b(0x3a0b0d, 8, 4.4, 13, -44, -5); q.b(W, 10, 3, 12, -42, -8.4, 0, -.1); q.teeth(4, -47, -41, -3.4, 7, 3); q.eye(4.4, -40.6, 4.6, 8.6, V); for (const i of [0, 1, 2]) q.m('d', 1.3, 10, 1.6, -31 + i * 2.8, 0, 10.2); // with a big round eye
+    q.parts(-27, -8, 9, 'y', .22, 3, 0, () => { q.b('f', 9, 2.8, 13, 4, -1, 5, 0, .45); q.b(V, 7, 2.4, 12, 9, -2, 15, 0, .55); }); q.b('f', 10, 9, 3.2, -18, 16, 0, -.35); q.b(V, 6, 7, 2.8, -14.6, 22, 0, -.4); q.m('f', 6, 5, 2.4, -9, -10, 4, .5);
+    q.part(-13, 0, 0, 'y', .18, 3.4, .4, () => { q.b('s', 11, 18, 14, 3, 0); q.b('s', 9, 11, 9, 11, 0); q.b('f', 4, 4, 2, 9, 7, 0, -.5); q.b('f', 11, 5, 2.8, 16, -5, 0, -.8);
+      q.part(14, 1, 0, 'y', .22, 3.4, .9, () => { q.b('f', 15, 8, 4, 5, 3.6, 0, .75); q.b(V, 15, 2, 4.4, 4, 6.4, 0, .75); q.part(10, 9, 0, 'y', .2, 3.4, 1.5, () => { q.b('f', 16, 7, 3.4, 6, 5, 0, .6); q.b(V, 16, 2, 3.8, 5, 8, 0, .6); q.part(12.4, 9, 0, 'y', .2, 3.4, 2.1, () => { q.b('f', 15, 5.6, 2.8, 6, 3, 0, .4); q.b(V, 15, 1.8, 3.2, 5.4, 5.6, 0, .4); q.part(12.6, 5, 0, 'y', .2, 3.4, 2.7, () => { q.b('f', 13, 4, 2.4, 5, 1, 0, .16); q.b(V, 6, 3, 2, 13, 1.6, 0, 0); }); }); }); }); }); // the tail is a whip as long as the rest of it
+  },
+  Mako: q => {
+    const N = 0x23468c, W = 0xf6f7f5; q.b('s', 34, 23, 18, -12, 0); q.b('s', 12, 18, 16, -32, 1); q.b('s', 8, 12, 12, -40.4, 2.4); q.b('s', 6, 7, 8, -45.6, 3.4); q.b('s', 4, 3.4, 4.4, -49, 4); q.b(N, 38, 4, 12, -12, 11); q.b(N, 14, 2.6, 9, -36, 8.8, 0, .22); q.b(W, 40, 6, 14.6, -12, -10); // a dart
+    q.b(0x3a0b0d, 15, 6, 13, -36, -4.6); q.b(W, 17, 4, 12, -33, -9.4, 0, -.18); q.teeth(6, -43, -31, -2, 6.8, 6.6); q.teeth(6, -42, -31, -8.6, 6.8, 6.4, 1); for (const z of [-4.4, -1.6, 1.6, 4.4]) { q.b(0xf1ead6, 1.7, 6, 1.9, -44, -4.4, z, .2); q.b(0xf1ead6, 1.7, 6, 1.9, -42.6, -7, z + .8, .3); } // needle teeth, sticking out even when the mouth is shut
+    q.eye(3, -34, 5, 8.2, N); for (const i of [0, 1, 2, 3, 4]) q.m('d', 1.2, 13, 1.5, -26 + i * 2.6, -.6, 9.2); q.parts(-14, -7, 8.4, 'y', .22, 4, 0, () => { q.b('f', 10, 2.8, 12, 4, -1, 5, 0, .5); q.b(N, 7, 2.4, 9, 9.6, -2.4, 13, 0, .6); });
+    q.b('f', 13, 9, 3.4, -5, 14, 0, -.4); q.b(N, 8, 8, 3, -.6, 20, 0, -.45); q.m('f', 5, 4, 2.2, 8, -10, 4, .5);
+    q.part(8, 0, 0, 'y', .16, 6, .4, () => { q.b('s', 14, 16, 12, 4, 0); q.b('s', 12, 9, 7.6, 14.4, 0); q.b('s', 8, 5, 5, 22, 0); q.b(N, 17, 1.8, 14, 19, .2); q.b('f', 3.4, 3.4, 2, 13, 6, 0, -.5); q.b('f', 3.4, 3.4, 2, 13, -6, 0, .5);
+      q.part(26, 0, 0, 'y', .26, 6, 1, () => { q.b('f', 6, 7, 3.6, 1, 0); for (const s of [1, -1]) { q.b('f', 13, 5.6, 3, 4.4, s * 7.4, 0, s * 1.05); q.b(N, 9, 4.4, 2.6, 9.4, s * 15.6, 0, s * 1.0); } }); });
+  },
+  'Basking shark': q => {
+    const P = 0xe6d9cf, K = 0x2a0d10; q.b('s', 42, 27, 24, -5, 0); q.b('d', 42, 4, 15, -6, 14); q.b('l', 36, 4, 18, -6, -13.4); // a giant that only eats plankton
+    q.b(K, 14, 26, 24, -33, -4); q.b('s', 16, 8, 26, -34, 11, 0, .12); q.b('s', 12, 7, 17, -43, 14, 0, .2); q.b('s', 6, 6, 9, -48, 15.4, 0, .2); q.b(P, 18, 4, 20, -34, -19, 0, -.16); q.m('s', 17, 5, 5, -33, -16, 11, -.14); q.m('s', 5, 26, 4, -25, -2, 13.4); q.b(P, 3, 3.6, 22, -42.6, -17.4); // the mouth stands open like a barrel
+    for (let i = 0; i < 5; i++) { q.m(P, 1.4, 19 - i, 2, -39 + i * 2.8, -4, 11 - i * .4, .06); q.b(0x7a2a30, 1.2, 18, 15, -28 + i * .6, -4, 0); } for (const z of [-7, -3.5, 0, 3.5, 7]) q.b(P, 1.6, 15, 1.4, -31, -4, z);
+    q.eye(2.3, -37.6, 10.4, 13.4); for (let i = 0; i < 5; i++) { q.m(K, 1.8, 24 - i * 1.6, 1.8, -20 + i * 3.6, -.4, 12.2, .05); q.m('s', 1.4, 22 - i * 1.6, 3.4, -18.4 + i * 3.6, -.4, 12.4, .05); } // gill slits almost all the way round
+    q.parts(-1, -9, 11, 'y', .16, 1.8, 0, () => { q.b('f', 11, 3.4, 12, 4, -1, 5, 0, .45); q.b('f', 8, 3, 11, 9.6, -2, 14, 0, .5); }); q.b('f', 14, 10, 3.8, 5, 18, 0, -.3); q.b('f', 8, 9, 3.2, 9, 25, 0, -.35);
+    q.part(14, 0, 0, 'y', .16, 2, .5, () => { q.b('s', 15, 20, 16, 4, 0); q.b('s', 12, 12, 10, 15, 0); q.b('f', 5, 4, 2.4, 10, 9, 0, -.4);
+      q.part(20, 0, 0, 'y', .24, 2, 1.1, () => { q.b('f', 8, 9, 5, 2, 0); q.b('f', 19, 7, 3.6, 7, 9, 0, .95); q.b('f', 5, 8, 3, 13, 18, 0, -.2); q.b('f', 14, 6.4, 3.4, 5, -7, 0, -.95); }); });
+  },
+  'Frilled shark': q => {
+    const R = 0xc4414a; q.b('s', 13, 13, 14, -31, 0); q.b('s', 13, 8, 15, -41, 4, 0, .06); q.b('d', 14, 2.4, 11, -39, 8.6, 0, .05); q.b(0x3a0b0d, 17, 9, 13, -39, -3.4); q.b('s', 18, 4, 13.4, -37.4, -9.8, 0, -.2); // an eel with a shark's jaws
+    for (let j = 0; j < 3; j++) { q.teeth(6, -46.6 + j, -34, .2 - j * .4, 7 - j * 2.2, 4.4); q.teeth(6, -45 + j, -34, -9 + j * .4, 7 - j * 2.2, 4, 1); } for (const z of [-5, -2.5, 0, 2.5, 5]) { q.b(0xffffff, 1.4, 4.6, 1.4, -47.4, .2, z, -.25); q.b(0xffffff, 1.4, 4, 1.4, -45.6, -9.6, z, .25); }
+    q.eye(3.4, -38, 4, 7.8); for (let i = 0; i < 6; i++) { q.b(R, 1.8, 17 - i * .5, 17 - i * .5, -29 + i * 2.9, -.6, 0, .14); q.b('s', 1.6, 15 - i * .4, 15 - i * .4, -27.6 + i * 2.9, -.4, 0, .14); } // six ruffled collars of red gill
+    const seg = (i, x) => q.part(x, 0, 0, 'y', .2, 2.6, i * .7, () => { const h = 13 - i * 1.5; q.b('s', 14, h, h - 1.4, 5, 0); q.b('d', 13, 2, h * .5, 5, h / 2); if (i === 0) q.m('f', 7, 2.4, 7, 2, -4, 8, 0, -.5); if (i === 2) { q.b('f', 13, 4, 2, 6, -h / 2 - 1); q.m('f', 7, 3, 5, 0, -4, 5, 0, -.5); } if (i === 3) { q.b('f', 11, 5, 2.2, 5, 6, 0, -.2); q.b('f', 12, 5, 2, 6, -6); } if (i < 4) seg(i + 1, 11.4); else { q.b('f', 21, 4, 2, 13, 2.4, 0, .1); q.b('f', 16, 5, 2, 12, -2.6, 0, .1); } }); seg(0, -13);
+  },
+  'Goblin shark': q => {
+    const P = 0xf0a9b0, R = 0xb8465a; q.b('s', 38, 18, 15, -5, 0); q.b('s', 14, 15, 14, -25, 1.6); q.b('d', 30, 3, 9, -6, 9); q.b(P, 40, 5, 12, -8, -8); q.b('s', 14, 6, 10, -34, 7, 0, -.04); q.b('s', 12, 4, 8, -43, 8, 0, -.08); q.b(P, 7, 2.6, 5, -50, 8.6, 0, -.1); // a blade for a nose
+    q.b(0x3a0b0d, 12, 9, 10, -31, -4); q.b(P, 13, 3, 11, -36, -1, 0, .06); q.b(P, 16, 3.4, 10, -35, -11.6, 0, -.14); q.b(R, 9, 7, 8, -34, -6); q.teeth(6, -43, -31, -2.4, 5.4, 6); q.teeth(6, -43, -32, -10.6, 5, 6, 1); for (const z of [-3.6, -1.2, 1.2, 3.6]) { q.b(0xf1ead6, 1.3, 6.4, 1.3, -43, -5, z, .1); q.b(0xf1ead6, 1.3, 5.6, 1.3, -43.4, -8.8, z + .8, -.1); } // jaws that shoot out to grab
+    q.eye(2.4, -28, 5.4, 7.2); for (const i of [0, 1, 2, 3]) q.m(R, 1.3, 9, 1.5, -20 + i * 2.7, -1, 7.7); [[-6, 3], [0, 5], [6, 2]].forEach(([x, y]) => q.m(P, 7, 1.4, 1.4, x, y, 7.6, .1));
+    q.parts(-13, -6, 6.6, 'y', .2, 2.2, 0, () => { q.b('f', 9, 2.6, 9, 3, -1, 4, 0, .35); q.b(P, 6, 2.2, 5, 7, -1.6, 10, 0, .4); }); q.b('f', 10, 6, 2.8, 0, 11, 0, -.2); q.m('f', 10, 6, 2.4, 9, -9, 4, .3);
+    q.part(13, 0, 0, 'y', .22, 2.6, .5, () => { q.b('s', 14, 13, 10, 4, 0); q.b('f', 8, 5, 2.4, 5, 8, 0, -.2); q.b('f', 11, 5, 2.4, 9, -7, 0, .1); q.part(11, 0, 0, 'y', .24, 2.6, 1.1, () => { q.b('s', 13, 7.6, 6, 4, 1, 0, .1); q.part(10, 2, 0, 'y', .28, 2.6, 1.7, () => { q.b('s', 16, 4, 3.6, 7, 2, 0, .25); q.b('f', 15, 6, 2.4, 8, -1.4, 0, .25); q.b(P, 5, 7, 2, 16, 3, 0, .25); }); }); });
+  },
+  'Sixgill shark': q => {
+    const G = '#5dffb0'; q.b('s', 48, 27, 23, -8, 0); q.b('s', 14, 21, 25, -37, 1); q.b('s', 8, 12, 20, -46, 3.4); q.b('d', 46, 4, 14, -10, 14); q.b('l', 40, 5, 18, -12, -13); // a brute from before the dinosaurs
+    q.b(0x3a0b0d, 19, 6, 23.4, -38, -6.6); q.b('s', 21, 5, 21, -35, -12, 0, -.12); q.teeth(7, -46, -31, -4, 11.8, 4.6); for (let i = 0; i < 5; i++) q.m(0xf1ead6, 3, 3.6, 1.8, -44 + i * 3.1, -8.6, 11.4); // saw blades for bottom teeth
+    q.m(0x0d0f12, 9, 8.6, 2, -36.6, 4.4, 12.4); q.m(G, 7, 6.8, 2, -36.6, 4.4, 13); q.m('#02110a', 2.4, 5, 2, -36.6, 4.4, 13.5); q.m('d', 12, 3, 4.6, -36, 9.4, 12.6, .22); // a glowing green eye
+    for (let i = 0; i < 6; i++) { q.m(0x0d0f12, 1.7, 19 - i, 1.7, -27.4 + i * 3.1, -1.4, 11.4, .1); } q.m(0xd9c9b8, 15, 1.5, 1.5, 6, 5, 11.4, -.4); q.m(0xd9c9b8, 10, 1.4, 1.5, 9, 2, 11.4, -.4);
+    q.parts(-10, -10, 10, 'y', .18, 2, 0, () => { q.b('f', 12, 3.4, 11, 4, -1, 4, 0, .35); q.b('f', 9, 3, 7, 9, -2, 11, 0, .4); }); q.m('f', 9, 5, 3, 14, -12, 5, .4);
+    q.part(15, 0, 0, 'y', .18, 2.2, .5, () => { q.b('s', 15, 21, 16, 4, 0); q.b('s', 13, 13, 10, 15, 0); q.b('f', 11, 8, 3.4, 8, 12, 0, -.35); q.b('f', 6, 6, 3, 12, 16, 0, -.4); q.b('f', 8, 5, 3, 11, -9, 0, .3); // one back fin, right down by the tail
+      q.part(20, 1, 0, 'y', .26, 2.2, 1.2, () => { q.b('s', 14, 7, 6, 5, 2, 0, .3); q.b('f', 18, 7, 3, 9, 1.6, 0, .4); q.b('f', 6, 7, 2.6, 16, 7, 0, .1); q.b('f', 8, 5.6, 3, 3, -5, 0, -.6); }); });
+  },
+  'Lantern shark': q => {
+    const G = '#4dfff0', B = '#3a8cff', K = 0x0f1424; q.b('s', 40, 19, 16, -7, 0); q.b('s', 16, 16, 17, -31, 1); q.b('s', 9, 10, 14, -42.6, 3); q.b(K, 37, 6, 13, -8, -8.4); q.b('d', 34, 3, 10, -9, 9.6); // small, and lit from below
+    q.b(0x3a0b0d, 13, 5, 14, -38, -5); q.b(K, 15, 3.6, 13, -35, -8.8, 0, -.12); q.teeth(6, -43, -32, -2.6, 7.6, 4); q.teeth(5, -42, -33, -7.4, 7.6, 3.6, 1);
+    q.m(0x0d0f12, 11, 10, 2, -33, 4, 8.6); q.m('#b8fff4', 9, 8.2, 2, -33, 4, 9.2); q.m('#02140f', 3.4, 5.4, 2, -33.4, 4, 9.8); q.m('d', 12, 2.6, 4, -32.6, 9.6, 8.6, .16); // enormous eyes
+    for (let i = 0; i < 9; i++) q.m(i % 2 ? B : G, 2.2, 2.2, 1.6, -26 + i * 4.4, -5.4 + Math.sin(i) * .8, 8.2); for (let i = 0; i < 6; i++) q.b(i % 2 ? G : B, 3, 1.6, 6, -22 + i * 6, -11.6, 0); q.m(G, 10, 1.5, 1.5, 2, 1.4, 8.2, -.2); q.m(B, 8, 1.5, 1.5, 4, -1.6, 8.2, -.2); for (const i of [0, 1, 2]) q.m(G, 1, 6, 1.4, -21 + i * 2.8, 0, 8.3);
+    q.parts(-15, -6, 7.6, 'y', .28, 3.4, 0, () => { q.b('f', 9, 2.4, 10, 3, -1, 4, 0, .4); q.b(G, 2, 2.6, 9, 8.6, -1, 5, 0, .4); }); q.b(0xf1ead6, 2.2, 9, 2.2, -7, 12, 0, -.4); q.b('f', 8, 7, 2.6, -2, 11.4, 0, -.4);
+    q.part(12, 0, 0, 'y', .22, 4, .5, () => { q.b('s', 14, 13, 10, 4, 0); q.b('s', 13, 8, 6.4, 14, .6); q.b(0xf1ead6, 2.2, 10, 2.2, 5, 10, 0, -.4); q.b('f', 9, 7, 2.6, 10, 8.6, 0, -.4); for (const i of [0, 1, 2, 3]) q.m(i % 2 ? G : B, 2, 2, 1.5, i * 5, -2, 5.6 - i * .8);
+      q.part(19, 1, 0, 'y', .3, 4, 1.2, () => { q.b('f', 8, 5.6, 4, 2, 0); q.b('f', 17, 6, 2.6, 8, 5, 0, .65); q.b(G, 14, 1.5, 2.9, 10, 2.6, 0, .65); q.b('f', 8, 5, 2.4, 5, -4, 0, -.6); }); });
+  },
+  'Tiger shark': q => {
+    const K = 0x1d2320; q.b('s', 42, 27, 23, -7, 0); q.b('s', 14, 24, 24, -33, 1); q.b('s', 9, 15, 23, -44, 4); q.b('d', 40, 4, 14, -8, 14); q.b('l', 40, 6, 19, -10, -12.6); // a blunt box of a head
+    q.b(0x3a0b0d, 18, 9, 21, -38, -5.6); q.b('l', 21, 5, 20, -35, -13, 0, -.16); q.teeth(6, -46, -31, -1.4, 10.8, 6); q.teeth(6, -45, -31, -11, 10.6, 5.6, 1); for (const z of [-7.4, -3.7, 0, 3.7, 7.4]) q.b(0xf1ead6, 2.2, 5, 3, -47.4, -3.4, z); q.eye(3.3, -36, 6.4, 12);
+    for (const i of [0, 1, 2, 3]) q.m('d', 1.4, 12, 1.6, -24.4 + i * 2.8, -1.6, 12); for (let i = 0; i < 7; i++) { q.m(K, 2.8, 14 - i % 2 * 5, 1.6, -13 + i * 4.2, 6 - i % 2 * 1.4, 11.5, i % 2 ? .12 : -.12); if (i < 6) q.b(K, 2.8, 1.6, 13, -13 + i * 5, 16); } // tiger stripes
+    q.parts(-12, -9, 10.6, 'y', .22, 3, 0, () => { q.b('f', 12, 3, 12, 4, -1, 5, 0, .45); q.b('f', 8, 2.6, 11, 10, -2.4, 14, 0, .55); }); q.b('f', 14, 9, 3.6, -5, 17.6, 0, -.35); q.b('f', 8, 8, 3, 0, 23, 0, -.4); q.m('f', 7, 5, 2.6, 10, -12, 5, .5);
+    q.part(13, 0, 0, 'y', .2, 3.6, .5, () => { q.b('s', 14, 19, 15, 4, 0); q.b('s', 13, 11, 9, 15, .4); for (const i of [0, 1, 2, 3, 4]) q.m(K, 2.4, 11 - i * 1.4, 1.6, -1 + i * 4.6, 2.4, 7.4 - (i > 1 ? 2.9 : 0)); q.b('f', 6, 5, 2.6, 10, 8.6, 0, -.45); q.b('f', 6, 5, 2.4, 11, -7.6, 0, .45);
+      q.part(20, 1, 0, 'y', .28, 3.6, 1.1, () => { q.b('f', 8, 8, 4.4, 2, 0); q.b('f', 21, 6.4, 3.2, 8.6, 9, 0, .9); q.b(K, 5, 6.8, 3.6, 8, 8, 0, .9); q.b('f', 5, 8, 2.8, 15, 18, 0, -.2); q.b('f', 10, 6, 3, 5, -6, 0, -.8); }); });
+  },
+  'Bull shark': q => {
+    const S = 0xd8b9ae; q.b('s', 34, 34, 28, -10, 0); q.b('s', 12, 29, 28, -31, 0); q.b('s', 10, 20, 26, -41, 2); q.b('s', 5, 12, 21, -47, 4); q.b('d', 32, 5, 17, -11, 17.4); q.b('l', 34, 7, 23, -11, -16); // all shoulder and no neck
+    q.b(0x3a0b0d, 18, 10, 24, -37, -8); q.b('l', 21, 6, 23, -34, -16, 0, -.14); q.teeth(5, -45, -31, -3.4, 12.4, 7.6); q.teeth(5, -44, -31, -14, 12, 7, 1); for (const z of [-8, -4, 0, 4, 8]) q.b(0xf1ead6, 2.4, 6, 3.2, -46, -5.6, z); q.eye(2.7, -38, 5, 13.6); q.m('d', 13, 4, 4, -37, 9, 13.4, .3);
+    for (const i of [0, 1, 2, 3]) q.m('d', 1.7, 16, 1.7, -23.4 + i * 3.2, -1, 14.2); for (let i = 0; i < 3; i++) q.m(S, 12, 1.6, 1.6, -4 + i * 3, 9 - i * 4, 14.2, .7);
+    q.parts(-13, -11, 13, 'y', .2, 3.6, 0, () => { q.b('f', 13, 3.8, 12, 4, -1, 5, 0, .4); q.b('f', 9, 3.2, 10, 10, -2.4, 14, 0, .5); }); q.b('f', 17, 11, 4.6, -7, 22, 0, -.35); q.b('f', 9, 9, 3.8, -1, 29, 0, -.4); q.m('f', 7, 5, 3, 7, -15, 6, .5);
+    q.part(9, 0, 0, 'y', .18, 4.4, .4, () => { q.b('s', 15, 25, 19, 4, 0); q.b('s', 13, 15, 12, 15, 0); q.b('f', 8, 7, 3, 10, 12, 0, -.45); q.b('f', 7, 6, 2.8, 12, -9.6, 0, .45);
+      q.part(21, 0, 0, 'y', .26, 4.4, 1, () => { q.b('f', 9, 10, 5, 2, 0); q.b('f', 20, 7.4, 3.8, 8, 10, 0, .95); q.b('f', 6, 8, 3.2, 14, 19, 0, -.2); q.b('f', 13, 7, 3.6, 6, -7.6, 0, -.85); }); });
+  },
+  'Whale shark': q => {
+    const W = 0xeef6f2; q.b('s', 48, 28, 32, -9, 0); q.b('s', 12, 21, 37, -37, 2); q.b('s', 7, 13, 35, -45, 4); q.b('d', 46, 4, 20, -10, 15); q.b(W, 44, 5, 26, -12, -14); // the biggest fish there is, flat-headed and gentle
+    q.b(0x3a0b0d, 9, 8, 34, -44.6, -5.4); q.b('s', 14, 5, 34, -41.6, -11, 0, -.1); q.b(W, 3, 3, 32, -48.4, -10.4); for (let i = -4; i < 5; i++) q.b(0x8a4048, 5, 1.6, 2, -43, -4 - Math.abs(i) * .1, i * 3.4); q.eye(2, -40, 0, 18.6, ''); q.m('d', 1.4, 15, 1.6, -28, -1, 16.6); for (const i of [1, 2, 3]) q.m('d', 1.4, 15, 1.6, -28 + i * 3, -1, 16.6);
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) q.m(W, 2.8 - j * .4, 2.8 - j * .4, 1.5, -15 + i * 4.6 + j % 2 * 2.2, 10 - j * 5, 16.2); for (let i = 0; i < 7; i++) for (const z of [-7, 0, 7]) q.b(W, 2.8, 1.5, 2.8, -36 + i * 7.4 + (z ? 0 : 3.4), i < 1 ? 12.8 : 17.2, z); for (let i = 0; i < 5; i++) q.m(W, 1.2, 15, 1.4, -13 + i * 7, 5.6, 16.1); // stars and stripes
+    q.m('f', 40, 1.8, 2.4, -4, 7.4, 16, .03); q.parts(-15, -9, 14.6, 'y', .15, 1.6, 0, () => { q.b('f', 13, 3.4, 13, 4, -1, 6, 0, .4); q.b('f', 9, 3, 13, 10, -2, 16, 0, .5); q.b(W, 2.4, 3.9, 2.4, 4, -.8, 6); q.b(W, 2.4, 3.9, 2.4, 8, -1.4, 12); }); q.b('f', 13, 9, 4, 5, 18, 0, -.3); q.b('f', 8, 7, 3.4, 9, 23, 0, -.35);
+    q.part(15, 0, 0, 'y', .15, 1.8, .5, () => { q.b('s', 15, 21, 21, 4, 0); q.b('s', 13, 13, 12, 15, 0); for (let i = 0; i < 4; i++) q.m(W, 2.2, 2.2, 1.5, i * 4.6, 4 - i % 2 * 5, 10.6 - (i > 2 ? 4.4 : 0)); q.b('f', 6, 5, 2.8, 10, 9, 0, -.4);
+      q.part(20, 0, 0, 'y', .22, 1.8, 1.1, () => { q.b('f', 8, 10, 5.6, 2, 0); q.b('f', 22, 7.4, 4, 8, 11, 0, 1); q.b('f', 5, 8, 3.2, 14, 21, 0, -.2); q.b('f', 15, 6.6, 3.6, 5.6, -8, 0, -.95); }); });
+  },
+  Sawshark: q => {
+    const B = 0xf1ead6, Y = 0xe0c48a; q.b('s', 34, 13, 17, 0, 0); q.b('s', 12, 10, 19, -20, 0); q.b('s', 6, 6, 14, -27.6, .4); q.b('d', 32, 3, 10, 0, 7); q.b(Y, 36, 3, 13, -2, -6); // flat enough to lie on the sand
+    q.b(Y, 24, 2.6, 5.4, -38.6, .8); q.b('s', 23, 2, 3.4, -38, 2.4); for (let i = 0; i < 8; i++) q.m(B, 1.7, 1.7, i % 2 ? 3 : 5, -48.6 + i * 2.7, .8, i % 2 ? 4 : 4.8, 0, .25); q.m(Y, 1.4, 9, 1.4, -38, -4, 2.4, -.3, 0, -.2); // the saw, with a whisker on each side
+    q.b(0x3a0b0d, 5, 3, 13, -26, -4); q.teeth(3, -28, -24, -3, 6.6, 2.4); q.m(0x0d0f12, 6, 5, 2, -21, 2.6, 9.4); q.m('e', 4.6, 3.6, 2, -21, 2.4, 9.9); q.m('#000000', 1.2, 3.4, 2, -21.4, 2.4, 10.4); q.m('d', 8, 2.4, 4, -20.6, 5.8, 9.2, .28); for (const i of [0, 1, 2, 3]) q.m('d', 1.1, 5, 1.4, -14 + i * 2.2, -1, 8.6);
+    [[-9, 5], [-3, -4], [3, 4], [9, -3], [14, 3]].forEach(([x, z], i) => q.b(Y, 5 - i % 2, 1.6, 5 - i % 2, x, 8.2, z)); q.parts(-8, -3, 8, 'y', .22, 3, 0, () => { q.b('f', 12, 2.4, 11, 4, -1, 5, 0, .3); q.b('f', 9, 2, 7, 9, -1.2, 12, 0, .4); }); q.b('f', 9, 7, 2.6, 8, 9.6, 0, -.4); q.m('f', 9, 2.4, 7, 14, -4, 9, 0, -.4);
+    q.part(16, 0, 0, 'y', .22, 3.4, .5, () => { q.b('s', 13, 10, 11, 4, 0); q.b('s', 12, 6, 7, 14, .3); q.b('f', 8, 6, 2.4, 9, 6.4, 0, -.4); q.part(18, .6, 0, 'y', .3, 3.4, 1.2, () => { q.b('s', 11, 4.4, 4, 4, .6, 0, .1); q.b('f', 15, 6, 2.4, 8, 3, 0, .3); q.b('f', 6, 5, 2.2, 14, 5, 0, .1); }); });
+  },
   Skate: q => {
     q.b('s', 40, 13, 18, -12, 0); q.b('s', 12, 8, 13, -34, -.6); q.b('s', 9, 5.6, 8, -42, -1); q.b('s', 7, 3.6, 4, -47, -1.4); q.b('d', 33, 3, 7, -9.2, 6.6); // a snout like a spearhead
     q.b(0x3a0b0d, 9, 3.4, 10, -40, -4.4); q.teeth(4, -44, -37, -3, 5.2, 3); q.m('l', 15, 2, 5, -33, 2.6, 4, 0, -.2);
@@ -1791,7 +1892,7 @@ function makeFish(d, as) {
   while (rar < 4 && r >= w[rar]) r -= w[rar++];
   const deep = rnd() < (d < 500 ? .35 : .6);
   // The day's fish is a little more common than the rest in the fish-off, so five casts give a fair chance at it.
-  const key = seaNow(), some = SPECIES[key].filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar > 1 && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
+  const key = seaNow(), some = SPECIES[key].filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
   const k = rnd(), kg = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * (1 + Math.max(0, d - 500) / 2500) * 10) / 10;
   let q = rnd() * FIN.reduce((a, b) => a + b.w, 0), fi = 0;
   while (fi < FIN.length - 1 && q >= FIN[fi].w) q -= FIN[fi++].w;
