@@ -200,5 +200,6 @@ Endpoints:
 
 - `GET /` health check.
 - `POST /score` with `{day, id, name:[a,b,n], score, kg, casts, secs}` gives `{ok, rank, total, best:{score,kg}}`.
+- `POST /cup` with `{week, id, name:[a,b,n], kg}` is the weekend contest. `week` is the Saturday, and it is only taken on that Saturday and Sunday (UTC). The heaviest fish counts. Its board is `GET /board?day=cYYYY-MM-DD`.
 - `GET /board?day=YYYY-MM-DD&id=...&cc=..` gives `{day, total, top:[...], me}`. With `cc` it also gives `ccTotal` and `me.countryRank`.
 - `POST /admin/remove` with `{day, name:[a,b,n], ban}` and the admin password.
