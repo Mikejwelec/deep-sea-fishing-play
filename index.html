@@ -408,7 +408,7 @@ button:active{transform:translateY(1px)}
 <div class="trial" role="group" aria-label="Screen"><button id="fg-fullb" aria-pressed="false">Full screen</button></div>
 <div class="trial" id="fg-trial" role="group" aria-label="Fishing"><button data-opt="fight">Fish fight</button></div>
 <div class="trial" id="fg-extra" role="group" aria-label="View"><button id="fg-pipb" aria-pressed="false">Boat close-up</button></div>
-<div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="boat"></button><button data-kind="man"></button></div>
+<div class="trial" id="fg-style" role="group" aria-label="Style"><button data-kind="land"></button><button data-kind="fish"></button><button data-kind="boat"></button><button data-kind="water"></button><button data-kind="man"></button></div>
 </div>
 <div class="page" data-page="help" data-name="How to play">
 <dl class="help">
@@ -681,7 +681,7 @@ const myLook = () => { const first = isHer() ? HER : FIRST, me = Object.fromEntr
 const swapAngler = who => { const me = myLook(); if (me.who === who) return me; const next = save.mate?.who === who ? save.mate : { ...(who === 'Fisherwoman' ? HER : FIRST), build: me.build }; save.mate = me; return next; };
 let dressing = false;
 // How the land, the fish and the boat are drawn, kept in save.style. The first of each is the normal look, blocky like the angler. Blocky and By map land are different in every sea.
-const STYLES = { land: ['Blocky', 'By map', 'Headland', 'Storybook'], fish: ['Blocky', 'Natural', 'Cartoon', 'Low-poly'], boat: ['Blocky', 'Trawler', 'Sailing boat', 'Sports boat'] };
+const STYLES = { land: ['Blocky', 'By map', 'Headland', 'Storybook'], fish: ['Blocky', 'Natural', 'Cartoon', 'Low-poly'], boat: ['Blocky', 'Trawler', 'Sailing boat', 'Sports boat'], water: ['Blocky', 'Smooth'] };
 const styleOf = k => STYLES[k].includes(save.style?.[k]) ? save.style[k] : STYLES[k][0];
 let boatZ = 0, hz = 0, aimZ = 0, sailZ = 0, turn = 0;
 let state = 'idle', depth = 0, boatX = 200, hx = 230, aim = 230, sail = 0, running = false, vy = 0, tr = 230, pop = 0, look = 90, more = 0, fish = [], hooked = [], reveal = [], last = 0, clock = 0, keys = {};
@@ -2762,10 +2762,28 @@ function make3d() {
   const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } return y; };
   const col3 = (r, g, b) => new T.Vector3(r, g, b);
   const U = { uT: { value: 0 }, uSwell: { value: 1 }, uHaze: { value: 1 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) }, uAur: { value: 0 }, uShal: { value: new T.Vector4() }, uClear: { value: .5 }, uRkA: { value: col3(.20, .18, .17) }, uRkB: { value: col3(.62, .56, .48) }, uSand: { value: new T.Vector4() },
-    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 } };
+    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 } };
   const f1 = n => n.toFixed(5);
+  // Blocky water: small blocks that ride the swell, each bobbing a little on its own. uBlk is 1 for it and 0 for the smooth water, which is still under Options.
+  // It changes the sea from above and below, the light on the sea bed, the beams and the murk, and takes its colours from each water's own.
+  const CHUNKM = 1.5, BOB = .22; // how wide a block is and how far it bobs, in metres
+  const blockGL = `
+    uniform float uBlk;
+    #if __VERSION__ >= 300
+    #define flat2D(p) textureLod(uN, p, 0.)
+    #else
+    #define flat2D(p) texture2D(uN, p)
+    #endif
+    float hash2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.31); }`;
+  // The murk seen in a direction: patches of colour, each a shade off its neighbours, dark below and light above.
+  const murkGL = `
+    vec3 murkAt(vec3 d) {
+      if (uBlk < .5) return murk(d.y);
+      vec2 g = floor(vec2(atan(d.x, -d.z), asin(clamp(d.y, -1., 1.))) / 6.28318 * 56.);
+      return murk(sin((g.y + .5) / 56. * 6.28318) + (hash2(g + 40.) - .5) * .24) * (1. + (hash2(g + 90.) - .5) * .2);
+    }`;
   const GL = `
-    uniform float uT, uUnder, uCov, uAur, uHaze; uniform sampler2D uN; uniform vec3 uSun, uZen, uHor, uSunC, uCld, uDeep, uScat, uBg; uniform vec2 uFog;
+    uniform float uT, uUnder, uCov, uAur, uHaze; uniform sampler2D uN; uniform vec3 uSun, uZen, uHor, uSunC, uCld, uDeep, uScat, uBg; uniform vec2 uFog; ${blockGL}
     vec3 tone(vec3 c) { c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
     // The colour of the sky in a direction. full 0 leaves out the clouds and the sun's disc (used for haze), .5 has soft clouds (reflections).
     vec3 sky(vec3 d, float full) {
@@ -2787,7 +2805,7 @@ function make3d() {
       return c;
     }
     // Under water: the sea's colour, lighter looking up and darker looking down.
-    vec3 murk(float y) { return uBg * mix(.5, 1.55, smoothstep(-.75, .8, y)); }`;
+    vec3 murk(float y) { return uBg * mix(.5, 1.55, smoothstep(-.75, .8, y)); } ${murkGL}`;
   const swellGL = `
     uniform float uSwell, uCalm, uFlow; float ampAt(vec2 p) { float u = clamp((-45. - p.y) / 230., 0., 1.); return uSwell * (.62 + .6 * clamp(p.x / ${f1(WW * S)}, 0., 1.)) * (1. + 1.9 * u * u * (3. - 2. * u)) * uCalm; }
     void swell(vec2 p, float far, out vec3 disp, out vec3 nor, out float fold) {
@@ -2795,6 +2813,52 @@ function make3d() {
       ${SWELL.map((w, i) => `ph = ${f1(w.k)} * dot(vec2(${f1(w.x)}, ${f1(w.z)}), p) - ${f1(w.w)} * uT + ${f1(w.f)}; a = ${f1(w.a)} * A${i > 2 ? ' * far' : ''}; s = sin(ph); q = cos(ph) * a; disp += vec3(${f1(w.x)} * q * c, s * a, ${f1(w.z)} * q * c); g += vec2(${f1(w.x)}, ${f1(w.z)}) * q * ${f1(w.k)}; fold += c * a * ${f1(w.k)} * s;`).join('\n      ')}
       nor = normalize(vec3(-g.x, max(.15, 1. - fold), -g.y));
     }`;
+  // lift: the top of the block at p, c metres wide. x its height, y how far up the swell it is, z how much it is breaking. lean: which way the swell slopes there.
+  const blockVert = `uniform float uT; uniform vec2 uCtr; uniform vec4 uBoat; attribute vec4 cell; varying vec3 vW; varying vec4 vC, vD; varying vec2 vS; ${swellGL}
+      float hash2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.31); }
+      vec3 lift(vec2 p, float c, out vec2 lean) {
+        vec3 d, n; float f, far = 1. - smoothstep(130., 330., distance(p, cameraPosition.xz)); swell(p, far, d, n, f); if (c < 4.) swell(p - d.xz, far, d, n, f); lean = n.xz;
+        float h = hash2(floor(p / c)), y = d.y + sin(uT * (.5 + h * .6) + h * 6.2832) * ${f1(BOB)} * mix(.4, 1., uCalm);
+        vec2 b = p - uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z); b = vec2(b.x * cs - b.y * sn, b.x * sn + b.y * cs); y = mix(y, min(y, d.y - .5), smoothstep(1.3, .95, length(b / vec2(uBoat.w * .56, 2.8)))); // pressed down under the hull, so none comes up through the deck
+        return vec3(y, clamp(d.y / (3. * ampAt(p)) * .5 + .5, 0., 1.), f);
+      }
+      void main() {
+        float c = ${f1(CHUNKM)} * exp2(cell.z); vec2 mid = floor(uCtr / (2. * c) + .5) * 2. * c, own = mid + (cell.xy + .5) * c, ax = cell.w < .5 ? vec2(0.) : cell.w < 1.5 ? vec2(1., 0.) : vec2(0., 1.), next = own + ax * c, hole = floor(uCtr / c + .5) * c;
+        // Inside the next finer ring of blocks there is nothing to draw here.
+        vec2 h1 = abs(own - hole), h2 = abs(next - hole); if (cell.z > .5 && (max(h1.x, h1.y) < 15. * c || cell.w > .5 && max(h2.x, h2.y) < 15. * c)) { gl_Position = vec4(2., 2., 2., 1.); return; }
+        vec2 at = position.y > .5 ? next : own, e = at - mid; float c2 = c; if (max(abs(e.x), abs(e.y)) > 30. * c) { c2 = 2. * c; at = (floor(at / c2) + .5) * c2; } // over the edge is a block of the next ring
+        vec3 l = lift(at, c2, vS); vec2 xz = own + (cell.w < .5 ? position.xz - .5 : ax * .5 + ax.yx * (position.x - .5)) * c;
+        vW = vec3(xz.x, l.x, xz.y); vC = vec4(at, l.yz); vD = vec4(position.xz, cell.w, c); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
+      }`;
+  const blockFrag = GL + swellGL + `uniform float uOp, uWake, uClear; uniform vec4 uBoat, uShal; varying vec3 vW; varying vec4 vC, vD; varying vec2 vS;
+      void main() {
+        vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; float near = 1. - smoothstep(90., 300., dist), top = step(vD.z, .5);
+        vec2 P = vC.xy; float h = hash2(floor(P / vD.w)), crest = vC.z, r1 = flat2D(P / 61. + uT * vec2(.006, .010) - vec2(uFlow * uT * .065, 0.)).b, r2 = flat2D(P.yx / 23. - uT * vec2(.016, .009)).b;
+        vec3 N = top > .5 ? vec3(0., 1., 0.) : vD.z < 1.5 ? vec3(sign(V.x), 0., 0.) : vec3(0., 0., sign(V.z));
+        vec2 q = min(vD.xy, 1. - vD.xy) * vD.w; float rim = top * (1. - smoothstep(.05, .05 + dist * .0024, min(q.x, q.y))) * smoothstep(80., 25., dist);
+        if (uUnder > .5) { // from below: lit blocks overhead, dark ones further off
+          float w = smoothstep(.05, .5, -V.y - .3 + (r2 - .5) * .5 + (h - .5) * .16), e = smoothstep(.5, .72, r1 * .6 + r2 * .4 + (h - .5) * .12);
+          vec3 c = mix(uBg * .75, uBg * 1.9 + .1 + tone(uSunC) * .34 * e, w) + uBg * e * .5; c *= top > .5 ? 1. - rim * .16 : .72;
+          gl_FragColor = vec4(mix(c, murkAt(-V), smoothstep(uFog.x, uFog.y * .9, dist)), 1.); return;
+        }
+        // The swell shows in the colour: dark in the troughs, bright towards the crests, in steps so that neighbours differ.
+        float tint = 1. + (h - .5) * mix(.2, .42, near) + (r2 - .5) * .5 * near, back = pow(max(dot(-V, normalize(uSun * vec3(1., .2, 1.))), 0.), 3.), cr = clamp(floor(crest * 7. + (h - .5) * .8 + .5) / 7., 0., 1.);
+        vec3 body = (uDeep * mix(.75, 1.15, cr) + uScat * (.05 + 1.05 * cr * cr * cr * (.7 + .8 * back))) * tint;
+        // Pale shallows: brightest by the shore and fading out to sea, broken up by darker reef.
+        float sh = uShal.w * exp(-max(P.x - 10., 0.) / 130.), reef = smoothstep(.5, .66, flat2D(P * .011).b * .7 + flat2D(P * .047).b * .3); body = mix(body, uShal.rgb * (.55 + .8 * cr) * tint * (1. - reef * .55), sh * (1. - reef * .25));
+        // Each top leans with the wave it is on and a little its own way, so the sun and the sky land on them one block at a time.
+        vec3 M = normalize(N + top * vec3(vS.x * .8 + (r1 - .5) * .26 + (h - .5) * .07, 0., vS.y * .8 + (r2 - .5) * .26 + (fract(h * 7.) - .5) * .07)); float F = (.02 + .5 * pow(1. - max(dot(M, V), 0.), 4.)) * mix(1., .72, smoothstep(40., 400., dist)) * mix(.45, 1., top);
+        vec3 R = reflect(-V, M); R.y = abs(R.y) + .02; vec3 c = mix(body, sky(normalize(R), .5), F);
+        c *= top > .5 ? 1. : vD.z < 1.5 ? .5 : .68; c += (1. - top) * uScat * (.10 + .5 * back * crest) * (.6 + .4 * near);
+        float nh = max(dot(M, normalize(V + uSun)), 0.); c += top * uSunC * (step(.9965, nh) * 1.5 * near + pow(nh, 60.) * .45) + rim * (uScat * .16 + uHor * .06);
+        // Foam: whole blocks of it, on the breaking crests, round the hull and along the shore.
+        float brk = vC.w + (r1 - .5) * 1.1 + (h - .5) * .35, foam = step(.60, brk) * .8 + step(.74, brk) * .2; foam = max(foam, step(.95, crest + (r2 - .5) * .4 + (h - .5) * .16) * step(.35, fract(h * 13.)) * .8);
+        vec2 b = P - uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z); b = vec2(b.x * cs - b.y * sn, b.x * sn + b.y * cs); float hull = length(b / vec2(uBoat.w * .56, 2.5));
+        foam = max(foam, step(hull, 1.45) * (.12 + uWake * .3) * step(.35, h)); foam = max(foam, smoothstep(-5., -17., P.x + (h - .5) * 10. + sin(uT * .8 + h * 3.) * 2.) * step(.3, h) * .8 * (1. - step(.01, uFlow)));
+        foam *= mix(.35, 1., smoothstep(.2, .9, uCalm)); vec3 white = (uHor * .55 + uZen * .5 + uSunC * .5) * (top > .5 ? 1. : .62) * (.9 + .16 * h); c = mix(c, white, foam * .88);
+        vec3 hz = sky(normalize(vec3(-V.x, .02, -V.z)), 0.); c = mix(c, hz, 1. - exp(-pow(dist * uHaze / 620., 2.)));
+        gl_FragColor = vec4(tone(c), mix(mix(uClear, 1., .45), 1., clamp(F * 1.6 + foam + smoothstep(50., 170., dist), 0., 1.)) * uOp);
+      }`;
   // Everything solid gets this: rippling sunlight on it in the shallows, a wet rim of light, and fog that is haze above the water and murk below it.
   const wet = (m, land) => { m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, { uLand: { value: land || 0 } });
@@ -2812,9 +2876,10 @@ function make3d() {
       if (uUnder > .5) {
         float dp = max(0., -vWp.y), sun = exp(-dp / 26.);
         vec2 cp = vWp.xz * .035 + vWp.y * .02; float ca = min(texture2D(uN, cp + uT * vec2(.011, .006)).a, texture2D(uN, cp * 1.37 - uT * vec2(.008, .012)).a);
+        if (uBlk > .5) { vec2 g = floor((vWp.xz + vWp.y * .35 + .013) / 1.2) * 1.2; float a = flat2D(g * .021 + uT * vec2(.007, .004)).b * .6 + flat2D(g.yx * .067 - uT * vec2(.009, .006)).b * .4 + (hash2(g) - .5) * .08; ca = smoothstep(.53, .62, a) * .85; } // squares of light instead of ripples
         gl_FragColor.rgb += (diffuseColor.rgb * .8 + .06) * ca * ca * 3.4 * sun * clamp(up * 1.2 + .15, 0., 1.);
         gl_FragColor.rgb += murk(.6) * rim * .55 * exp(-dp / 90.);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, murk(wv.y), smoothstep(uFog.x, uFog.y, wd));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, murkAt(wv), smoothstep(uFog.x, uFog.y, wd));
       } else if (vWp.y > (uLand > .2 ? -8. : -.5)) gl_FragColor.rgb = mix(gl_FragColor.rgb, tone(sky(normalize(vec3(wv.x, .02, wv.z)), 0.)), 1. - exp(-pow(wd * uHaze / 560., 1.5)));
       else gl_FragColor.rgb = mix(gl_FragColor.rgb * .8, tone(uDeep + uScat * .12), clamp(-vWp.y / 85. + smoothstep(90., 260., wd), 0., .96));`);
   }; return m; };
@@ -2849,7 +2914,7 @@ function make3d() {
   // The sky fills the background, and under water the same ball shows the murk.
   const dome = new T.Mesh(new T.SphereGeometry(600, 24, 16), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthTest: false, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: GL + 'varying vec3 vD; void main() { vec3 d = normalize(vD); gl_FragColor = vec4(uUnder > .5 ? murk(d.y) : d.y < -.02 ? tone(uDeep + uScat * .12) : tone(sky(d, 1.)), 1.); }' }));
+    fragmentShader: GL + 'varying vec3 vD; void main() { vec3 d = normalize(vD); gl_FragColor = vec4(uUnder > .5 ? murkAt(d) : d.y < -.02 ? tone(uDeep + uScat * .12) : tone(sky(d, 1.)), 1.); }' }));
   dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
   // The sea: a sheet that follows the camera, fine near the boat and coarse far off.
   const sea = new T.PlaneGeometry(2, 2, 240, 210);
@@ -2895,6 +2960,18 @@ function make3d() {
         gl_FragColor = vec4(tone(c), mix(uClear, 1., clamp(F * 2.2 + foam + smoothstep(60., 170., dist), 0., 1.)) * uOp);
       }` });
   const seaMesh = new T.Mesh(sea, seaMat); seaMesh.frustumCulled = false; seaMesh.renderOrder = 1; scene.add(seaMesh);
+  // The blocky sea: rings of blocks round the view, each ring twice as coarse as the one inside it. Every block stands on a fixed spot of the sea and only goes up and down.
+  // A block is a top and two sides, each side reaching to the height of the block next to it, so there are no gaps and nothing hidden is drawn.
+  const blockSea = (() => {
+    const pos = [], cell = [], ix = [], quad = (i, j, l, k) => { const n = pos.length / 3; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push(a, k ? b : 0, b); cell.push(i, j, l, k); } ix.push(n, n + 2, n + 1, n, n + 3, n + 2); };
+    for (let l = 0; l < 6; l++) for (let j = 29; j >= -31; j--) for (let i = -31; i < 30; i++) { if (l && Math.max(Math.abs(i + .5), Math.abs(j + .5)) < 13) continue; if (i > -31 && j > -31) quad(i, j, l, 0); if (j > -31) quad(i, j, l, 1); if (i > -31) quad(i, j, l, 2); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('cell', new T.Float32BufferAttribute(cell, 4)); g.setIndex(ix);
+    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, transparent: true, side: T.DoubleSide, vertexShader: blockVert, fragmentShader: blockFrag })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m;
+  })();
+  const waterLook = () => { const on = styleOf('water') === 'Blocky'; U.uBlk.value = +on; blockSea.visible = on; seaMesh.visible = !on; }; waterLook();
+  // Where something lying on the water sits: on top of its block, or on the wave. hash2 is the same as on the graphics card.
+  const hash2 = (x, y) => { const f = v => v - Math.floor(v); let a = f(x * .1031), b = f(y * .1030); const d = a * (b + 33.33) + b * (a + 33.33); a += d; b += d; return f((a + b) * a * 7.31); };
+  const afloat = (x, z) => { if (!U.uBlk.value) return heave(x, z); const i = Math.floor(x / CHUNKM), j = Math.floor(z / CHUNKM), h = hash2(i, j); return heave((i + .5) * CHUNKM, (j + .5) * CHUNKM) + Math.sin(U.uT.value * (.5 + h * .6) + h * 6.2832) * BOB * (.4 + .6 * Math.min(1, U.uCalm.value)); };
   // Light shafts. For every pixel this walks out through the water and adds up the sunlight at each step: a step is lit if the patch of surface it sees along the sun's slant is a bright one.
   // So the beams hang in the water, pass in front of and behind each other as the view moves, and fade with depth and distance.
   const uPi = { value: new T.Matrix4() }, uCw = { value: new T.Matrix4() }, uFade = { value: 60 };
@@ -2907,6 +2984,7 @@ function make3d() {
         for (int i = 0; i < 20; i++) {
           float t = 3. + (float(i) + jit) * 3.6; vec3 p = cameraPosition + d * t; if (p.y > 0.) break;
           vec2 q = p.xz - slant * p.y; // where the light at this point came through the surface
+          if (uBlk > .5) q = (floor(q / 2.) + .5) * 2.; // square beams
           float a = texture2D(uN, q * .0145 + uT * vec2(.0016, .0009), 0.).b, b = texture2D(uN, q * .041 - uT * vec2(.0022, .0031), 0.).b;
           sum += pow(smoothstep(.46, .66, a * .62 + b * .38), 1.7) * exp(p.y / uFade) * exp(-t / 48.);
         }
@@ -2936,7 +3014,7 @@ function make3d() {
       for (let n = 0; n < 4; n++) put1(-L * .46 - Math.random() * 1.2, R1() * B * 1.8, R1() * 3.4, .22 + Math.random() ** 2 * .75, .8 + Math.random() * 1.8);
       for (const w of [1, -1]) for (let n = 0; n < 2; n++) put1(L * .42 + R1(), w * B * .95, w * v * (.12 + Math.random() * .05), .2 + Math.random() ** 2 * .6, .8 + Math.random() * .9);
       if (Math.random() < .5) { const w = Math.random() < .5 ? 1 : -1, X = x + cs * L * .47 + sn * w * B * .6, Z = z - sn * L * .47 + cs * w * B * .6; fling(X, heave(X, Z) + .4, Z, cs * v * .5 + sn * w * 4, 2.5 + Math.random() * 3, -sn * v * .5 + cs * w * 4, .5 + Math.random() * .4); } }
-    let n = 0; for (const o of flecks) { if (o.l <= 0) continue; o.l -= dt; const q = Math.exp(-dt * .9); o.a *= q; o.c *= q; o.x += o.a * dt; o.z += o.c * dt; const k = clamp(o.l / o.life, 0, 1), s = o.s * Math.min(1, k * 1.8) * Math.min(1, (1 - k) * 9 + .4); frothAt.position.set(o.x, heave(o.x, o.z) + .05, o.z); frothAt.rotation.set(0, o.r, 0); frothAt.scale.set(s * 1.25, s * .5, s * 1.25); frothAt.updateMatrix(); froth.setColorAt(n, FROTH[o.h]); froth.setMatrixAt(n++, frothAt.matrix); }
+    let n = 0; for (const o of flecks) { if (o.l <= 0) continue; o.l -= dt; const q = Math.exp(-dt * .9); o.a *= q; o.c *= q; o.x += o.a * dt; o.z += o.c * dt; const k = clamp(o.l / o.life, 0, 1), s = o.s * Math.min(1, k * 1.8) * Math.min(1, (1 - k) * 9 + .4); frothAt.position.set(o.x, afloat(o.x, o.z) + .05, o.z); frothAt.rotation.set(0, U.uBlk.value ? 0 : o.r, 0); frothAt.scale.set(s * 1.25, s * .5, s * 1.25); frothAt.updateMatrix(); froth.setColorAt(n, FROTH[o.h]); froth.setMatrixAt(n++, frothAt.matrix); }
     froth.count = n; froth.visible = n > 0; froth.instanceMatrix.needsUpdate = true; if (froth.instanceColor) froth.instanceColor.needsUpdate = true;
   };
   const CHUNK = cubeOf(1.6), CUBE1 = cubeOf(1), floes = [], coralM = mat(0x6e3d47), rockM = mat(0x3a3733), kelpM = mat(0x16382c), hillM = mat(0x1d2127, { flatShading: false }), kelp = [];
@@ -4050,7 +4128,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     U.uUnder.value = 0; ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(studio, lens); ren.readRenderTargetPixels(rt, 0, 0, PW * 2, PH * 2, px); ren.setRenderTarget(null); ren.setClearColor(bgc, alpha); U.uUnder.value = was; studio.remove(g, glow2); rt.dispose();
     const d = x.createImageData(PW * 2, PH * 2), row = PW * 8; for (let j = 0; j < PH * 2; j++) d.data.set(px.subarray(j * row, (j + 1) * row), (PH * 2 - 1 - j) * row); x.putImageData(d, 0, 0); const y = img.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(big, 0, 0, PW, PH);
   };
-  const restyle = () => { made.forEach(scrap); made = []; if (!fw() && seaNow() !== 'dino') buildLand(seaNow()); boatLv = -1; castOff(); };
+  const restyle = () => { waterLook(); made.forEach(scrap); made = []; if (!fw() && seaNow() !== 'dino') buildLand(seaNow()); boatLv = -1; castOff(); };
   // The orcas and sharks that swim past, in the blocky style too. They are designs like the fish, but cannot be caught.
   const castOff = () => { const look = SHARK_LOOK[seaNow()] || SHARK_LOOK.north; for (const [i, c] of roam.entries()) { if (c.sea) continue; const on = styleOf('fish') === 'Blocky', u = c.g.userData; if (c.len && u.block && u.look !== look) { c.g.remove(u.block); scrap({ g: u.block }); u.block = null; } u.look = look; if (on && !u.block) { const kind = SHARK, sp = c.sp || 'Orca', rows = SHAPES[kind].rows, seed = i * 4 + 1, len = c.len || 23 - i * 3; u.block = mkBlocky({ sp, great: c.len ? look : 0, kind, rows, s: len / rows[0].length / S, seed, hue: 205, finHue: 0, ph: i, fin: { fixed: true, at: () => [205, i < 3 ? 8 : 14, i < 3 ? 8 : 42] }, ...cut(seed) }); u.block.userData.skin.color.setScalar(.86); c.g.add(u.block); u.old = c.g.children.filter(o => o !== u.block); } for (const o of u.old || []) o.visible = !on; if (u.block) u.block.visible = on; } };
   castOff();
@@ -4211,7 +4289,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // is left alone. That is sight for a lure 56 m from the view: ambience adds whatever the view hangs further back than that.
   const murky = (sight, d) => sight - Math.max(0, sight - 70) * (.32 + .16 * clamp(d / 160, 0, 1));
   const ambience = (eyeCam, cast) => {
-    const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < heave(cx, cz), d = Math.max(0, -cy);
+    const { x: cx, y: cy, z: cz } = eyeCam.position, under = cy < afloat(cx, cz), d = Math.max(0, -cy);
     if (under) { let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < d) i++; bg.copy(STOPS[i - 1][1]).lerp(STOPS[i][1], clamp((d - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]), 0, 1)); }
     if (under) bg.multiplyScalar(.4 + .6 * wthr.light); rain.visible = !under && wthr.rain > .02 && !wthr.snow; flakes.visible = !under && wthr.rain > .02 && wthr.snow;
     scene.fog.color.copy(bg); const far = cast ? clamp(eyeCam.position.distanceTo(eye) - 56, 0, 70) : 0; scene.fog.near = under ? 18 + far : 300; scene.fog.far = under ? far + Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) + (cast ? (gear().torch || 0) * 16 * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
@@ -4300,7 +4378,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (fol && was3.hy !== null) { const go = hy - was3.hy, over2 = Math.sign(go) * Math.max(0, Math.abs(go) - 25 * dt); cam.position.y += over2; eye.y += over2; } was3.hy = fol ? hy : null;
     cam.up.set(0, top ? 0 : 1, top ? -1 : 0);
     cam.position.lerp(camP, off && !first ? 1 - Math.exp(-dt * 7) : e); look.y += (fy - look.y) * e; if (!fol) eye.set(hxm, hy, hz); else eye.lerp(v.set(hxm, hy, hz), 1 - Math.exp(-dt * 9)); was3.lift = (was3.lift ?? 13) + ((was3.high && fol ? 3 : 13) - (was3.lift ?? 13)) * e; if (!fol) was3.high = false; if (fol && !top) cam.lookAt(eye.x, eye.y - was3.lift, eye.z); /* the lure sits above the middle, clear of the prompt and the button */ else cam.lookAt(cam.position.x, top ? cam.position.y - 50 : look.y, cam.position.z - (top ? 0 : 70));
-    if (!cast || was3.high) cam.position.y = Math.max(cam.position.y, heave(cam.position.x, cam.position.z) + 3); // big seas never swallow the view
+    if (!cast || was3.high) cam.position.y = Math.max(cam.position.y, afloat(cam.position.x, cam.position.z) + 3); // big seas never swallow the view
     if (stall.open) { const m = ud.man.position, tall = cam.aspect < 1, far = tall ? 1.42 : 1; camT.set(m.x + 1.9 * far, m.y + 1.95, 5.2 * far).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 5)); camT.set(m.x, m.y + 1.4, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); cam.userData.nudge = [tall ? 0 : 1.15, tall ? -1.02 : 0]; }
     else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
@@ -4588,7 +4666,7 @@ for (const b of $('fg-trial').children || []) b.addEventListener('click', () => 
 });
 const sizes = b => b.max > 900 ? 'Fish over ' + b.min + ' kg' : b.min ? 'Fish of ' + b.min + ' to ' + b.max + ' kg' : 'Fish up to ' + b.max + ' kg';
 // The style buttons step through the looks.
-const styles = () => { for (const b of $('fg-style').children) { const k = b.dataset.kind; b.textContent = k === 'man' ? myLook().who + ': ' + myLook().build : { land: 'Land: ', fish: 'Fish: ', boat: 'Boat: ' }[k] + styleOf(k); } };
+const styles = () => { for (const b of $('fg-style').children) { const k = b.dataset.kind; b.textContent = k === 'man' ? myLook().who + ': ' + myLook().build : { land: 'Land: ', fish: 'Fish: ', boat: 'Boat: ', water: 'Water: ' }[k] + styleOf(k); } };
 for (const b of $('fg-style').children) b.addEventListener('click', () => {
   const k = b.dataset.kind, next = (list, now) => list[(list.indexOf(now) + 1) % list.length];
   if (k === 'man') { save.me = { ...myLook(), build: next(LOOK.build, myLook().build) }; R?.dressUp(); } else { save.style = { ...save.style, [k]: next(STYLES[k], styleOf(k)) }; R?.restyle(); }
