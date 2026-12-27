@@ -6522,7 +6522,7 @@ const SND = (() => {
     click(t = now(), v = .085) { hiss('bandpass', 3300, 2900, 5, v, .001, .017, t); tone(1900, 1500, v * .2, .001, .01, 'square', t); },
     nibble() { tone(480, 230, .11, .004, .07); tone(520, 250, .09, .004, .07, 'sine', now() + .12); },
     lunge() { hiss('bandpass', 350, 1700, 1.4, .15, .12, .12); tone(140, 260, .12, .08, .1); }, // it goes for the bait
-    creak(k) { const t = now(), f = 95 + k * 120 + Math.random() * 25; for (let i = 0; i < 5; i++) tone(f * (1 + i * .05), f * .8, .05 + k * .07, .004, .035, 'sawtooth', t + i * (.045 - k * .015)); hiss('bandpass', 700 + k * 900, 500, 7, .06 + k * .08, .03, .16); }, // the line groans as it stretches
+    creak(k = .5) { const t = now(), f = 95 + k * 120 + Math.random() * 25; for (let i = 0; i < 5; i++) tone(f * (1 + i * .05), f * .8, .05 + k * .07, .004, .035, 'sawtooth', t + i * (.045 - k * .015)); hiss('bandpass', 700 + k * 900, 500, 7, .06 + k * .08, .03, .16); }, // the line groans as it stretches
     fray() { hiss('highpass', 3600, 6000, 1, .13, .001, .03); tone(2400 + Math.random() * 900, 1300, .06, .001, .05, 'triangle'); }, // one strand goes
     run() { hiss('bandpass', 900, 2600, 1.2, .26, .05, .3); },
     sell() { for (let i = 0; i < 6; i++) bell(1700 + Math.random() * 900, .045, .16, now() + i * .055); play.buy(now() + .36); },
