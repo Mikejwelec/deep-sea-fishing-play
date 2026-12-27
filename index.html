@@ -1319,7 +1319,7 @@ const battleStep = (g, dt, tap) => {
   if (!g.big && !g.wee) return;
   const run = (secs, wide) => { g.surge = g.long = secs; g.next = secs + .9; g.wide = wide; g.ran = false; fx('run', [25, 25, 40]); };
   if (g.wee) { if (!g.last && g.p >= .88) { g.last = 1; g.p = .66; run(1.3, 1.8); msg('It has seen ' + (byPond() ? 'you.' : 'the boat.')); } return; }
-  if (!g.met && g.age > .45) { g.met = 1; run(1.9 + 1.5 * g.z, 2.2); msg('It is taking line.'); }
+  if (!g.met && g.age > .45) { g.met = 1; run(1.9 + 1.5 * g.z, 2.2); msg(g.f.ate ? GULP.tale(g.f) : 'It is taking line.'); }
   if (g.met === 1 && g.surge <= 0) g.met = 2;
   const c = g.cover;
   if (!c && g.met === 2 && (g.p > .36 || g.age > 30) && g.surge <= 0 && !(g.rest2 > 0)) { g.cover = { gap: 4 + 4 * g.z, from: 4 + 4 * g.z, snag: 0, want: 0, out: false }; run(60, 1.6); g.cover.dir = -g.dir; msg('It is making for ' + coverName() + '. Turn it!'); tell('deep-groan', { near: .5 }); }
@@ -1340,6 +1340,37 @@ const battleStep = (g, dt, tap) => {
   g.lift = Math.max(0, (g.lift || 0) - dt);
   if (theft && !theft.out) g.last = 1; else if (g.thief && c?.out && !g.last && g.p > .6) { g.thief = false; g.theftAt = .6; } // a thief waits until the dash for cover is over, and leaves no time for a last run
   if (!g.last && g.p >= .9) { g.last = 1; g.rest2 = 0; g.p = .64; run(1.6 + 1.6 * g.z, 2.2); msg('It has seen ' + (byPond() ? 'you.' : 'the boat.')); tell('deep-breath', { near: .6 }); }
+};
+// ---- A bigger mouth ----
+// Something swallows the small fish on your hook, just as you have seen what it is, and is hooked in its place. Unlike a thief it stays on the line. Land it and the small one is still inside.
+// save.gulp: how many fish you will have landed when it can next happen, and how often it has. Never to a new player, in the fish-off, or to a fish that matters (a boss, the golden one, one with your hook in it).
+const GULP = { t: -1, IN: 1.3, SHUT: 1.55, OUT: 2.1, x: 0, big: null, // t: seconds since the mouth came out of the dark. IN: it is round the fish, SHUT: it closes, OUT: the big one is on
+  // What does the swallowing in each water: [species, lightest, heaviest, from this depth, to this one].
+  WHO: { pond: [['Zander', 6, 14], ['Bowfin', 5, 9.5], ['Burbot', 5.5, 11]], river: [['Pike', 8, 22], ['Wels catfish', 10, 45], ['Alligator gar', 9, 35]], lake: [['Pike', 8, 22], ['Lake trout', 9, 25], ['Taimen', 10, 45]],
+    north: [['Cod', 12, 40, 0, 500], ['Conger eel', 10, 50, 0, 500], ['Monkfish', 9, 35, 0, 500], ['Angler', 7, 14, 300]], arctic: [['Halibut', 15, 90, 0, 500], ['Wolf eel', 8, 20, 0, 500], ['Frilled shark', 9, 24, 300], ['Goblin shark', 50, 120, 500]],
+    tropic: [['Grouper', 18, 90, 0, 500], ['Barracuda', 10, 42, 0, 500], ['Giant trevally', 12, 60, 0, 500], ['Sawshark', 9, 24, 400]], dino: [['Xiphactinus', 30, 180, 0, 500], ['Nothosaurus', 25, 110, 0, 500], ['Dunkleosteus', 60, 280, 200]] },
+  pick(prey) { const night = afterDark(), l = (this.WHO[seaNow()] || []).filter(([sp, , hi, a = 0, b = 1e9]) => TRUE[sp] && livesIn(seaNow(), sp) && depth >= a && depth <= b && hi > prey.kg * 6 && !(seaNow() === 'pond' && NOCT.has(sp) && !night)); if (!l.length) return null;
+    const [sp, lo, hi] = l[Math.floor(Math.random() * l.length)], from = Math.max(lo, prey.kg * 5), k = Math.random(); return this.make(sp, from * (hi / from) ** (k * k)); },
+  make(sp, kg) { const f = RIV.make({ sea: seaNow(), sp, kg, pow: kg }, 1); delete f.riv; f.pow = Math.min(f.pow, f.kg); return f; },
+  // Settled when the small fish is hooked, so that the cat can know before you do.
+  due(g) { const f = g.f, s = save.gulp; if (daily || !BT.on() || step1() < 6 || save.log.n < 9 || !g.wee || f.boss || f.gold || f.gho || f.riv || f.hooks || f.myth || f.kg > 2.5 || [JELLY, SHARK].includes(f.kind) || hooked.length > 1 || depth < 5) return false;
+    if (!s) save.gulp = { at: save.log.n + Math.floor(Math.random() * 4), n: 0 }; return save.log.n >= save.gulp.at; },
+  near: () => !!fight?.gulp && GULP.t < GULP.OUT,
+  // True while it has the picture: nothing else in the fight moves then.
+  step(g, dt) {
+    g.gulp ??= this.due(g); if (!g.gulp) return false;
+    if (this.t < 0) {
+      if (theft || stalk || GHO.ph || WORSE.t >= 0 || (g.held = (g.held || 0) + (g.p >= .77 ? dt : 0)) > 5) { g.gulp = false; return false; } g.p = Math.min(g.p, .85); /* it is not landed while a run holds the mouth up */ if (g.p < .77 || g.surge > 0 || g.leap || depth < 2.2) return false;
+      const big = this.pick(g.f); if (!big) { g.gulp = false; return false; } this.big = big; this.t = 0; tell('deep-breath', { near: .9 }); tell('omen'); return true; }
+    const was = this.t, f = g.f; this.t += dt; g.slack = 0; ten = g.t = Math.min(g.t, .3); const at = x => was < x && this.t >= x;
+    if (at(this.SHUT)) { tell('steal'); tell('fx-thud'); fx('raid', [90, 30, 140]); }
+    if (this.t > this.SHUT + .1) { const to = Math.max(depth, Math.min(reach() - 1, floorAt(hx, hz) - 2, 7)); depth += (to - depth) * (1 - Math.exp(-dt * 5)); } // it goes down with the line
+    if (this.t < this.OUT) return true;
+    const b = this.big, w = b.rows[0].length * b.s, h = b.rows.length * b.s; this.t = -1; this.big = null; save.gulp = { at: save.log.n + 14 + Math.floor(Math.random() * 14), n: save.gulp.n + 1 }; store();
+    forget(f); b.ate = f; hooked = []; fight = null; state = 'down'; reeled = b.strike = true; b.minX = 0; b.x = hx - w / 2; b.y = depth * M - h / 2; b.dz = 0; b.dz = hz - fz(b); fish.push(b); // it is on the hook from the next frame
+    return true;
+  },
+  tale: b => 'Something swallowed your ' + b.ate.sp.toLowerCase() + (save.bitten && save.gulp.n === 1 ? '. This time the line held.' : '. Now you have that on the line.'),
 };
 const NOTICE = [9, 20];
 let snub = false, lost = [], away = null, still = 0, bolted = []; // still: seconds the lure has hung still, which draws fish in from further off; bolted: fish that broke free and are swimming away
@@ -3748,6 +3779,7 @@ function catchWords() {
     if (f.beat) el('p', 'gold', 'You beat the stranger’s ' + kgs(f.beat.kg) + ' · paid £' + f.beat.pay.toLocaleString() + ' more', p);
     if (f.riddle) el('p', 'gold', 'You solved the riddle.', p);
     if (f.won) el('p', 'gold', (f.hooks > 1 ? f.hooks + ' hooks' : 'Your hook') + ' won back · £' + f.won.toLocaleString() + ' bonus', p);
+    if (f.had) el('p', 'gold', 'Your ' + f.had.toLowerCase() + ' was still inside it.', p); if (f.from) el('p', '', 'Cut out of the ' + f.from.toLowerCase() + '.', p);
     if (f.back) el('p', 'gold', 'Your ' + f.back.toLowerCase() + ' is back' + (f.paid ? '. You had bought another, so it is sold for £' + f.paid.toLocaleString() : ''), p);
     if (vs) return void el('p', vs.won ? 'gold' : '', kgs(Math.abs(f.kg - vs.d.kg)) + ' ' + (vs.won ? 'heavier than ' : f.kg === vs.d.kg ? 'in it: the same as ' : 'short of ') + (vs.d.mine ? 'your own' : dcName(vs.d.name)), p);
     if (f.go) cupWords(f, p); else el('p', '', f.fresh ? 'Fish ' + got + ' of ' + seaFish(f.sea).length + ' in the ' + SEA[f.sea].name : best ? 'Your heaviest yet, up ' + kgs(f.kg - f.was) : 'Your ' + nthOf(f.nth) + ' · best ' + kgs(f.was), p); if (f.pb) el('p', 'gold', 'Your biggest fish of all', p);
@@ -3849,6 +3881,7 @@ function shop() {
 function land() {
   if (GHO.landing() || botLanding()) return;
   if (pearl() && hooked.length) save.siren.owe += hooked.length;
+  for (const f of [...hooked]) if (f.ate) { f.ate.from = f.sp; f.had = f.ate.sp; hooked.push(f.ate); delete f.ate; }
   state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke, got = find; broke = find = null; grounded = false; if (daily?.duel) return landDare(); if (daily?.cup) return landCup();
   for (const f of hooked) if (f.boss) giveBack(f); for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
   if (hooked.length && step1() !== 3 && !lesson) learn();
@@ -4043,7 +4076,7 @@ function step(dt) {
     boatX = clamp(boatX + knots[0] * 220 * sp() * drag() * RUSH.boat() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + knots[1] * 28 * sp() * drag() * RUSH.boat() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > (broke.haunt ? 2.6 : BROKE) || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
-    const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
+    const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M; if (GULP.step(g, dt)) return;
     g.surge -= dt; g.next -= dt; if (step1() < 2) g.next = 9; else if (easy() && g.surge > 0 && !g.good) g.next = Math.max(g.next, g.surge + 1); // the first two do not run, and the third waits for you to pull the right way
     const ease = v => 1 - Math.exp(-dt * v);
     // A leaper comes up as it is reeled. The first time it is near the top it jumps at once, so it is always seen.
@@ -4109,7 +4142,7 @@ function step(dt) {
     const y = depth * M, i = fish.findIndex(f => (!lureMode || f.strike) && Math.abs(fz(f) - hz) < REACH && hx > f.x - 6 && hx < f.x + f.rows[0].length * f.s + 6 && y > f.y - 6 && y < f.y + f.rows.length * f.s + 6);
     if (i >= 0) {
       const f = fish.splice(i, 1)[0]; f.at = depth; hooked.push(f); if (f.shoal) { f.shoal.list = f.shoal.list.filter(o => o !== f); scatter(f.shoal, hx / M, depth, hz); } pop = .3; shy = 2.5; sunk = true; fx('hit');
-      if (fightOn) { const k = f.boss ? bossFight() : fightOf(mightOf(f)), way = f.boss ? WAYS[BOSS[f.boss].way] : wayOf(f), p = k.p || 0, u = 1 / (1 - .75 * p), idle2 = way === WAYS.drift; if (way === WAYS.leap && !f.boss) k.need *= 1.1; k.need *= 1 - perk('beat'); k.snap /= 1 + perk('line'); gearFight(k, f); fight = { ...k, f, way, fray: 0, long: 1, theftAt: !daily && !fw() && save.log.n > 2 && k.z > .3 && f.kg < 45 && f.kind !== SHARK && !idle2 && Math.random() < THEFT.odds && !scared() ? .15 + Math.random() * .25 : 9, t: .4, p, p0: p, x0: (boatX + (hx - boatX) * u) / M, z0: boatZ + (hz - boatZ) * u, d0: way === WAYS.leap ? depth : depth * u, /* a boss that starts worn down is still where it bit */ rx: 0, rz: 0, a: 0, dir: f.seed % 2 ? 1 : -1, lean: 0, good: false, pulling: false, ran: false, surge: 0, next: idle2 ? 1e9 : .8, slack: 0 }; battleStart(fight); /* a moment to take hold, then it runs */ state = 'fight'; vy = 0; msg(unknown() ? 'Something has it.' : f.boss ? f.sp + ' is on! Hold to reel, drag the opposite way when it runs, and watch for its trick.' : 'Fish on! ' + (k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' ' + (way.say || 'Hold to reel, and drag the opposite way when it runs.'), !f.boss); }
+      if (fightOn) { const k = f.boss ? bossFight() : fightOf(mightOf(f)), way = f.boss ? WAYS[BOSS[f.boss].way] : wayOf(f), p = k.p || 0, u = 1 / (1 - .75 * p), idle2 = way === WAYS.drift; if (way === WAYS.leap && !f.boss) k.need *= 1.1; k.need *= 1 - perk('beat'); k.snap /= 1 + perk('line'); gearFight(k, f); fight = { ...k, f, way, fray: 0, long: 1, theftAt: !f.ate && !daily && !fw() && save.log.n > 2 && k.z > .3 && f.kg < 45 && f.kind !== SHARK && !idle2 && Math.random() < THEFT.odds && !scared() ? .15 + Math.random() * .25 : 9, t: .4, p, p0: p, x0: (boatX + (hx - boatX) * u) / M, z0: boatZ + (hz - boatZ) * u, d0: way === WAYS.leap ? depth : depth * u, /* a boss that starts worn down is still where it bit */ rx: 0, rz: 0, a: 0, dir: f.seed % 2 ? 1 : -1, lean: 0, good: false, pulling: false, ran: false, surge: 0, next: idle2 ? 1e9 : .8, slack: 0 }; battleStart(fight); /* a moment to take hold, then it runs */ state = 'fight'; vy = 0; msg(f.ate ? GULP.tale(f) : unknown() ? 'Something has it.' : f.boss ? f.sp + ' is on! Hold to reel, drag the opposite way when it runs, and watch for its trick.' : 'Fish on! ' + (k.z < .4 ? 'A small one, it will tire quickly.' : k.z < .7 ? 'A decent fish.' : 'A big one. This will take a while.') + ' ' + (way.say || 'Hold to reel, and drag the opposite way when it runs.'), !f.boss); }
       else if (lureMode) auto = true; // with fights switched off it comes straight up
       else if (state === 'down' && !manual && !lureMode) { state = 'up'; vy *= .3; }
     }
@@ -7054,6 +7087,22 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     lostAt.y += (Math.max(Math.min(p.y + L * .12, -1.6), -bedC(lostAt.x) + back(lostAt.z) + 2.5) - lostAt.y) * k; lostLook.lerp(p, k);
     cam.position.copy(lostAt); cam.lookAt(lostLook.x, lostLook.y - L * .16, lostLook.z); // it sits above the middle, clear of the words
   };
+  // The mouth: two jaws on a hinge, open towards -x, black outside and red within. It comes from the side of the picture where there is water, closes, and goes dark; then the fish itself is there.
+  let gob = null; const gobK = { d: 0, s: 1, side: 1, k: 0 }, gobRed = new T.Color(0xff3a1c), HINGE = 11;
+  const mkGob = () => { const g = new T.Group(), m = new T.MeshPhongMaterial({ vertexColors: true, shininess: 26, specular: 0x1c2420 }), D = 0x26302a, I = 0x5a1d18, B = 0xd9d2b8;
+    const half = q => boxKit((b, lit) => { const y = v => q * v; for (let i = 0; i < 10; i++) { const u = i / 9, w = 2.8 + u * 5, h = 1 + u * 2.4; b(D, 1.24, h, w, 1 + i * 1.12 - HINGE, y(.42 + h / 2 + u * .5), 0); b(I, 1.2, .3, w * .8, 1 + i * 1.12 - HINGE, y(.34 + u * .4), 0); }
+      for (let i = 0; i < 9; i++) for (const z of [1, -1]) b(B, .28, 1 - i * .05 + (i % 3 ? 0 : .35), .26, .8 + i - HINGE, y(-.12 + i * .02), z * (1.12 + i * .24), 0, 0, z * .06); for (let k = 0; k < 4; k++) b(B, .28, 1.35 - (k % 2) * .3, .28, .55 - HINGE, y(-.2), (k - 1.5) * .7);
+      if (q > 0) for (const z of [1, -1]) { lit(0xe8b84a, .8, .8, .24, 6.6 - HINGE, 3.1, z * 3.3); lit(0x050505, .26, .82, .3, 6.5 - HINGE, 3.1, z * 3.32); b(D, 1.9, .5, .7, 6.7 - HINGE, 3.75, z * 3.2); } }, m), up = half(1), low = half(-1);
+    const body = boxKit(b => { b(0x080404, 1, 6, 6.4, -.4, 0, 0); for (let i = 0; i < 6; i++) b(D, 2.6, 8.8 - i * .9, 7.6 - i * .9, 1.6 + i * 2.4, 0, 0); }, m); const red = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xff2a14, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending })); red.position.set(-HINGE + 3, 0, 0);
+    for (const o of [up, low, body]) g.add(o); g.add(red); scene.add(g); return Object.assign(g.userData, { up, low, red, m }), g; };
+  const gobStep = (x, y, z, dt) => {
+    const u = GULP.t, on = u >= 0; gobK.k = on ? Math.min(1, u / .5) * (u > GULP.SHUT ? Math.max(0, 1 - (u - GULP.SHUT) / .3) : 1) : 0; if (!on) { if (gob) gob.visible = false; gobK.set = false; return; } gob ??= mkGob(); const d = gob.userData;
+    if (!gobK.set) { gobK.set = true; const L = GULP.big.rows[0].length * GULP.big.s * wee(GULP.big) * S; gobK.s = clamp(L * .055, .34, 1.5); const yaw = Math.atan2(cam.position.x - x, cam.position.z - z), rx = Math.cos(yaw), rz = -Math.sin(yaw), room = q => topUnder(x + q * rx * 14 * gobK.s, z + q * rz * 14 * gobK.s, 0, 5); gobK.side = room(1) <= room(-1) + 1 ? 1 : -1; gobK.yaw = yaw + (gobK.side > 0 ? .62 : Math.PI - .62); }
+    const s = gobK.s, a = clamp(u / GULP.IN, 0, 1), ease = 1 - (1 - a) ** 2.2, shut = clamp((u - GULP.SHUT) / .09, 0, 1), away = Math.max(0, u - GULP.SHUT - .12), far = (1 - ease) * 46 * s - 1.5 * s * clamp((u - GULP.IN) / .25, 0, 1), dx = Math.cos(gobK.yaw), dz = -Math.sin(gobK.yaw);
+    gob.visible = true; gob.scale.setScalar(s); gob.rotation.set(0, gobK.yaw, 0); const back5 = (HINGE - 3.2) * s + far; gob.position.set(x + dx * back5, Math.min(y - away * 2, -3.6 * s), z + dz * back5); // the hinge is behind the fish by the length of the jaws
+    const open = (.1 + .36 * ease) * (1 - shut); d.up.rotation.z = -open; d.low.rotation.z = open; d.red.material.opacity = .62 * gobK.k; d.red.scale.setScalar(17); d.m.color.setScalar(1 - .96 * clamp((u - GULP.SHUT - .1) / .3, 0, 1));
+    if (dt && shut > 0 && u < GULP.SHUT + .2) puff(x, y, z, 9, 9 * s); else if (dt && Math.random() < dt * 30) puff(x + dx * 3 * s, y, z + dz * 3 * s, 1, 3); if (u > GULP.SHUT) BT.k = Math.min(1, BT.k + dt * 3);
+  };
   const rodEye = new T.Vector3(), rodAt = new T.Vector3(); let cut2 = 0, boil = 0;
   const rodCam = (on, t, dt) => { if (!on) return; const ud = boat.userData, m = rodEye.copy(ud.man.position).applyMatrix4(boat.matrixWorld), fx2 = hx * S - m.x, fz2 = hz - m.z; if (!BT.look) { const f0 = fight, X = (f0 ? f0.x0 : hx / M) - m.x, Z = (f0 ? f0.z0 : hz) - m.z, L = Math.hypot(X, Z) || 1; BT.look = [X / L, Z / L]; BT.pan = 0; if (f0) f0.ran = false; }
     const [lx, lz] = BT.look, side2 = clamp((fx2 * -lz + fz2 * lx) / 26, -1, 1), tall = cam.aspect < 1, back5 = tall ? 7.5 : 4.6, out5 = tall ? 2.6 : 4.4; BT.pan += (side2 - BT.pan) * (1 - Math.exp(-dt * 2.4)); const shake = fight ? (fight.surge > 0 ? .05 : .012) * (.4 + ten) : 0;
@@ -7073,7 +7122,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const sq = under ? squall(d, far, cast) : 0;
     if (under && cast && BT.k) { bg.lerp(PALE2, BT.k * .8 * (.55 + .45 * wthr.light)); scene.fog.color.copy(bg); scene.fog.near = 40 * BT.k + scene.fog.near * (1 - BT.k); }
     U.uHook.value.set(eye.x, eye.y, eye.z, (clearFor() || 1) * (1 - .5 * sq)); U.uMurk.value = under && cast ? Math.max((MURK[seaNow()]?.[1] || 0) * (1 - darkAt(depth)), 0) * (1 - U.uBolt.value) : 0;
-    const dimK = under && cast ? Math.max(odd.dim, onPon2() ? .42 * (1 - nk) : 0) * (1 - U.uBolt.value) : 0; if (dimK) { bg.multiplyScalar(1 - .82 * dimK); scene.fog.color.copy(bg); } // the pond is never bright, and while something looks at the bait it goes dark
+    const dimK = under && cast ? Math.max(odd.dim, .72 * gobK.k, onPon2() ? .42 * (1 - nk) : 0) * (1 - U.uBolt.value) : 0; if (dimK) { bg.multiplyScalar(1 - .82 * dimK); scene.fog.color.copy(bg); } // the pond is never bright, and while something looks at the bait it goes dark
     U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) * (1 - nk) + nk * NIGHT.ray : 0; U.uRay.value *= 1 - .85 * Math.max(wthr.rain, sq); rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
     dome.position.copy(eyeCam.position); WHL.ph ? U.uCtr.value.set(WHL.x0, WHL.z0) : U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
     { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1 - .08 * DREAD.dark(), .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + (under ? 0 : wthr.flash * .5); sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); if (under && nk) { const f = 1 - (1 - NIGHT.fill) * nk; amb.intensity *= f; sun.intensity *= f; hemi.intensity *= f; } if (dimK) { const f = 1 - .8 * dimK; amb.intensity *= f; sun.intensity *= f; hemi.intensity *= f; U.uRay.value *= f; } }
@@ -7081,6 +7130,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     lamp.intensity = cast ? clamp(.9 + depth / 50, .9, 2.2) : 0; lamp.color.setHex(bait() === 'Glow squid' ? 0x9dffd0 : 0xffd9a0);
     { const lv = gear().torch || 0, k = darkAt(depth), squid = bait() === 'Glow squid'; if (cast) lamp.intensity = lv ? (1.2 + 1.4 * k) * (1 + lv * .12) : lamp.intensity * (1 - .3 * k); lamp.distance = (lv ? 96 + lv * 11 : 80) - (lv ? 38 + lv * 5 : 34) * DREAD.dark(); lamp.intensity *= (1 + .35 * DREAD.dark()) * (1 - DREAD.out); if (!squid) lamp.color.setHex(LIT[lv]);
       PIERCE.value = under ? .92 * k * (1 - DREAD.hush) : 0; halo.material.color.setHex(squid ? 0x9dffd0 : LIT[lv]); halo.material.opacity = (.5 + .25 * k) * (1 - DREAD.out); halo.scale.setScalar(10 + ((lv ? 20 + lv * 3.4 : 14) - 10) * k); if (nk && !squid) { halo.material.color.lerp(nightC.setHex(NIGHT.lamp), nk); lamp.color.lerp(nightC.setHex(NIGHT.hook), nk); } if (nk) { lamp.intensity *= 1 + nk * .8 * NIGHT.glow; halo.material.opacity *= 1 - nk * .35; lamp.distance *= 1 - .42 * nk * NIGHT.dark; } } // the glow round the hook grows with the dark and with each better torch
+    if (cast && gobK.k) { const nk = nightK(); lamp.color.lerp(gobRed, .6 * gobK.k); lamp.intensity *= 1 + (.5 - 1.1 * nk) * gobK.k; lamp.distance *= 1 - .3 * gobK.k; }
     if (cast && BT.k) { lamp.intensity *= 1 - BT.k * (.93 - (broke ? 1.1 : 1.9) * BT.glint * (1 - .8 * nightK())); halo.material.opacity *= 1 - .5 * BT.k; }
     return under;
   };
@@ -7298,7 +7348,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A new thing that lurks gets a line here. It should name the spot a few seconds before anything shows there.
   const bout = n => clock % n < 9, OM = { key: '', at: new T.Vector3(), gone: 0 };
   const wrongHere = t => {
-    if (daily || reveal.length) return null; const bx = boatX * S, idle = state === 'idle';
+    if (daily || reveal.length) return null; const bx = boatX * S, idle = state === 'idle'; if (GULP.near()) return ['gulp', hx * S, -depth, hz, true]; // under the fish you have on
     if (typeof UNDER !== 'undefined') { // the shape under the boat: the way it will come from, and then the shape itself
       const D = UNDER, c = Math.cos(D.a), s = Math.sin(D.a); if (D.ph === 'on' && D.t > D.FROM) return ['under', D.x, -8, D.z, true];
       if (D.ph === 'on' || !D.ph && (save.under ?? 150) < 7 && D.free()) return ['under', bx - c * 165, -8, boatZ + 6 - s * 165, true]; }
@@ -8173,7 +8223,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     const fol = cast && lureMode;
     was3.low = (was3.low || 0) + ((fol && grounded && !fight ? 1 : 0) - (was3.low || 0)) * (1 - Math.exp(-dt * 1.8)); U.uPeek.value.set(hxm, hy, hz, was3.low);
     if (fol && !top) { // Close on the lure for its first seconds in the water, then wide while it waits. Closer to a fish at the bait, closer still in the fight: a fish about a quarter of the picture long. Back out again when a hunter comes for it.
-      const F = hooked[0] || broke?.haunt && broke.f || (bite || cue === 2 ? fish.find(f => f.seen) : null), full = cam.aspect < 1 ? 98 : 84, len = F ? F.rows[0].length * F.s * wee(F) * S : 0, nearD = clamp(len / (.828 * cam.aspect * (cam.aspect < 1 ? .42 : .25)), 16, full), to = !F || theft && !theft.out || stalk || CAT.pip > 0 ? was3.dip < 3.2 && !F && !stalk && state === 'down' && !grounded ? 17 / full : 1 : fight ? Math.min(1, nearD * (1 + .12 * BT.k) / full) : hooked[0] ? Math.min(1, nearD * 1.25 / full) : Math.max(.36, Math.min(1, nearD * 1.5 / full));
+      const F = hooked[0] || broke?.haunt && broke.f || (bite || cue === 2 ? fish.find(f => f.seen) : null), full = cam.aspect < 1 ? 98 : 84, len = F ? F.rows[0].length * F.s * wee(F) * S : 0, nearD = clamp(len / (.828 * cam.aspect * (cam.aspect < 1 ? .42 : .25)), 16, full), to = GULP.t >= 0 ? Math.min(1, clamp(GULP.big.rows[0].length * GULP.big.s * wee(GULP.big) * S * .08, .5, 2.2) * (cam.aspect < 1 ? 40 : 25) / full) : !F || theft && !theft.out || stalk || CAT.pip > 0 ? was3.dip < 3.2 && !F && !stalk && state === 'down' && !grounded ? 17 / full : 1 : fight ? Math.min(1, nearD * (1 + .12 * BT.k) / full) : hooked[0] ? Math.min(1, nearD * 1.25 / full) : Math.max(.36, Math.min(1, nearD * 1.5 / full));
       was3.dip = (was3.dip ?? 9) + dt; was3.close = (was3.close ?? 1) + (to - (was3.close ?? 1)) * (1 - Math.exp(-dt * (to < (was3.close ?? 1) ? 2.2 : F ? 1.4 : 1)));
       const D = full * was3.close * (1 - .6 * was3.low * was3.close) + (hooked[0] ? Math.min(26, hooked[0].rows[0].length * hooked[0].s * S * .5) * clamp(was3.close * 2 - 1, 0, 1) : 0), [yaw, back2] = sideStep(hxm, hz, D, t, dt), near = back2 / D * was3.close; camP.set(hxm + Math.sin(yaw) * back2, Math.min(hy + (11 + 7 * was3.low) * near, -4.5), hz + Math.cos(yaw) * back2); was3.near = near;
       { const w = fight?.surge > 0 ? 51 : 45; /* where there is no room to go back, it opens wider instead */ was3.fov += (Math.atan(Math.tan(w * Math.PI / 360) * clamp(D / back2, 1, 1.4)) * 360 / Math.PI - was3.fov) * e; } camP.y = Math.max(camP.y, -bedC(camP.x) + back(camP.z) + (depth > 380 ? 18 : 3));
@@ -8237,7 +8287,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     });
     for (const f of bolted) if (f.pose?.at) { const w = broke?.haunt && broke.f === f && f.lostW || (f.seed % 2 ? 1 : -1), q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); const slow = broke?.haunt && broke.f === f, X = q.at.x + w * (slow ? g * 1.2 + g * g * 1.5 + (f.lostX || 0) * Math.min(1, g * 1.6) : g * 6 + g * g * 9), Z = q.at.z - g * (slow ? f.lostZ || 1 : 5); /* a big one that got away is in no hurry */ show(f, X, fishOff(f, X, (slow ? Math.min(q.at.y, q.at.y + (-2 - f.rows.length * f.s * wee(f) * S * .6 - q.at.y) * Math.min(1, g * 5)) : q.at.y) - g * (slow ? 1.4 : 3), Z, q.yaw, q.roll, dt), Z, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
-      darkStep(dt); coverStep(t, dt); const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
+      if (GULP.t < GULP.SHUT) darkStep(dt); gobStep(hxm, hy - 1.9 * HK(), hz, dt); if (GULP.t > GULP.SHUT + .05 && hooked[0]?.g) hooked[0].g.visible = false; coverStep(t, dt); const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
     sirenStep(t, dt, bx); botStep(t, dt, hxm, hy); ghoStep(t, dt); kraStep(t, dt); whlStep(t, dt); underStep(t); RG.step(t, dt); RG.nail(); act(t, dt, bx); lampStep(); lostStep(t, bx); if (broke && !broke.haunt) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t); if (!ICE.on) cookStep(t, dt); potStep(t, dt);
     marketStep(t, dt, state !== 'idle'); villG.step();
     towStep(t, dt); yardStep(); washStep(dt);
@@ -8298,7 +8348,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     if (JR.open) diveLight();
     tilt += ((fight ? fight.lean * -.07 : 0) - tilt) * (1 - Math.exp(-dt * 8)); if (Math.abs(tilt) > .0004) cam.rotateZ(tilt); if (looksBack(reveal[0]) && part !== 'tank' && reveal[0].g) stare(reveal[0].g, reveal[0], cam, !!snap || clock - landedAt > 2.6); ren.render(scene, cam); // the view tips a little with the rod
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
-    const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, heeds = CAT.peers(), inset = !JR.open && (petting || heeds && (state === 'idle' || under && cast && !top) || (!!save.pip && sharp > .55 || watch) && under && cast && !top), box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
+    const petting = CAT.petted() && !CAT.near && state === 'idle', watch = CAT.pip > 0, heeds = CAT.peers(), inset = !JR.open && GULP.t < 0 && (petting || heeds && (state === 'idle' || under && cast && !top) || (!!save.pip && sharp > .55 || watch) && under && cast && !top), box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
     if (inset) {
       const w = cv.clientWidth || W, hh = cv.clientHeight || H, iw = box.clientWidth || Math.round(w * .27), ih = box.clientHeight || Math.round(hh * .36), left = box.offsetLeft + box.clientLeft, low = hh - box.offsetTop - box.clientTop - ih, m = ud.man.position, sw = Math.sin(t * .3) * .5;
       cam2.aspect = iw / ih; cam2.updateProjectionMatrix(); cam2.position.set(m.x + 4.2 + sw, m.y + 2.7, 5.4 - sw).applyMatrix4(boat.matrixWorld); cam2.position.y = Math.max(cam2.position.y, heave(cam2.position.x, cam2.position.z) + 1.2); cam2.lookAt(camT.set(m.x + .9, m.y + 1.95, 0).applyMatrix4(boat.matrixWorld));
@@ -10157,7 +10207,7 @@ const CAT = { mode: 'sleep', t: 0, near: false, alarm: false, pip: 0, has: false
   },
   // It has just begun to stare. show: also in the small picture.
   warn(show) { if (!show || this.near || this.busy() || this.alarm || state === 'idle' && !this.free()) return; const c = catSave(); this.look = 8; this.said = c.saw ? '' : 'The cat is staring at something'; c.saw = 1; tell('growl', { near: .45 }); if (state === 'idle') window.fgSound?.hush?.(5); hud(); },
-  peers() { return this.look > 0 && !!this.omen && !this.alarm && !(this.pip > 0) && !this.petted() && !(typeof UNDER !== 'undefined' && UNDER.ph) && (state !== 'idle' || this.free()); },
+  peers() { return GULP.t < 0 && this.look > 0 && !!this.omen && !this.alarm && !(this.pip > 0) && !this.petted() && !(typeof UNDER !== 'undefined' && UNDER.ph) && (state !== 'idle' || this.free()); },
   // Called with what was landed. It leaves alone anything special: a new species, a best, a won back hook, a rare one, or one a buyer has ordered.
   landed(list) {
     this.fish = null; const f = list[0], o = orderNow(); if (daily || step1() < 6 || dcDue || list.length !== 1 || save.log.n < 4 || catSave().fed >= CATFULL || stowed.length) return; // stowed: the hold was full, so a fish has just gone back in the water
