@@ -2620,7 +2620,7 @@ const canChum = () => !daily && !chum && !noBites() && !bossClose() && !stalk &&
 const throwChum = () => {
   const cost = CHUM[seaNow()]; if (!canChum()) return;
   if (save.coins < cost) return msg('A bucket of chum is £' + cost + ' here. Sell some fish first.');
-  save.coins -= cost; const p = state === 'idle' ? ahead() : { x: hx, z: hz }; chum = { x: p.x / M, z: p.z, t: 0, next: 1.5, n: 0 }; store(); shop(); hud(); kick(); fx('splash', [15]);
+  save.coins -= cost; const p = state === 'idle' ? ahead() : { x: hx, z: hz }; chum = { x: p.x / M, z: p.z, t: 0, next: 1.5, n: 0 }; store(); shop(); hud(); kick(); fx('chum', [15]); tell('plop');
   msg('Chum in the water. Fish are coming from all round' + (state === 'idle' ? ': cast into it.' : '.'));
 };
 const chumStep = dt => {
