@@ -19,6 +19,29 @@ const ORDER = "score DESC, kg DESC, updated ASC, id ASC";
 const AHEAD =
   "(score > ?1 OR (score = ?1 AND (kg > ?2 OR (kg = ?2 AND (updated < ?3 OR (updated = ?3 AND id < ?4))))))";
 
+// The tables. The service makes them itself the first time it finds none, so setting it up needs no database step.
+// scores has one row per device per board: day is the board, id a random device id, a b n the name numbers, cc the country.
+const TABLES = [
+  `CREATE TABLE IF NOT EXISTS scores (
+    day TEXT NOT NULL, id TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, n INTEGER NOT NULL, cc TEXT NOT NULL,
+    score INTEGER NOT NULL, kg REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 1,
+    created INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (day, id))`,
+  "CREATE INDEX IF NOT EXISTS scores_rank ON scores (day, score DESC, kg DESC, updated, id)",
+  "CREATE INDEX IF NOT EXISTS scores_cc ON scores (day, cc, score DESC, kg DESC, updated, id)",
+  "CREATE TABLE IF NOT EXISTS banned (id TEXT PRIMARY KEY, at INTEGER NOT NULL)", // devices whose scores are quietly ignored
+];
+
+/** Runs work, making the tables first if they are not there yet. */
+async function withTables(db, work) {
+  try {
+    return await work();
+  } catch (err) {
+    if (!/no such table/i.test(String(err?.message))) throw err;
+    await db.batch(TABLES.map((sql) => db.prepare(sql)));
+    return work();
+  }
+}
+
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -108,7 +131,7 @@ async function postScore(request, env) {
     }
   }
   if (!Number.isInteger(b.score) || b.score !== sum) return fail("sum");
-  if (typeof b.kg !== "number" || !(b.kg >= 0 && b.kg <= 200)) return fail("kg");
+  if (typeof b.kg !== "number" || !(b.kg >= 0 && b.kg <= 400)) return fail("kg");
   if (!isInt(b.secs, minSecs, 86400)) return fail("secs");
 
   return keep(request, env, { board: b.day, id: b.id, name: b.name, score: b.score, kg: Math.round(b.kg * 1000) / 1000 });
@@ -263,7 +286,7 @@ export default {
     else if (request.method === "OPTIONS") res = new Response(null, { status: 204 });
     else {
       try {
-        res = await route(request, env);
+        res = await withTables(env.DB, () => route(request.clone(), env));
       } catch (err) {
         console.error(err);
         res = fail("server", 500);
@@ -277,6 +300,7 @@ export default {
   // Daily cron: forget everything older than KEEP_DAYS.
   async scheduled(_controller, env) {
     const cutoff = utcDay(Date.now() - KEEP_DAYS * 86400000);
-    await env.DB.prepare("DELETE FROM scores WHERE day < ?1 OR (day >= 'c' AND day < 'c' || ?1)").bind(cutoff).run();
+    await withTables(env.DB, () =>
+      env.DB.prepare("DELETE FROM scores WHERE day < ?1 OR (day >= 'c' AND day < 'c' || ?1)").bind(cutoff).run());
   },
 };

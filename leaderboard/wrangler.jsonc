@@ -13,15 +13,14 @@
   },
 
   // The database. No database_id on purpose: the first "wrangler deploy"
-  // creates the database and writes its id back into this file.
+  // creates the database and writes its id back into this file. The service makes its own tables.
   "d1_databases": [
-    { "binding": "DB", "database_name": "fish-off-board", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "fish-off-board" }
   ],
 
-  // Per-IP limit on POST /score: 30 per minute. Counters live at Cloudflare; we store no IP.
-  "ratelimits": [
-    { "name": "SCORE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
-  ],
+  // The code can also slow down a network address that sends too much, if this is added:
+  // "ratelimits": [{ "name": "SCORE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
+  // It is left out because Cloudflare's docs do not say that it is part of the free plan.
 
   // Daily clean-up at 03:17 UTC: deletes rows older than 60 days.
   "triggers": { "crons": ["17 3 * * *"] }
