@@ -420,6 +420,7 @@ button:active{transform:translateY(1px)}
 .haunted :is(#fg-goal,#fg-way,#fg-box,#fg-wx,#fg-tkgo,#fg-walk,#fg-stall,#fg-yard,#fg-pin,.keys .sail){display:none!important}
 .leaving #fg-go{visibility:hidden}
 .stage #fg-tip{transition:opacity .4s}.stage.scare #fg-tip{opacity:0}
+.stage.under :is(.keys,.turn,#fg-chum,#fg-gauge,#fg-pip,#fg-way,#fg-off){visibility:hidden}.stage.under .bar{opacity:.25}
 /* The menu over the island */
 .living .home{visibility:hidden}.living .menu:has(.home:not([hidden])){pointer-events:none}#mk{display:none;position:absolute;inset:0;z-index:6;font-family:var(--head);color:#fff8e6;touch-action:none;overflow:hidden;cursor:grab}#mk:active{cursor:grabbing}
 .living:has(#fg-menu:not([hidden]) .home:not([hidden])) #mk{display:block}.living:has(#fg-menu:not([hidden]) .home:not([hidden])) :is(.bar,#fg-log){display:none!important}
@@ -3595,9 +3596,9 @@ function hud() {
   if (st.dataset.first !== '' + lv) st.dataset.first = lv; // the page hides what has not come up yet
   if (lesson && free1 && $('fg-won').hidden) { msg(lesson); lesson = ''; }
   const ready = bite && !bite.lunge && bite.t >= BEAT[bite.beat][0];
-  const tip = WHL.ph ? WHL.tip : KRA.ph ? KRA.tip : GHO.tip || GHO.ph === 'end' ? GHO.tip : stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : RIV.tip() ? RIV.tip() : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : crispNow() ? 'Now! · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? byPond() ? 'Walking' : 'Sailing to the market' : lv === 3 && save.hold.length ? atBuyers() ? 'Tap sell' : 'Tap fish market' : !lv ? 'Tap the water to cast' : SIREN.here && !SIREN.ph ? GAZE.right(SIREN.x) ? 'Singing in the dark ▶' : '◀ Singing in the dark' : WHL.here ? GAZE.right(WHL.x0) ? 'The sea is turning ▶' : '◀ The sea is turning' : GHO.here ? GAZE.right(GHO.x) ? 'A bell in the mist ▶' : '◀ A bell in the mist' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? !help ? '' : fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? !help ? '' : lv ? 'Reeling it in' : 'Keep holding' : lv ? 'Hold to reel' : 'Press and hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? !lv ? 'Tap now!' : WORK.on() && WORK.likes(bite.f) !== 'twitch' ? '' : ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : find ? 'You dug something up' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : 'Tap to drag, hold to reel' : !lv && state === 'down' && !on ? 'Wait for a fish' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = UNDER.ph ? UNDER.tip : WHL.ph ? WHL.tip : KRA.ph ? KRA.tip : GHO.tip || GHO.ph === 'end' ? GHO.tip : stalk?.tip ? stalk.tip : BOT.tip ? BOT.tip : RIV.tip() ? RIV.tip() : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : crispNow() ? 'Now! · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? byPond() ? 'Walking' : 'Sailing to the market' : lv === 3 && save.hold.length ? atBuyers() ? 'Tap sell' : 'Tap fish market' : !lv ? 'Tap the water to cast' : SIREN.here && !SIREN.ph ? GAZE.right(SIREN.x) ? 'Singing in the dark ▶' : '◀ Singing in the dark' : WHL.here ? GAZE.right(WHL.x0) ? 'The sea is turning ▶' : '◀ The sea is turning' : GHO.here ? GAZE.right(GHO.x) ? 'A bell in the mist ▶' : '◀ A bell in the mist' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (surge ? !help ? '' : fight.good ? 'That’s it, hold it there' : fight.t > .82 && fight.pulling ? 'Let go!' : fight.dir > 0 ? 'Drag left' : 'Drag right' : fight.tell ? fight.tell : hunt ? fight.pulling ? 'Keep reeling!' : hunt + '! Hold to reel' : fight.pulling ? !help ? '' : lv ? 'Reeling it in' : 'Keep holding' : lv ? 'Hold to reel' : 'Press and hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes!' : bite ? !lv ? 'Tap now!' : WORK.on() && WORK.likes(bite.f) !== 'twitch' ? '' : ready ? 'Twitch!' : 'Let it look…' : cue ? 'It’s looking…' : find ? 'You dug something up' : grounded ? Math.hypot((aim - boatX) / M, aimZ - boatZ) < 4 ? 'Hold to reel in' : 'Tap to drag, hold to reel' : !lv && state === 'down' && !on ? 'Wait for a fish' : sinking ? daily?.cup ? depth < daily.at * .7 ? 'They lie at ' + daily.at + ' m' : 'Tap to stop here' : daily?.duel ? depth < daily.duel.at - 5 ? 'It bit at ' + Math.round(daily.duel.at) + ' m' : 'Tap to stop here' : 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
-  cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = WHL.ph ? WHL.cls : KRA.ph ? KRA.cls : wind && crispNow() ? 'good' : GHO.tip ? GHO.cls : stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready || bite && !lv ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
+  cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); cv.parentNode.classList.toggle('under', !!UNDER.ph); $('fg-tip').className = UNDER.ph ? 'warn' : WHL.ph ? WHL.cls : KRA.ph ? KRA.cls : wind && crispNow() ? 'good' : GHO.tip ? GHO.cls : stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready || bite && !lv ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
   { const b = $('fg-chum'), left = chum && Math.ceil(LINGER - chum.t), can = canChum(), k = noBites() ? '' : left ? 'c' + left : can ? 'b' + CHUM[seaNow()] : ''; if (b.dataset.k !== k) { b.dataset.k = k; b.hidden = !k; b.disabled = !!left; b.innerHTML = left ? 'Chum <b>' + left + ' s</b>' : 'Throw chum <b>£' + CHUM[seaNow()] + '</b>'; } }
   // How far out you are is only up while you are on the move or something out there is calling. In the dark the signs dim.
   st.classList.toggle('sailing', idle && (going || !!wind || Math.abs(knots[0]) > .05 || /[▶◀]/.test(tip))); st.classList.toggle('gloom', !idle && (!!DREAD.kind || DREAD.dark() > .3));
@@ -3759,6 +3760,7 @@ const RUSH = { RUN: 1.8, BOAT: 1.6, HOLD: .8, shift: false, touch: -1, a: 0, on:
 globalThis.addEventListener?.('keydown', e => { if (e.key === 'Shift') RUSH.shift = true; }, true); globalThis.addEventListener?.('keyup', e => { if (e.key === 'Shift') RUSH.shift = false; }, true); globalThis.addEventListener?.('blur', () => { RUSH.shift = false; RUSH.touch = -1; });
 function step(dt) {
   COOK.step(dt); if (ICE.on) return ICE.step(dt);
+  if (UNDER.step(dt)) return;
   DREAD.step(dt);
   CAT.step(dt);
   clock += dt; nudgeStep(dt); pop = Math.max(0, pop - dt); if (sale && (sale.t += dt) > sale.end) sale = null;
@@ -3985,7 +3987,7 @@ let called = '', bossSpell = -1;
 function huntStep(dt) {
   quiet = false;
   if (daily) { called = ''; bossSpell = -1; return; }
-  if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph && $('fg-col').hidden) save.t = now() + dt / HOUR;
+  if ($('fg-menu').hidden && !dressing && !GHO.ph && !KRA.ph && !WHL.ph) save.t = now() + dt / HOUR;
   watchChange(); const k = seaNow(), b = BOSS[k], out = bossOut(), n = spell(); if (!b) { called = ''; return; } quiet = !GHO.ph && !!out && bossBites(out) && Math.abs(hx - out.x) / M < 80; ANNIS.tick(dt);
   const up = suits(b, n) && n >= bossRec(k).away;
   if (up && !out && !hooked.some(f => f.boss)) { fish.push(makeBoss(k)); if (bossSpell < n - 1 || called !== k) msg(b.sign || b.name + ' is hunting, about ' + Math.round(spotOf(k, n) / M) + ' m out. Look for the circling gulls.'); called = k; }
@@ -4524,10 +4526,10 @@ function make3d() {
   // Waves grow with distance offshore, and again behind the fishing ground, where the big sets roll through.
   let calmness = 1; // how high the waves are next to the open sea's
   const ampAt = (x, z) => { const u = clamp((-45 - z) / 230, 0, 1); return U.uSwell.value * (.62 + .6 * clamp(x * M / WW, 0, 1)) * (1 + 1.9 * u * u * (3 - 2 * u)) * calmness; };
-  const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } const w9 = U.uWhl.value; if (w9.w > .01) { const qx = x - w9.x, qz = z - w9.y, r = Math.hypot(qx, qz) / w9.z, ss = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; y *= 1 - ss(1.6, .9, r) * Math.min(1, w9.w / 8) * .75; if (r < 1.35) y += -w9.w * Math.pow(clamp(1 - r, 0, 1), 1.5) + Math.sin(Math.atan2(qz, qx) * 3 + Math.log(r + .06) * 6 + U.uSpin.value) * .055 * w9.w * ss(1.35, .85, r) * ss(0, .3, r); } return y; };
+  const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } const w9 = U.uWhl.value; if (w9.w > .01) { const qx = x - w9.x, qz = z - w9.y, r = Math.hypot(qx, qz) / w9.z, ss = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; y *= 1 - ss(1.6, .9, r) * Math.min(1, w9.w / 8) * .75; if (r < 1.35) y += -w9.w * Math.pow(clamp(1 - r, 0, 1), 1.5) + Math.sin(Math.atan2(qz, qx) * 3 + Math.log(r + .06) * 6 + U.uSpin.value) * .055 * w9.w * ss(1.35, .85, r) * ss(0, .3, r); } { const b = U.uShB.value, d = U.uShd.value; if (b.z > .01) { const c = Math.cos(d.z), s = Math.sin(d.z), X = x - d.x, Z = z - d.y, u = (X * c + Z * s) / b.x * 2.6, w = (Z * c - X * s) / b.x * 9; y += b.z * Math.exp(-u * u - w * w); } } return y; };
   const col3 = (r, g, b) => new T.Vector3(r, g, b);
   const U = { uHook: { value: new T.Vector4(0, 0, 0, 9) }, uMurk: { value: 0 }, uPeek: { value: new T.Vector4() }, uT: { value: 0 }, uSwell: { value: 1 }, uHaze: { value: 1 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) }, uAur: { value: 0 }, uShal: { value: new T.Vector4() }, uClear: { value: .5 }, uRkA: { value: col3(.20, .18, .17) }, uRkB: { value: col3(.62, .56, .48) }, uSand: { value: new T.Vector4() },
-    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 }, uWhl: { value: new T.Vector4(0, 0, 44, 0) }, uSpin: { value: 0 }, uDrops: { value: 0 }, uBolt: { value: 0 }, uBoltD: { value: new T.Vector3(0, 0, -1) } };
+    uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 }, uWhl: { value: new T.Vector4(0, 0, 44, 0) }, uSpin: { value: 0 }, uShd: { value: new T.Vector4(0, 0, 0, 0) }, uShB: { value: new T.Vector4(190, 0, 0, 0) }, uShp: { value: null }, uDrops: { value: 0 }, uBolt: { value: 0 }, uBoltD: { value: new T.Vector3(0, 0, -1) } };
   const f1 = n => n.toFixed(5);
   // Blocky water: small blocks that ride the swell, each bobbing a little on its own. uBlk is 1 for it and 0 for the smooth water, which is still under Options.
   // It changes the sea from above and below, the light on the sea bed, the beams and the murk, and takes its colours from each water's own.
@@ -4573,6 +4575,10 @@ function make3d() {
     vec3 murk(float y) { return uBg * mix(.5, 1.55, smoothstep(-.75, .8, y)); } ${murkGL}`;
   const swellGL = `
     uniform vec4 uWhl; uniform float uSpin;
+    // Something under the boat. uShd: x and z of its middle, its heading, how dark it is. uShB: its length, how sharp its edge is, how high the sea stands over it, how still the sea has gone.
+    uniform vec4 uShd, uShB; uniform sampler2D uShp;
+    vec2 along(vec2 p) { vec2 q = p - uShd.xy; float c = cos(uShd.z), s = sin(uShd.z); return vec2(q.x * c + q.y * s, q.y * c - q.x * s) / uShB.x; }
+    float shape(vec2 p) { if (uShd.w < .01) return 0.; vec2 q = along(p); q.y += sin(q.x * 7. + uT * 1.5) * .045 * (.62 - q.x); if (abs(q.x) > .5 || abs(q.y) > .25) return 0.; vec4 m = texture2D(uShp, vec2(q.x + .5, q.y * 2. + .5)); return uShd.w * mix(m.g, m.r, uShB.y); }
     // The whirlpool: a hole in the sea with ridges winding down into it. uWhl: x and z of the middle, how wide, how deep.
     float whirl(vec2 p) { if (uWhl.w < .01) return 0.; vec2 q = p - uWhl.xy; float r = length(q) / uWhl.z; if (r > 1.35) return 0.; float k = clamp(1. - r, 0., 1.); return -uWhl.w * pow(k, 1.5) + sin(atan(q.y, q.x) * 3. + log(r + .06) * 6. + uSpin) * .055 * uWhl.w * smoothstep(1.35, .85, r) * smoothstep(0., .3, r); }
     uniform float uSwell, uCalm, uFlow; float ampAt(vec2 p) { float u = clamp((-45. - p.y) / 230., 0., 1.); return uSwell * (.62 + .6 * clamp(p.x / ${f1(WW * S)}, 0., 1.)) * (1. + 1.9 * u * u * (3. - 2. * u)) * uCalm; }
@@ -4580,6 +4586,7 @@ function make3d() {
       float A = ampAt(p), c = min(.95, 1.25 / A), ph, a, s, q; disp = vec3(0.); vec2 g = vec2(0.); fold = 0.;
       ${SWELL.map((w, i) => `ph = ${f1(w.k)} * dot(vec2(${f1(w.x)}, ${f1(w.z)}), p) - ${f1(w.w)} * uT + ${f1(w.f)}; a = ${f1(w.a)} * A${i > 2 ? ' * far' : ''}; s = sin(ph); q = cos(ph) * a; disp += vec3(${f1(w.x)} * q * c, s * a, ${f1(w.z)} * q * c); g += vec2(${f1(w.x)}, ${f1(w.z)}) * q * ${f1(w.k)}; fold += c * a * ${f1(w.k)} * s;`).join('\n      ')}
       if (uWhl.w > .01) { float k = smoothstep(1.6, .9, length(p - uWhl.xy) / uWhl.z) * min(1., uWhl.w / 8.); disp *= 1. - k * .75; float h0 = whirl(p); disp.y += h0; g += vec2(whirl(p + vec2(.6, 0.)) - h0, whirl(p + vec2(0., .6)) - h0) / .6; fold *= 1. - k; }
+      if (uShB.z > .01) { vec2 q = along(p) * vec2(2.6, 9.); disp.y += uShB.z * exp(-dot(q, q)); }
       nor = normalize(vec3(-g.x, max(.15, 1. - fold), -g.y));
     }`;
   // lift: the top of the block at p, c metres wide. x its height, y how far up the swell it is, z how much it is breaking. lean: which way the swell slopes there.
@@ -4628,7 +4635,7 @@ function make3d() {
         float brk = vC.w + (r1 - .5) * 1.1 + (h - .5) * .35, foam = step(.60, brk) * .8 + step(.74, brk) * .2; foam = max(foam, step(.95, crest + (r2 - .5) * .4 + (h - .5) * .16) * step(.35, fract(h * 13.)) * .8);
         vec2 b = P - uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z); b = vec2(b.x * cs - b.y * sn, b.x * sn + b.y * cs); float hull = length(b / vec2(uBoat.w * .56, 2.5));
         foam = max(foam, step(hull, 1.45) * (.12 + uWake * .3) * step(.35, h)); foam = max(foam, smoothstep(-5., -17., P.x + (h - .5) * 10. + sin(uT * .8 + h * 3.) * 2.) * step(.3, h) * .8 * (1. - step(.01, uFlow)));
-        foam *= mix(.35, 1., smoothstep(.2, .9, uCalm)); if (uWhl.w > .01) { vec2 wq = P - uWhl.xy; float wr = length(wq) / uWhl.z, on = min(1., uWhl.w / 8.), s9 = sin(atan(wq.y, wq.x) * 3. + log(wr + .06) * 6. + uSpin + (h - .5) * 1.1); foam = max(foam * mix(1., .3, on * step(wr, 1.)), on * step(.7, s9) * step(.3, fract(h * 9.)) * smoothstep(1.3, .85, wr) * smoothstep(.06, .2, wr)); c *= mix(1., mix(.12, 1., smoothstep(.03, .5, wr)), on); c += on * uScat * .5 * step(-.1, s9) * smoothstep(1.1, .7, wr) * smoothstep(.1, .4, wr); } vec3 white = (uHor * .55 + uZen * .5 + uSunC * .5) * (top > .5 ? 1. : .62) * (.9 + .16 * h); c = mix(c, white, foam * .88);
+        foam *= mix(.35, 1., smoothstep(.2, .9, uCalm)); if (uWhl.w > .01) { vec2 wq = P - uWhl.xy; float wr = length(wq) / uWhl.z, on = min(1., uWhl.w / 8.), s9 = sin(atan(wq.y, wq.x) * 3. + log(wr + .06) * 6. + uSpin + (h - .5) * 1.1); foam = max(foam * mix(1., .3, on * step(wr, 1.)), on * step(.7, s9) * step(.3, fract(h * 9.)) * smoothstep(1.3, .85, wr) * smoothstep(.06, .2, wr)); c *= mix(1., mix(.12, 1., smoothstep(.03, .5, wr)), on); c += on * uScat * .5 * step(-.1, s9) * smoothstep(1.1, .7, wr) * smoothstep(.1, .4, wr); } vec3 white = (uHor * .55 + uZen * .5 + uSunC * .5) * (top > .5 ? 1. : .62) * (.9 + .16 * h); if (uShB.w > .01) { float sh9 = shape(P + (h - .5) * .9); c += uScat * .3 * uShB.w * tint; foam *= (1. - min(1., sh9 * 1.3)) * (1. - .93 * uShB.w); c = mix(c, uDeep * .10, sh9 * .93); } c = mix(c, white, foam * .88);
         vec3 hz = sky(normalize(vec3(-V.x, .02, -V.z)), 0.); c = mix(c, hz, 1. - exp(-pow(dist * uHaze / 620., 2.)));
         gl_FragColor = vec4(tone(c), mix(mix(uClear, 1., .45), 1., clamp(F * 1.6 + foam + smoothstep(50., 170., dist), 0., 1.)) * uOp);
       }`;
@@ -4734,6 +4741,7 @@ function make3d() {
         foam += smoothstep(1.35, 1., hull) * (.22 + uWake * .2) * smoothstep(.2, .75, tex + .15);
         foam += smoothstep(-6., -19., vW.x + (t1.b - .5) * 12.) * smoothstep(.15, .6, tex + .1);
         c *= 1. - .5 * smoothstep(2.1, .8, length((b - vec2(0., 1.2)) / vec2(uBoat.w * .5, 2.4)));
+        if (uShB.w > .01) { float sh9 = shape(vP); c += uScat * .2 * uShB.w; foam *= (1. - min(1., sh9 * 1.3)) * (1. - .93 * uShB.w); c = mix(c, uDeep * .10, sh9 * .93); }
         foam = clamp(foam, 0., 1.); c = mix(c, (uHor * .55 + uZen * .5 + uSunC * .5) * (.75 + .35 * N.y), foam * .9);
         vec3 hz = sky(normalize(vec3(-V.x, .02, -V.z)), 0.); c = mix(c, hz, 1. - exp(-pow(dist * uHaze / 620., 2.)));
         gl_FragColor = vec4(tone(c), mix(uClear, 1., clamp(F * 2.2 + foam + smoothstep(60., 170., dist), 0., 1.)) * uOp);
@@ -7521,12 +7529,30 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       SHADE.u.uLamp.value = 1.5 - .7 * wthr.light; /* the lamps count for more after dark */ if (this.g) { this.g.visible = on; if (on) hutAir.step(clock); } if (market && byPond()) market.visible = false; },
   };
   const tcMul = (c, k) => new T.Color(c).multiplyScalar(k).getHex();
+  // ---- Something under the boat, in the picture ----
+  // Its outline, drawn once: r is sharp, g is blurred. It has more fins than anything should. The sea itself takes the colour, so the shape is made of water.
+  { const C = document.createElement('canvas'), w = 512, h = 256, mid = h / 2, q = C.getContext('2d', { willReadFrequently: true }); C.width = w; C.height = h; q.fillStyle = '#fff';
+    const wide = u => { const n = clamp((.985 - u) / .16, 0, 1); return Math.sqrt(1 - (1 - n) * (1 - n)) * (u > .6 ? .105 + .02 * Math.sin((u - .6) * 9) : .012 + .1 * Math.pow(u / .6, 1.25)); };
+    for (let x = 8; x < w - 6; x++) { const n = wide(x / w) * w; q.fillRect(x, mid - n, 1, n * 2); }
+    for (const [u, len, back, r] of [[.76, 70, 62, 20], [.6, 58, 60, 15], [.46, 46, 52, 12], [.34, 34, 44, 9], [.23, 22, 34, 7], [.05, 40, 26, 10]]) for (const s of [1, -1]) { const x = u * w, y = mid + s * wide(u) * w * .7; q.beginPath(); q.moveTo(x + r, y); q.quadraticCurveTo(x + r * .5 - back * .3, y + s * len * .7, x - back, y + s * len); q.quadraticCurveTo(x - back * .55 - r * .4, y + s * len * .45, x - r, y); q.fill(); }
+    const a = q.getImageData(0, 0, w, h).data, D = document.createElement('canvas'); D.width = 40; D.height = 20; D.getContext('2d').drawImage(C, 0, 0, 40, 20); q.clearRect(0, 0, w, h); q.imageSmoothingEnabled = true; q.drawImage(D, 0, 0, w, h); const b = q.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h * 4); for (let i = 0; i < px.length; i += 4) { px[i] = a[i + 3]; px[i + 1] = b[i + 3]; px[i + 3] = 255; }
+    const tx = new T.DataTexture(px, w, h, T.RGBAFormat); tx.magFilter = tx.minFilter = T.LinearFilter; tx.needsUpdate = true; U.uShp.value = tx; }
+  const UG = { q: new T.Quaternion(), q2: new T.Quaternion(), birds: [], was: false }, uv1 = new T.Vector3(), uv2 = new T.Vector3();
+  for (let i = 0; i < 9; i++) { const g = new T.Group(); g.userData.w = [1, -1].map(s => put(gulls[0].userData[0].geometry, gulls.mat, 1.25, 1.25, s * 1.25, 0, 0, 0, g)); put(BALL, gulls.mat, .7, .2, .2, 0, 0, 0, g); g.visible = false; scene.add(g); UG.birds.push(g); }
+  const underStep = t => {
+    const D = UNDER, on = !!D.ph; if (!on && !UG.was) return; UG.was = on; if (!fw()) { calmness = 1 - .86 * D.flat; U.uCalm.value = 1 - .8 * D.flat; } // the fresh waters have a calm of their own
+    U.uShd.value.set(D.x, D.z, D.a, D.k); U.uShB.value.set(D.LEN, clamp((D.k - .3) / .6, 0, 1), D.hump, D.flat); for (const k of ['uZen', 'uHor', 'uSunC', 'uCld']) U[k].value.multiplyScalar(1 - .34 * D.flat);
+    boat.position.y += D.up; boat.rotation.z += D.roll * .5; boat.rotation.x += D.roll; if (D.ph === 'on') gulls.mat.color.setScalar(.3 + .5 * wthr.light);
+    UG.birds.forEach((g, i) => { const gone = Math.max(0, D.t - i * .16), a = i * .7 + t * (.45 + i % 3 * .08), r = 11 + i % 4 * 4 + gone * gone * 3.2; g.visible = D.ph === 'on' && gone < 7 && seaNow() !== 'dino'; if (!g.visible) return; g.position.set(boat.position.x + Math.cos(a) * r, 9 + i % 5 * 2.2 + gone * 2.6, boatZ - 6 + Math.sin(a) * r * .8); g.rotation.set(0, -a, .12); g.userData.w.forEach((o, j) => { o.rotation.x = (j ? 1 : -1) * Math.sin(t * 13 + i * 2) * .5; }); });
+  };
+  // The view leaves the lure and comes up to look down on the boat.
+  const underCam = () => { const A = UNDER.air; if (!A) return; const k = A * A * (3 - 2 * A), high = cam.aspect < 1 ? 108 : 84, x = boat.position.x; UG.q.copy(cam.quaternion); cam.position.lerp(uv1.set(x + (calmEyes ? 0 : Math.sin(clock * .21) * 3), high, boatZ + high * .62), k); cam.lookAt(uv2.set(x, 0, boatZ + (cam.aspect < 1 ? 5 : 1))); UG.q2.copy(cam.quaternion); cam.quaternion.copy(UG.q).slerp(UG.q2, k); };
   const frame = () => {
     pace(); PON.menu = !!(MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden); if (PON.menu) try { return mxFrame(); } catch (e) { MX.fail(e); } if (TIN.on) try { return tinFrame(); } catch (e) { console.error(e); TIN.on = false; TIN.bad = true; tackleDraw(); } if (HUT.open === 'in') return roomFrame(); if (hangs()) return hangFrame(); hangOff(); if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
     const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t; was3.news = news;
     if (shipKey() !== built) buildBoat();
-    const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .42, cast = state !== 'idle' && !air && !broke; // while the lure is in the air the view stays above the water
+    const bx = boatX * S, hxm = hx * S, hy = -depth + heave(hxm, hz) * clamp(1 - depth / 4, 0, 1), air = thr > 0 || splash > .42, cast = state !== 'idle' && !air && !broke && UNDER.air < .75; // while the lure is in the air the view stays above the water
     U.uT.value = t; freshStep(t); ripple(t); dinoStep(t, cast && cam.position.y < 0); boat.userData.cloth?.forEach((h, i) => { h.rotation.x = Math.sin(t * 1.7 + i * .8) * .16; h.rotation.y = Math.sin(t * 1.1 + i) * .2; }); airStep(dt, first); const ud = boat.userData, cT = Math.cos(boat.rotation.y), sT = Math.sin(boat.rotation.y), hl = ud.L * .38, at = (f, s) => heave(bx + cT * f + sT * s, boatZ - sT * f + cT * s), bow = at(hl, 0), stern = at(-hl, 0), portS = at(0, -1.6), starS = at(0, 1.6);
     boat.position.set(bx, (bow + stern + portS + starS) / 4 + .12, boatZ); { const d = turn - boat.rotation.y; boat.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * e; } boat.rotation.z = Math.atan2(bow - stern, hl * 2) * .85; boat.rotation.x = Math.atan2(portS - starS, 3.2) * .45 + Math.sin(t * 1.3) * .02; boat.userData.l.intensity = 1.6 - .7 * wthr.light + Math.sin(t * 9) * .12;
     if (!onPon() && state === 'idle') boat.rotation.z += RUSH.a * .055; ponG.step(t, dt, first); { const sp = dt && !onPon() ? Math.hypot(bx - ud.px, boatZ - ud.pz) / dt : 0; ud.px = bx; ud.pz = boatZ; if (!first) U.uWake.value += (clamp(sp / 14, 0, 1) + (onPon() ? 0 : RUSH.a * .5) - U.uWake.value) * (1 - Math.exp(-dt * 1.6)); U.uBoat.value.set(bx, boatZ, boat.rotation.y, ud.L); }
@@ -7565,14 +7591,14 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     else if (HUT.open) yardCam(t, dt); else if (COOK.on && !ICE.on) cookCam(first ? 1 : 1 - Math.exp(-dt * 5)); else if (dressing) { const m = ud.man.position; const tall = cam.aspect < 1, far = tall ? 1.6 : 1; camT.set(m.x + 2.9 * far + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 * far - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + (tall ? .05 : 1.72), 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } // on an upright phone they stand in the top half, clear of the choices
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
     const up = trophy(); if (up && snap?.box) snapCam(); else if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max((wide2 ? 5.6 : 7.4) * (1 - (wide2 ? .24 : .06) * nearer(reveal[0])), long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, cutTo ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
-    sirenCam(dt); botCam(dt); ghoCam(dt); kraCam(dt); whlCam(dt); stealCam(dt); catCam(dt);
+    sirenCam(dt); botCam(dt); ghoCam(dt); kraCam(dt); whlCam(dt); underCam(); stealCam(dt); catCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
     if (deck) { const m = ud.man.position, s2 = camSide2(), wide3 = cam.aspect > 1; camT.set(m.x + (wide3 ? 2 : 1), m.y + 2.6, (wide3 ? 11 : 15) * s2).applyMatrix4(boat.matrixWorld); if (was3.deck) cam.position.lerp(camT, 1); else cam.position.copy(camT); camT.set(m.x + (wide3 ? 2.4 : 1), m.y + 1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } was3.deck = deck;
     if ((dressing || up) !== camQ[3]) { camQ[3] = dressing || up; camQ[1] = cutTo ? 1 : 0; } // turn smoothly between the two views
     if (HUT.open) camQ[1] = 1; if (camQ[1] < 1) { camQ[1] = Math.min(1, camQ[1] + dt * (up ? 2.2 : .9)); camQ[4].copy(cam.quaternion); cam.quaternion.copy(camQ[0]).slerp(camQ[4], camQ[1] ** 2); }
     camQ[0].copy(cam.quaternion); camQ[2].copy(cam.position); if (stall.open || yard.open || COOK.on && !ICE.on) { cam.translateX(cam.userData.nudge[0]); cam.translateY(cam.userData.nudge[1]); if (yard.open) cam.position.y = Math.max(cam.position.y, heave(cam.position.x, cam.position.z) + 2.5); }
-    glide([BOT.ph === 'open', !!GHO.ph, !!KRA.ph, !!WHL.ph, air, up, deck, dressing, !!stall.open, !!yard.open, COOK.on, !!reveal.length].join(), cutTo || deck || !!HUT.open || !!snap, dt); was3.keep = first ? 0 : Math.abs(was3.vx) > 8 ? 1 : Math.max(0, (was3.keep || 0) - dt * .7); if (was3.keep && !fol && !ra && !dressing && !reveal.length && !GAZE.scene()) { const far = .3 * (4 - 3 * was3.keep) * cam.aspect * Math.max(10, cam.position.z - boatZ), d = bx - cam.position.x; cam.position.x += d - clamp(d, -far, far); } /* setting off or stopping at speed, the boat is never left outside it */ shown.x = bx; shown.sea = seaNow();
+    glide([BOT.ph === 'open', !!GHO.ph, !!KRA.ph, !!WHL.ph, !!UNDER.air, air, up, deck, dressing, !!stall.open, !!yard.open, COOK.on, !!reveal.length].join(), cutTo || deck || !!HUT.open || !!snap, dt); was3.keep = first ? 0 : Math.abs(was3.vx) > 8 ? 1 : Math.max(0, (was3.keep || 0) - dt * .7); if (was3.keep && !fol && !ra && !dressing && !reveal.length && !GAZE.scene()) { const far = .3 * (4 - 3 * was3.keep) * cam.aspect * Math.max(10, cam.position.z - boatZ), d = bx - cam.position.x; cam.position.x += d - clamp(d, -far, far); } /* setting off or stopping at speed, the boat is never left outside it */ shown.x = bx; shown.sea = seaNow();
     if (fol && !top) cam.position.y = Math.max(cam.position.y, -bedC(cam.position.x) + back(cam.position.z) + 2); // the short way round never goes through the sea bed
     cam.updateMatrixWorld(); sees.setFromProjectionMatrix(seesM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fresh3 = 0;
     { const quick = Math.abs(vy) > 60, wide = depth < 400 ? 900 : 500, tall = depth < 400 ? 130 : 75; school = fish.filter(f => (!f.shoal || Math.abs(f.x - hx) < 360 && Math.abs(f.y / M - depth) < 45) && Math.abs(f.x - (depth < 400 ? boatX : hx)) < wide && Math.abs(f.y / M - depth) < tall && (f.g || !quick || Math.abs(f.x - hx) < 200 && Math.abs(f.y / M - depth) < 40)); } // only fish that could be seen are drawn, and fewer while the lure is racing past them
@@ -7603,7 +7629,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); const X = q.at.x + w * (g * 6 + g * g * 9), Z = q.at.z - g * 5; show(f, X, fishOff(f, X, q.at.y - g * 3, Z, q.yaw, q.roll, dt), Z, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
-    sirenStep(t, dt, bx); botStep(t, dt, hxm, hy); ghoStep(t, dt); kraStep(t, dt); whlStep(t, dt); RG.step(t, dt); RG.nail(); act(t, dt, bx); lampStep(); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t); if (!ICE.on) cookStep(t, dt);
+    sirenStep(t, dt, bx); botStep(t, dt, hxm, hy); ghoStep(t, dt); kraStep(t, dt); whlStep(t, dt); underStep(t); RG.step(t, dt); RG.nail(); act(t, dt, bx); lampStep(); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t); if (!ICE.on) cookStep(t, dt);
     marketStep(t, dt, state !== 'idle'); villG.step();
     towStep(t, dt); yardStep(); washStep(dt);
     made = made.filter(f => f.g.userData.on === tick || theft?.f === f && theft.out || (scrap(f), false)); if (theft?.f?.g && theft.t >= 2.6) theft.f.g.visible = false;
@@ -7611,7 +7637,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     let px = hxm + nudge.x, py = hy + nudge.y + (hooked[0]?.pose?.up || 0), pz = hz;
     if (thr > 0) { const u = 1 - thr / thrT; px = tip.x + (hxm - tip.x) * u; pz = tip.z + (hz - tip.z) * u; py = tip.y + (hy - tip.y) * u + Math.sin(Math.PI * u) * (7 + (thrT - .6) * 16); }
     { const k = 1 - splash / .7, sy = heave(hxm, hz); if (wasThr[0] > 0 && thr <= 0) for (let i = 0; i < 70; i++) { const q = i * 2.4, r = .6 + Math.random() * 3; fling(hxm, sy + .2, hz, Math.cos(q) * r, 3 + Math.random() * 6, Math.sin(q) * r, .7 + Math.random() * .6); } wasThr[0] = thr; rip.visible = splash > 0; rip.position.set(hxm, sy + .3, hz); rip.scale.setScalar(1 + k * 7); rip.material.opacity = 1 - k; }
-    { const lp = line.geometry.attributes.position, sag = fight ? 1.4 * clamp(.5 - ten, 0, .5) : hooked.length ? 0 : 1.2, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - sag * 1.6, shiver = fight ? ten * .1 : 0; // one run from the rod tip to the lure
+    { const lp = line.geometry.attributes.position, sag = fight ? 1.4 * clamp(.5 - ten, 0, .5) : hooked.length ? 0 : 1.2 + UNDER.slack * 4, mx = (tip.x + px) / 2, my = (tip.y + py) / 2 - sag * 1.6, shiver = fight ? ten * .1 : 0; // one run from the rod tip to the lure
       const spot = (u, o) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return o.set(a * tip.x + b * mx + c * px, a * tip.y + b * my + c * py + Math.sin(Math.PI * u) * Math.sin(t * 90) * shiver, tip.z + (pz - tip.z) * u); };
       // Snapped: the end flies back up towards the rod in curls, which die down as it goes. Points are packed close near the end, where the curls are.
       const B = broke, bt = B ? B.t : 0, len = B ? tip.distanceTo(lp1.set(B.x, -B.y + 6, B.z)) : 0, back3 = B ? Math.min(1, (10 * bt + 60 * bt * bt) / Math.max(len, 1)) : 0, whip = (u, o) => { const near2 = Math.min(1, .5 * (1.36 ** (u * 24) - 1) / Math.max(len, 1)), k = u >= 1 ? 1 : near2, amp = 3.4 * Math.exp(-near2 * len / 14) * Math.min(1, bt * 9) * Math.exp(-bt * .7); o.set(B.x, -B.y + 6, B.z).lerp(tip, 1 - (1 - k) * (1 - back3)); o.x += Math.sin(u * 17 + bt * 22) * amp; o.y += Math.cos(u * 13 + bt * 19) * amp * .8; return o; }, at2 = B ? whip : spot;
@@ -7631,7 +7657,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       if (!fw() && roam[3].g.userData.look !== SHARK_LOOK[seaNow()]) castOff();
       const near = first ? 1 : 1 - Math.exp(-dt * .4), wrap = (a, b) => ((a % b) + b) % b;
       here.x += (hxm - here.x) * near; here.z += (Math.min(hz, boatZ) - here.z) * near; here.d += ((cast ? depth : 0) - here.d) * near;
-      for (const c of roam) { c.g.visible = !WHL.ph && !fw() && (c.sea === 'dino') === (seaNow() === 'dino'); // no orcas in the pond, nor among the reptiles
+      for (const c of roam) { c.g.visible = !WHL.ph && !UNDER.ph && !fw() && (c.sea === 'dino') === (seaNow() === 'dino'); // no orcas in the pond, nor among the reptiles
        
         const a = t * c.w + c.ph, g = c.g, o = g.position, ox = o.x, oy = o.y, oz = o.z, u = g.userData;
         const x = clamp(here.x, c.min, WW * S - 110) + Math.sin(a) * c.ax, z = here.z - c.back + Math.sin(a * 2) * 6, mine = theft && c === thiefOf();
@@ -8534,7 +8560,7 @@ const buy = k => {
   hud(); shop();
 };
 // One press, from the picture, the red button or the keyboard. It winds up a cast, thrown when it is let go, or it takes hold of the reel; the press that casts never reels.
-const press = () => { if (COOK.on) return COOK.tap(); if (state === 'idle') { if (WHL.ph || KRA.press() || GHO.press()) return; if (CAT.near) return CAT.stroke(); if (WK.ashore() && !reveal.length && !dressing) return WK.use(); if (reveal.length ? clock - landedAt < .5 : clock - restAt < 1) return; if (reveal.length) { mouse = null; /* the sea is not under the mouse on the catch screen */ return stepBack(); }
+const press = () => { if (UNDER.ph) return; if (COOK.on) return COOK.tap(); if (state === 'idle') { if (WHL.ph || KRA.press() || GHO.press()) return; if (CAT.near) return CAT.stroke(); if (WK.ashore() && !reveal.length && !dressing) return WK.use(); if (reveal.length ? clock - landedAt < .5 : clock - restAt < 1) return; if (reveal.length) { mouse = null; /* the sea is not under the mouse on the catch screen */ return stepBack(); }
     if (!lureMode || dcDue || dressing) return action();
     const from = aimSpot() || ahead(), dx = from.x - boatX; going = false; sail = sailZ = 0; wind = { t: 0, from, side: Math.abs(dx) > 15 ? Math.sign(dx) : Math.cos(turn) < 0 ? -1 : 1 }; if (byPond()) PON.aim(from); held = true; return kick(); } /* step() throws it once the press is let go */ if (!held) pressed = true; held = true; };
 const point = e => {
@@ -9730,6 +9756,32 @@ const DREAD = { kind: '', next: '', t: 0, out: 0, hush: 0, amt: 0, wait: 20, n: 
       for (const s of [.25, .95, 1.7, 6.9]) noise(s, 'deep-sputter', .9); noise(2.3, 'deep-dead', 1); [3.1, 4, 4.75, 5.35, 5.8, 6.15].forEach((s, i) => noise(s, 'deep-heart', .4 + i * .12)); noise(4.2, 'deep-breath', .5); noise(7.05, 'deep-jaws', 1); noise(8.7, 'deep-pass', .6);
     }
     if (t > SCARE[this.kind]) this.stop();
+  },
+};
+// ---- Something under the boat ----
+// Out at sea with the line not far down, once in a long while: the birds leave, the swell lies flat and the line goes slack. The view comes up, and a shape goes by under the boat. It is never seen any better than that.
+// It takes the bait and nothing else. There is none in the fish-off, the contest or a challenge, nor in the pond and the river. The deep has its own scares (DREAD), so this one keeps to the top 120 m.
+// ph: 'on', then 'end' while the sea comes back. t: seconds into it. x, z, a: where the shape is in metres and the way it swims. k: how dark it shows. up, roll: the boat lifted and leaning. hump: how high the sea stands over it. flat: how still the sea is. slack: the loose line. air: how far the view has come up.
+// save.under: seconds of fishing left until the next.
+const UNDER = {
+  ph: '', t: 0, x: 0, z: 0, a: 2.72, k: 0, up: 0, roll: 0, hump: 0, flat: 0, slack: 0, air: 0, tip: '', done: {}, LEN: 190, FROM: 4.4, RUN: 21,
+  free() { return step1() > 5 && !daily && !fw() && state === 'down' && DREAD.calm() && splash <= 0 && !cue && !grounded && !quiet && !stalk && !noBites() && !DREAD.kind && !chum && !sirenBusy() && depth > 4 && depth < 120 && boatX / M > 320 && boatX / M < boatEnd() / M - 60 && save.log.n >= 15; },
+  start() { Object.assign(this, { ph: 'on', t: 0, k: 0, up: 0, roll: 0, hump: 0, flat: 0, slack: 0, air: 0, tip: '', done: {} }); save.under = 600 + Math.random() * 600; store(); held = pressed = auto = false; vy = 0; },
+  stop() { this.ph = this.tip = ''; this.k = this.up = this.roll = this.hump = this.flat = this.slack = this.air = 0; },
+  at(s, f) { if (this.t >= s && !this.done[s]) { this.done[s] = 1; f(); } },
+  // True while it is on: nothing else in the game moves then.
+  step(dt) {
+    if (!this.ph) { if (!this.free() || (save.under = (save.under ?? 150) - dt) > 0) return false; this.start(); }
+    if (daily || fw() || this.ph === 'on' && state !== 'down') { this.stop(); return false; } // sent somewhere else from the menu
+    if (!$('fg-menu').hidden) return true;
+    clock += dt; this.t += dt; pressed = false; const t = this.t, to = (k, v, s) => { this[k] += (v - this[k]) * (1 - Math.exp(-dt * s)); }, noise = (s, what, near) => this.at(s, () => tell(what, { near }));
+    if (this.ph === 'end') { held = false; to('k', 0, .9); to('hump', 0, 1.2); to('up', 0, 1.4); to('roll', 0, 1.4); if (t > 2) { to('flat', 0, .8); this.air = Math.max(0, this.air - dt / 2.2); } if (t > 5.5) { this.stop(); restAt = clock; hud(); return false; } return true; }
+    this.at(.1, () => { this.tip = 'Your line has gone slack'; tell('gull'); window.fgSound?.hush?.(26); hud(); }); noise(2, 'deep-knock', .5); to('slack', 1, 1.6); to('flat', 1, .8); if (t > 1) this.air = Math.min(1, this.air + dt / 2.2);
+    const u = t - this.FROM; if (u < 0) return true;
+    const d = (u / this.RUN - .5) * 330, over = clamp(1 - Math.abs(d) / 110, 0, 1), F = this.FROM; this.x = boatX / M + Math.cos(this.a) * d; this.z = boatZ + 6 + Math.sin(this.a) * d;
+    to('k', .86, .7); this.hump = 1.1 * over; to('up', over > .05 ? .9 : 0, 1); to('roll', d > -95 && d < 0 ? .1 : d >= 0 && d < 95 ? -.08 : 0, 1.1); this.at(F + 1, () => { this.tip = ''; }); noise(F + 2, 'deep-pass', 1); noise(F + 8, 'deep-groan', .9); noise(F + 14, 'deep-creak', .6);
+    if (u > this.RUN) { this.ph = 'end'; this.t = 0; this.done = {}; calm(); banner('It has gone', 'Your bait has gone too'); msg(''); hud(); }
+    return true;
   },
 };
 const TITLE = 'Fishl.io';
