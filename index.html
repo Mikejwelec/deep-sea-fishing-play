@@ -295,6 +295,11 @@ main{width:100%}
 #fg-won .bdg{width:min(210px,44vw,34vh);height:min(210px,44vw,34vh);animation:slap .42s cubic-bezier(.2,1.5,.4,1) both}#fg-won b{font-weight:700;font-size:clamp(34px,9vw,58px);line-height:1;text-transform:uppercase;background:#d8352b;padding:.08em .3em .12em}#fg-won p{margin:0;font-size:19px;max-width:24em;text-shadow:0 1px 6px #000}#fg-won button{min-height:54px;padding:0 34px;border:0;border-radius:30px;background:#fff8e6;color:#0b0e14;font:600 19px var(--head)}
 @keyframes slap{from{opacity:0;transform:rotate(-14deg) scale(2.6)}}@media (prefers-reduced-motion:reduce){#fg-won .bdg,.goal.new i{animation:none}}
 @media (max-width:820px){.stage:has(#fg-goal:not([hidden])) #fg-way{top:auto;bottom:128px}}
+#fg-goal .pearl{border-bottom:2px solid #33474f;margin-bottom:5px;padding:0 0 7px 4px;font-weight:600;color:#f3cd4e}#fg-goal .pearl small{display:block;font:14px/1.3 "Segoe UI",system-ui,sans-serif;color:#fff8e6}#fg-goal .pearl i{background:#e0432e}
+#fg-siren{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;padding:12px;font-family:var(--head);color:#fff8e6;pointer-events:none}#fg-siren[hidden]{display:none}
+#fg-siren>div{pointer-events:auto;width:min(480px,100%);background:rgba(10,18,23,.93);padding:14px 16px;display:flex;flex-direction:column;gap:10px}#fg-siren h2{margin:0;font-weight:700;font-size:26px;line-height:1.1}#fg-siren p{margin:0;font:16px/1.4 "Segoe UI",system-ui,sans-serif;color:#dfe6e4}
+#fg-siren .row{display:flex;gap:8px}#fg-siren button{flex:1;min-height:50px;border:0;border-radius:0;background:#22343d;color:#fff8e6;font:600 18px var(--head);padding:4px 8px}#fg-siren .go{background:#f3cd4e;color:#0b0e14}
+.siren :is(#fg-tip,.keys,#fg-way,#fg-goal){visibility:hidden}
 #fg-goal>button{display:block;width:100%;border:0;border-radius:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;line-height:1.25}#fg-goal>button+button{border-top:2px solid #33474f;margin-top:5px;padding-top:7px}
 #fg-col .book{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #fg-orders h3{margin:6px 0 0;font:500 17px var(--head);color:#cfdadb}#fg-col h3{margin:14px 0 8px;font:500 14px var(--head);color:#cfdadb}#fg-goal .goal{padding-top:3px}
@@ -345,6 +350,7 @@ main{width:100%}
 </div>
 <div id="fg-new" aria-live="polite" hidden></div>
 <div id="fg-waters" hidden></div>
+<div id="fg-siren" hidden></div>
 <div id="fg-goal" role="group" aria-label="Your goals" hidden></div>
 <div id="fg-orders" hidden></div>
 <div id="fg-won" role="dialog" aria-label="Badge won" hidden></div>
@@ -607,10 +613,10 @@ const offOf = date => { const n = [...date].reduce((h, ch) => h + ch.charCodeAt(
 // What is landed waits in save.hold until it is sold there. going: the boat is sailing there by itself. sale: the fish being handed over, for the picture and the purse.
 const SEAMARKET = { x: 260, z: -49, near: 36 }, MARKET = { ...SEAMARKET }, SALE = { gap: .16, fly: .75, show: 10 };
 let going = false, sale = null;
-const docked = () => Math.abs(boatX / M - MARKET.x) < MARKET.near, worth = l => l.reduce((a, f) => a + f.value, 0), fishes = n => n + ' fish';
+const docked = () => Math.abs(boatX / M - MARKET.x) < MARKET.near, worth = l => l.reduce((a, f) => a + f.value, 0) * (pearl() ? 2 : 1), fishes = n => n + ' fish';
 const sell = () => {
   const list = save.hold, total = worth(list); if (!list.length || state !== 'idle' || !docked()) return;
-  reveal = []; going = false; orderSold(); save.hold = []; save.coins += total; save.log.earned += total;
+  reveal = []; going = false; orderSold(); if (pearl()) sirenPaid(); save.hold = []; save.coins += total; save.log.earned += total;
   const shown = [...list].sort((a, b) => b.value - a.value).slice(0, SALE.show).map(r => ({ ...r, fin: FIN[r.fi], rows: SHAPES[r.kind].rows, s: sizeOf(r.kg, r.sp), ...cut(r.seed) }));
   sale = { t: 0, total, list: shown, end: shown.length * SALE.gap + SALE.fly * 2 + .3 };
   fx('sell', [15, 40, 15]); msg('Sold ' + fishes(list.length) + ' at the market for £' + total.toLocaleString() + '.'); store(); shop(); hud();
@@ -1100,6 +1106,67 @@ const BLOCKS = {
     q.part(13, -4, 0, 'y', .17, 4, .4, () => { q.b('s', 17, 15, 12, 5, 0); q.b('l', 14, 4, 8, 5, -6.4); q.b(A, 3, 16, 13, 11, 0); q.b(V, 5, 9, 2, 6, -9, 0, .6); q.b(A, 5, 8, 2.4, 6, 8.6, 0, -.5);
       q.part(13, 0, 0, 'y', .27, 4, 1, () => { q.b('s', 13, 9, 7, 4, 0); for (const s of [1, -1]) { q.b(A, 16, 5, 3, 11.4, s * 8, 0, s); q.b(V, 13, 5, 2, 15, s * 6.6, 0, s * .8); q.b(A, 12, 3.4, 2.4, 17, s * 15.6, 0, s); q.b(s > 0 ? J : K, 2.4, 2.4, 4, 13, s * 10.4, 0, .785); } }); });
   },
+  // ---- The Golden Siren ----
+  // A frame turns whatever is drawn in it by angle a round z, so the head, body and tail can be bent into any pose. It takes the same calls as q.
+  ...(() => {
+    const frame = (q, X, Y, a = 0, k = 1) => {
+      let ox = X, oy = Y; const T = window.THREE, C = Math.cos(a) * k, N = Math.sin(a) * k, M = new T.Matrix4(), R = new T.Matrix4(), Z = new T.Matrix4().makeRotationZ(a), E = new T.Euler();
+      const F = {
+        b: (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { let r = [rz + a, 0, 0]; if (rx || ry) { E.setFromRotationMatrix(M.multiplyMatrices(Z, R.makeRotationFromEuler(E.set(rx, ry, rz)))); r = [E.z, E.y, E.x]; } q.b(c, w * k, h * k, d * k, ox + x * C - y * N, oy + x * N + y * C, z * k, ...r); },
+        m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { F.b(c, w, h, d, x, y, z, rz, ry, rx); F.b(c, w, h, d, x, y, -z, rz, -ry, -rx); },
+        part: (x, y, z, axis, swing, speed, delay, draw) => q.part(ox + x * C - y * N, oy + x * N + y * C, z * k, axis, swing, speed, delay, () => { const was = [ox, oy]; ox = oy = 0; draw(); [ox, oy] = was; }),
+      };
+      return F;
+    };
+    const SK = 0x9fc4b4, SD = 0x587f78, AR = 0x1b3640, AM = 0x2a6068, AL = 0x46a093, AG = 0xc9952b, H1 = 0xf3cd4e, H2 = 0xcf9a28, H3 = 0xffe894, BN = 0xf1ead6, BK = 0x0d0f12, CR = 0xb23a48;
+    // A box from a point, L long, at angle a in the picture and b out of it. Gives back where it ends.
+    const bone = (F, c, L, w, d, x, y, z, a, b = 0) => { const X = Math.cos(a) * Math.cos(b) * L, Y = Math.sin(a) * L, Z = -Math.cos(a) * Math.sin(b) * L; F.b(c, L + w * .35, w, d, x + X / 2, y + Y / 2, z + Z / 2, a, b); return [x + X, y + Y, z + Z]; };
+    // Hair: long locks hinged link by link. way is the angle it streams at, in the frame it is drawn in.
+    const lock = (F, x, y, z, w, n, way, bend, c, i = 0, d = 0) => F.part(x, y, z, i % 2 ? 'z' : 'y', .1 + i * .035, 1.7, i * .7 + d, () => { const L = 8.4, [X, Y] = bone(F, [H1, H2, H3][(c + i) % 3], L, w, w * .8, 0, 0, 0, way); F.b([H2, H3, H1][(c + i) % 3], L * .9, w * .5, w * .5, X * .5 + 1, Y * .5 - w * .3, w * .4, way + .12); if (i < n) lock(F, X, Y, 0, w * .87, n, way + bend, bend * .9, c, i + 1, d); });
+    // The head faces -x with its chin on 0. fall is the angle the hair streams at.
+    const head = (F, fall, gape, mask) => {
+      F.b(SK, 11, 11, 10.4, 0, 9.4); F.b(SK, 9, 5, 9, -.6, 3.6); F.b(SD, 3, 1.8, 10.8, -4.6, 13.6, 0, .14); F.m(SK, 5, 2, 2, -3.6, 6.4, 5, .3); F.b(SK, 2.2, 3.6, 1.6, -6, 8.4, 0, -.2); F.b(SD, 1, 1, 1.8, -6.6, 6.8); // skull, brow, cheekbones, nose
+      if (mask) { F.b(SK, 9, 5, 9.4, -1, 3.8); F.m(BN, 1, 2, 2.7, -5.6, 10.4, 2.7, 0, 0, .1); F.m(0x3f7f9f, 1, 1.9, 1.4, -5.9, 10.3, 2.5); F.m(H2, 1.4, .8, 3.4, -5.7, 12.6, 2.8, 0, 0, .12); F.b(CR, 1.2, 1.1, 3.2, -5.6, 4.4); F.m(0xd99a94, .8, 1.4, 2, -5.4, 7.4, 3.5); } // the face she shows from far away
+      else { F.m(BK, 1.6, 4, 3.7, -5.2, 10.6, 2.75, 0, 0, .12); F.m('#ffffff', 1.2, 2.3, 2.6, -5.8, 10.5, 2.7, 0, 0, .3); F.m(SD, 2.2, 1.5, 4.6, -5.7, 12.7, 2.8, 0, 0, -.42); F.m(BK, .8, 3, 1, -5.6, 7, 3.4, 0, 0, .1); // eyes burning in black pits, brows slanting in, dark tears
+      F.b(BK, 8.6, 3.4, 9.4, -1.9, 3.9); F.part(.5, 3, 0, 'z', gape, 1.6, 0, () => { F.b(SK, 7.6, 2.6, 8, -2.8, -1.9 - gape * 8); F.b(SD, 3, 2, 4, -5.2, -3.2 - gape * 8); for (let i = 0; i < 5; i++) F.b(BN, .8, 1.8 + i % 2, .9, -6.2, .1 - gape * 8, -3.2 + i * 1.6); }); // a grin too wide for the face
+      for (let i = 0; i < 7; i++) F.b(BN, .8, 2 + (i + 1) % 2 * 1.1, .95, -6, 4.8, -3.9 + i * 1.3); F.m(BN, 3.4, 1.6, .7, -3, 4.9, 4.7); }
+      for (const s of [1, -1]) for (let i = 0; i < 3; i++) { F.b(i % 2 ? AL : AM, 9 - i * 1.6, 1.8, 1, 5, 10.5 + i * 2.6 - 2.6, s * (6.6 + i * .5), .1 + i * .34, s * -.55); } // webbed ears
+      F.b(H1, 11.6, 3.6, 11.8, .8, 15.6); F.b(H3, 7, 1.8, 7.6, 1, 17.6); F.b(H2, 6, 12, 12, 4.6, 10.6); F.m(H1, 7.4, 9.4, 1.8, 1.4, 12.2, 5.9, -.12); F.m(H3, 2, 10, 1.8, -2.9, 10.6, 5.9, -.06); F.b(H3, 1.8, 2, 10, -5.2, 15.4); // blonde, parted in the middle
+      for (let i = -2; i < 3; i++) { F.b(BN, 1.4, 6.4 - Math.abs(i) * 1.1, 1.4, -4 + Math.abs(i) * 1.6, 19.4 - Math.abs(i) * .6, i * 2.6, .1, 0, i * .16); F.b(CR, 1.8, 1.8, 1.8, -4 + Math.abs(i) * 1.6, 16.9, i * 2.6, .4); } F.b(AG, 2, 1.6, 12.4, -4, 16.6); // a crown of bones and coral
+      [[4.6, 15, 0, 8, 5, .14, 0], [5, 14, 4, 6.6, 5, .1, 1], [5, 14, -4, 6.6, 5, .1, 2], [5.4, 10, 2.6, 7, 5, .03, 2], [5.4, 10, -2.6, 7, 5, .03, 0], [4, 11, 6.4, 5.6, 5, 0, 0], [4, 11, -6.4, 5.6, 5, 0, 1], [4.6, 5.6, 5.4, 5.4, 4, -.06, 2], [4.6, 5.6, -5.4, 5.4, 4, -.06, 1], [5.6, 5.4, 0, 6.4, 4, -.05, 1]].forEach(([x, y, z, w, n, b, c], i) => lock(F, x, y, z, w, n, fall + b, b * .4, c, 0, i * .3));
+    };
+    const arm = (F, s, a1, b1, a2, b2, claw) => F.part(0, 19, s * 8.4, 'z', .1, 1.8, s, () => {
+      const [x, y, z] = bone(F, SK, 13, 3.6, 3.6, 0, 0, 0, a1, s * b1); F.b(AM, 6.6, 4, 6.4, 0, 1.4, s * .8, 0, 0, -s * .3); F.b(AR, 5.4, 2.4, 5, 0, 4, s * .6, 0, 0, -s * .3); F.b(AG, 7, 1, 6.8, 0, -.4, s * 1, 0, 0, -s * .3); for (const i of [-1, 0, 1]) F.b(BN, 1.5, 5, 1.5, i * 2, 6.4, s * 1.6, -i * .3, 0, s * .4); // a plated shoulder with spines
+      F.part(x, y, z, 'z', .14, 1.8, s + .6, () => { const [X, Y, Z] = bone(F, SK, 12, 3, 3, 0, 0, 0, a2, s * b2); bone(F, AR, 8, 4.2, 4.2, X * .14, Y * .14, Z * .14, a2, s * b2); bone(F, AG, 1, 4.7, 4.7, X * .72, Y * .72, Z * .72, a2, s * b2); for (let i = 0; i < 3; i++) F.b(AL, 6 - i, 1, 1, X * (.2 + i * .22) - Math.sin(a2) * -2.6, Y * (.2 + i * .22) + Math.cos(a2) * 3.4, Z * (.2 + i * .22), a2 + 2.2, s * b2); // bracer and arm fin
+        F.b(SD, 4, 3.6, 4.4, X, Y, Z, a2, s * b2); for (let i = 0; i < 4; i++) { const a = a2 + claw * (i === 3 ? -1.2 : .3), b = s * b2 + (i - 1) * .3, p = bone(F, SK, 4, 1.2, 1.2, X, Y, Z + (i - 1) * 1.2, a, b); bone(F, BN, 4.6, .9, .9, ...p, a - claw * .55, b * .8); } }); // long fingers, longer claws
+    });
+    // Scale armour over the whole body: overlapping plates, gold at the edges.
+    const torso = F => {
+      F.b(AR, 8, 9, 10, 0, 3); F.b(AR, 9.6, 12, 14, 0, 12.4); F.b(AM, 8, 5, 16.6, .2, 18.4); F.b(SK, 4.6, 7, 4.8, -.2, 23.6); F.m(SD, 2.6, .8, .6, -.2, 24, 2.5, .3); F.m(SD, 2.6, .8, .6, -.2, 22.6, 2.5, .3); F.b(AG, 9, 1.8, 10, -.2, 21.2); // gills in the neck
+      for (let j = 0; j < 6; j++) for (let i = 0; i < 4 - j % 2; i++) { const W = 3.5 - (j < 2 ? .7 : 0), z = (i - (3 - j % 2) / 2) * W; F.b([AM, AL, AM][(i + j) % 3], 1.6, 4, W * .92, (j < 2 ? -4.3 : -5) - .3, 1.8 + j * 3, z, .22); F.b(AG, .9, .8, W * .7, (j < 2 ? -4.9 : -5.6) - .4, .1 + j * 3, z, .22); }
+      for (let j = 0; j < 5; j++) F.b(BN, 4 - Math.abs(j - 3) * .5, 1.8, 1.8, 5.8, 3 + j * 3.8, 0, -.5); // spines down the back
+      F.b(CR, 2.4, 2.4, 2.4, -6.4, 18.6, 0, .785); F.b(AG, 1.4, 4, 4, -5.8, 18.6);
+    };
+    // The tail: armoured links, each bent on from the last. a is where it starts, bend[i] how far each link turns.
+    const tail = (F, x, y, a, bend, i = 0) => F.part(x, y, 0, 'z', i ? .085 + i * .015 : .03, 1.9, i * .75, () => {
+      const w = [12, 11, 9.4, 7.6, 5.8, 4.2][i], L = [11, 11, 10.5, 10, 9][i] ?? 6, G = frame(F, 0, 0, a);
+      if (i < 5) { G.b(i % 2 ? AM : AR, L + 2, w, w * .92, L / 2, 0); G.b(AR, L * .8, 2, w * .6, L / 2, w / 2 + .6); G.b(AL, L * .9, 1.6, w * .7, L / 2, -w / 2 - .2);
+        for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) G.m([AL, AM, AR][(j + k + i) % 3], L * .42, w * .27, 1, L * (.28 + j * .46), (k - 1) * w * .3, w * .47, .14); G.m(AG, .9, w * .9, .8, L - .3, 0, w * .49, .1); G.b(BN, 1.8, 6 - i * .8, 1.8, L * .4, w / 2 + 3, 0, -.6);
+        if (!i) for (const s of [1, -1]) for (let k = 0; k < 3; k++) G.b(k % 2 ? AL : AM, 12 - k * 2.4, 3, 1, 6, -2 - k * 2.4, s * (7.4 + k * .8), -.25 - k * .3, s * -.5); // fins at the hips
+        tail(G, L, 0, bend[i], bend, i + 1); }
+      else { G.b(AR, 6, 5, 4.4, 1, 0); G.b(AG, 1.4, 5.4, 5, 2.4, 0); for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const L2 = [19, 17, 14, 10, 7][k], r = s * (1.02 - k * .24), z = s * k * -.5; G.b(k % 2 ? AM : AL, L2, 3.4, 1.5 + k % 2 * .4, 3 + Math.cos(r) * L2 / 2, Math.sin(r) * L2 / 2, z, r, 0, .35); if (k < 3) G.b(BN, 3, 1.4, 1.2, 3 + Math.cos(r) * (L2 + .6), Math.sin(r) * (L2 + .6), z, r, 0, .35); } } // a torn fan with bone tips
+    });
+    return {
+      'The Golden Siren': q => { // hunting: stretched out, claws first, hair streaming behind
+        const B = frame(q, -14, -2, 1.12); torso(B); const h = [-14 - 25 * Math.sin(1.12), -2 + 25 * Math.cos(1.12)]; head(frame(q, h[0], h[1], .12, 1.12), -.02, .16);
+        arm(B, 1, 2.75, .45, 1.95, .1, 1); arm(B, -1, 2.3, .3, 1.55, .1, 1); tail(q, -13, -3, -.1, [.1, .1, .02, -.12, -.1]);
+      },
+      'The Siren': q => sit(q), 'The Siren singing': q => sit(q, true),
+    };
+    function sit(q, mask) { // sitting up on a rock, or hanging upright in the water, with her tail curled under her
+        const B = frame(q, 0, 0, -.06); torso(B); head(frame(q, 1, 25, 0, 1.12), -1.5, .05, mask); arm(B, 1, -1.9, .5, -2.5, .2, -1); arm(B, -1, -2.6, .3, 2.75, .1, 1); tail(q, 0, 1, -2.5, [.5, .55, .5, .4, .3]);
+    }
+  })(),
   'The Monsoon King': q => { // the boss: storm-black, a torn golden sail of spikes, lightning in its hide, and every hook that ever failed
     const D = 0x232c3a, C = 0x55687c, M = 0x35465c, A = 0xe0a520, B = 0x8f5f10, R = 0x9a4a1e, L = '#a8f0ff'; q.b(M, 34, 29, 22, -2, -2); q.b(M, 15, 23, 19, -18, -1.6); q.b(D, 35, 8, 17, -3, 11); q.b(C, 34, 7, 17, -5, -15); q.b(D, 13, 8, 15, -20, 8, 0, .5);
     q.b(D, 15, 8, 9, -27, 2.4, 0, .08); q.b(C, 26, 4.4, 5, -36, .8, 0, .02); q.b(0xd8d2be, 6, 2.8, 3.2, -47, .4); for (const [x, s] of [[-32, 1], [-36, -1], [-40, 1], [-43.6, -1]]) q.b(D, 2.6, 3.6, 3.6, x, .8 + s * 2.4, 0, .785); // a barbed bill
@@ -2063,7 +2130,7 @@ function hud() {
   $('fg-fn').textContent = on ? (hunt ? hunt + ' · ' + Math.max(1, Math.round(theft.gap)) + ' m away' : (fight ? surge ? wayNow().now + ' · ' : '' : 'Beaten · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg') : 'Line tension';
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
   const st = cv.parentNode, idle = state === 'idle';
-  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : going ? 'Sailing to the market' : fw() ? 'Tap the water to cast' : 'Tap the sea to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.tell ? fight.tell : surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : fw() ? 'Tap the water to cast' : 'Tap the sea to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.tell ? fight.tell : surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
   $('fg-tip').className = surge ? held ? 'hot' : 'warn' : broke || fight?.tell ? 'warn' : hunt && !held ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
@@ -2092,6 +2159,7 @@ function shop() {
   }
 }
 function land() {
+  if (pearl() && hooked.length) save.siren.owe += hooked.length;
   state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke; broke = null;
   for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
   for (const f of hooked) remember(f); goalsLanded(hooked, lost.length > 0); if (hooked.length) fx('hit', [20, 50, 40]);
@@ -2146,7 +2214,7 @@ function step(dt) {
   let chaser = null;
   const close = f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160, nearby = fish.filter(close); // the sea is big: only the fish round the lure or the boat can notice it. The rest still swim to and fro, or a spot that has been fished would never fill up again
   shy = Math.max(0, shy - dt);
-  huntStep(dt);
+  huntStep(dt); sirenTick(dt);
   still = state === 'down' && !held && thr <= 0 && !hooked.length && !shy && (reeled || depth >= reach() - .3) ? still + dt : 0;
   for (const f of bolted) f.gone += dt; bolted = bolted.filter(f => f.gone < 2.7); theftStep(dt);
   // A tap is a fresh press of the reel. The first one stops the lure sinking.
@@ -2191,7 +2259,7 @@ function step(dt) {
   swimShoals(dt, chaser);
   if (state !== 'idle' || dressing || kd + sail || kz + sailZ) going = false; // any other order ends the trip
   if (going) { const gap = MARKET.x - boatX / M, side = (fw() ? fw().lane[0] + 3 : MARKET.z + 25) - boatZ; if (Math.abs(gap) > 9) kd = Math.sign(gap); if (Math.abs(side) > 2) kz = Math.sign(side); if (!kd && !kz) { going = false; turn = Math.cos(turn) < 0 ? Math.PI : 0; msg('Alongside the fish market.'); } }
-  if (state === 'idle') { if (dressing) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + (kz + sailZ) * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
+  if (state === 'idle') { if (dressing || sirenBusy()) return; if (kd + sail || kz + sailZ) reveal = []; boatX = clamp(boatX + (kd + sail) * 220 * sp() * drag() * dt, 110, boatEnd()); boatZ = boatLane(boatZ + (kz + sailZ) * 28 * sp() * drag() * dt); if (kd + sail || kz + sailZ) turn = Math.atan2(-(kz + sailZ), kd + sail); hx = aim = tr = boatX + Math.cos(turn) * 30; hz = aimZ = boatZ - Math.sin(turn) * 6; return; }
   if (state === 'broke') { if ((broke.t += dt) > .15) ten = 0; if (broke.t > BROKE || broke.t > .7 && tap) land(); return; }
   if (state === 'fight') {
     const g = fight, w = g.way, surge = g.surge > 0, bx = boatX / M;
@@ -2366,6 +2434,47 @@ function rest() {
   save.t = (spell() + 1) * SPELL + .01; reveal = []; const n = spell(), sky = skyOf(n);
   msg('You rest until ' + clockOf(now()) + '. ' + partOf(n) + ', ' + skyWord(sky).toLowerCase() + ', ' + windWord(sky) + '.'); store(); huntStep(0); hud();
 }
+// ---- The Golden Siren ----
+// Part 1 of her story. On some nights out at sea she sits on a rock and sings, with a pretty face. Sail up to her and she offers a pearl: fish sell for double until the next sale, but with every fish landed it is likelier that she comes, as the next line is cast, and takes the whole hold.
+// save.siren: met, how many times she has been spoken to; owe, the fish landed since the pearl was taken, or null without it; won and lost, how the bargains ended; last, the night she was last met.
+// SIREN: ph, the scene that is playing ('song', 'show', 'leave' or 'raid'), t, seconds into it; x, where her rock is this night, in metres, and night and sea, which night and sea that is for; here, if she is on it.
+const SIREN = { ph: '', t: 0, x: null, night: -1, sea: '', here: false, asked: false };
+const sirenSave = () => save.siren ??= { met: 0, owe: null, won: 0, lost: 0, last: -1 };
+const pearl = () => !daily && !fw() && save.siren?.owe != null;
+const sirenOdds = () => [0, .15, .35, .6, .85][Math.min(4, save.siren.owe)];
+const sirenBusy = () => !!SIREN.ph;
+const sirenScene = ph => { SIREN.ph = ph; SIREN.t = 0; cv.parentNode.classList.toggle('siren', !!ph); };
+function sirenTick(dt) {
+  if (daily || fw()) { if (SIREN.ph) { sirenScene(''); $('fg-siren').hidden = true; } SIREN.x = null; SIREN.here = false; SIREN.night = -1; return; }
+  SIREN.t += dt; const s = SIREN;
+  if (s.ph) {
+    if (s.ph === 'song' && s.t > 1.4 && !s.asked && $('fg-menu').hidden) { s.asked = true; sirenAsk(); }
+    if (s.ph === 'show' && s.t > 3.4) { sirenScene(''); msg('You have her pearl. Fish sell for double, but sell them before she comes for her share.'); }
+    if (s.ph === 'leave' && s.t > 2) sirenScene('');
+    if (s.ph === 'raid') { if (s.t > 1.5 && save.siren.owe != null) { const n = save.hold.length, v = worth(save.hold); save.siren.owe = null; save.siren.lost++; save.hold = []; store(); shop(); banner('She took the lot', fishes(n) + ' worth £' + v.toLocaleString()); msg('The Golden Siren took ' + fishes(n) + ' worth £' + v.toLocaleString() + '. One cast too many.'); } if (s.t > 3.4) sirenScene(''); }
+    return;
+  }
+  // A new night, or another sea: is she out, and where? The first time is sure, once the player knows the ropes.
+  const night = Math.floor((now() - 12) / 24), dark = partOf(spell()) === 'Night', me = boatX / M, S2 = sirenSave();
+  if (!dark) { if (s.here && state === 'idle') msg('It is getting light. The singing stops.'); s.here = false; if (s.x != null && Math.abs(me - s.x) > 220) s.x = null; return; } // the bare rock stays until it is out of sight
+  if ((s.night !== night || s.sea !== save.sea) && state === 'idle') {
+    s.night = night; s.sea = save.sea; s.x = null; s.here = false;
+    if (S2.last !== night && !pearl() && save.log.n >= 8 && (!S2.met || h2(night, 77) < .45)) {
+      let x = Math.max(320, me + 75 + h2(night, 5) * 35); if (x > boatEnd() / M - 20) x = me - 90; if (Math.abs(x - MARKET.x) < 60) x = MARKET.x + 60;
+      s.x = x; s.here = true; msg('Somebody is singing out in the dark, about ' + Math.round(x) + ' m out.');
+    }
+  }
+  if (s.here && state === 'idle' && !reveal.length && !sale && !dressing && Math.abs(me - s.x) < 24) { going = false; s.asked = false; sirenScene('song'); msg('A golden-haired stranger, alone on a rock.'); }
+}
+function sirenAsk() {
+  const p = $('fg-siren'), n = save.hold.length; p.textContent = ''; const d = el('div', '', null, p); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'The singer on the rock'); el('h2', '', '“Take my pearl, sailor.”', d);
+  el('p', '', 'Your fish will sell for double' + (n ? ', even the ' + (n > 1 ? n : 'one') + ' in your hold' : '') + '. But she will come to collect, and she takes them all.', d);
+  const r = el('div', 'row', null, d), pick = ph => { const S2 = sirenSave(); p.hidden = true; SIREN.here = false; S2.last = SIREN.night; S2.met++; if (ph === 'show') S2.owe = 0; store(); sirenScene(ph); msg(ph === 'show' ? 'Her smile gets wider.' : 'You sail on. The singing stops.'); hud(); cv.focus({ preventScroll: true }); };
+  const yes = el('button', 'go', 'Take the pearl', r); yes.addEventListener('click', () => pick('show')); el('button', '', 'Sail on', r).addEventListener('click', () => pick('leave')); d.addEventListener('keydown', e => { if (e.key === 'Escape') pick('leave'); }); p.hidden = false; yes.focus({ preventScroll: true });
+}
+// Called as a line is about to be cast: does she come for her share first?
+const sirenComes = () => { if (!pearl() || fw() || Math.random() >= sirenOdds()) return false; reveal = []; sirenScene('raid'); msg('She has come for her share!'); fx('bad', [80, 40, 120]); hud(); return true; };
+const sirenPaid = () => { save.siren.owe = null; save.siren.won++; banner('You got away with it', 'Twice the price. The pearl crumbles to salt.'); };
 function draw() { R?.frame(); }
 // The 3D view. The game itself is still played on a flat side-on slice; this only draws it. One unit is one metre.
 function make3d() {
@@ -3459,9 +3568,9 @@ function make3d() {
     const at = f.fin.fixed ? f.fin.at(f.ox, f.oy, f.hue) : [f.hue, 65, 50], flat = [tone([at[0], 42, 20]), tone([at[0] + 10, 30, 74]), tone([at[0] + (f.fin.fixed ? 0 : 14), 58, jelly ? 58 : 34]), ...B.paints.map(c => '#' + c.toString(16).padStart(6, '0'))]; flat.forEach((c, i) => dab(c, i * 2, B.rows + 8, 2, 4));
     const tex = new T.CanvasTexture(cvs); tex.magFilter = T.NearestFilter; tex.anisotropy = 4;
     const skin = wet(new T.MeshPhongMaterial({ map: tex, shininess: 14, specular: 0x1c1c1c, ...(jelly ? { transparent: true, opacity: .84 } : {}), ...(f.boss ? { emissiveMap: tex } : {}) })), joints = [];
-    body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; g.add(body); // a ray is tipped towards the viewer, so its wings show
-    B.parts.forEach((p, i) => { const o = i ? new T.Group() : body; if (i) { o.position.set(p.at[0] / 100, p.at[1] / 100, p.at[2] / 100); joints[p.up].add(o); } joints.push(o); if (p.lit) o.add(new T.Mesh(p.lit, skin)); if (p.glow) o.add(new T.Mesh(p.glow, f.great ? BEACON : GLOWS)); });
-    g.userData = { tex, skin, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: t => { for (let i = 1; i < joints.length; i++) { const p = B.parts[i]; joints[i].rotation[p.axis] = Math.sin(t * p.speed + f.ph - p.delay) * p.swing; } } };
+    const GL = /Siren/.test(f.sp) ? GLOWS.clone() : GLOWS; if (GL !== GLOWS) GL.color.setHex(0xff3a1c); /* the Siren's eyes change colour */ body.scale.setScalar(w); if (f.kind === RAY) body.rotation.x = .78; g.add(body); // a ray is tipped towards the viewer, so its wings show
+    B.parts.forEach((p, i) => { const o = i ? new T.Group() : body; if (i) { o.position.set(p.at[0] / 100, p.at[1] / 100, p.at[2] / 100); joints[p.up].add(o); } joints.push(o); if (p.lit) o.add(new T.Mesh(p.lit, skin)); if (p.glow) o.add(new T.Mesh(p.glow, f.great ? BEACON : GL)); });
+    g.userData = { eyes: GL, tex, skin, fin: skin, fc: new T.Color(.86, .86, .86), fz: fz(f), gl: f.boss ? .45 : .04, /* a boss glows a little in its own colours, or it is lost in the dark */ move: t => { for (let i = 1; i < joints.length; i++) { const p = B.parts[i]; joints[i].rotation[p.axis] = Math.sin(t * p.speed + f.ph - p.delay) * p.swing; } } };
     return g;
   };
   const mkOther = (f, st) => {
@@ -3672,6 +3781,42 @@ function make3d() {
     { const lv = gear().torch || 0, k = darkAt(depth); lamp.intensity *= lv ? 1 + lv * .07 * k : 1 - .4 * k; lamp.distance = 90 + lv * 14 * k; spotL.intensity = cast && lv ? (.5 + lv * .45) * (.25 + .75 * k) : 0; spotL.distance = 60 + lv * 26; beam.material.uniforms.uK.value = cast && lv ? (.14 + lv * .07) * (.2 + .8 * k) : 0; }
     return under;
   };
+  // ---- The Golden Siren in the picture ----
+  const mkSiren = sp => { const g = mkBlocky({ sp, kind: BILL, rows: SHAPES[BILL].rows, s: 1 / SHAPES[BILL].rows[0].length / S, boss: 'north', seed: 5, hue: 180, finHue: 0, ph: 0, fin: FIN[0], ...cut(5) }); g.visible = false; scene.add(g); return g; };
+  const sirens = {}, sirenOf = sp => sirens[sp] ??= mkSiren(sp), RED = new T.Color(0xff1e0a), PALE = new T.Color(0xd4ffe0), sCam = new T.Vector3(), sEye = new T.Vector3(), sirenLamp = { k: 0, c: 0, at: new T.Vector3() };
+  const flare = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xff3010, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending })); scene.add(flare);
+  // Her rock: square stones standing on the sea bed, highest in the middle.
+  let isle = null; const mkIsle = () => { const g = new T.Group(), r2 = seeded(77), tones = [0x4a4f52, 0x5a6063, 0x3d4245].map(c => mat(c)), RK = cubeOf(1), stone = (c, w, top, d, x, z) => put(RK, c, w, top + 60, d, x, top / 2 - 30, z, g); for (let i = 0; i < 46; i++) { const a = r2() * 6.283, r = Math.sqrt(r2()) * 7.5, h = 1.2 + (1 - r / 8) * 3.6 * (.6 + r2() * .6), w = 1.6 + r2() * 2; stone(tones[i % 3], w, h, w, Math.cos(a) * r, Math.sin(a) * r * .7).rotation.y = Math.floor(r2() * 3) * .4; } stone(tones[1], 4.6, 5, 4, 0, 0); scene.add(g); return g; };
+  let camK = 0, sYaw = 0, rockX = 0, wet2 = false, leapt = 0; const ROCKZ = -47;
+  const eyesTo = (g, k) => { g.userData.eyes.color.copy(PALE).lerp(RED, clamp(k, 0, 1)); };
+  const pose3 = (g, x, y, z, yaw, len, roll = 0, lit = .4, t = clock) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll); g.scale.setScalar(len); g.userData.move(t); g.userData.skin.emissive.setScalar(lit); };
+  const burst = (x, z, n, w) => { for (let i = 0; i < n; i++) { const q = i * 2.4, r = 1 + Math.random() * w; fling(x + Math.cos(q) * r * .5, heave(x, z) + .2, z + Math.sin(q) * r * .5, Math.cos(q) * r, 4 + Math.random() * 8, Math.sin(q) * r, .7 + Math.random() * .7); } };
+  const sirenStep = (t, dt, bx) => {
+    for (const k in sirens) sirens[k].visible = false; if (isle) isle.visible = false; flare.material.opacity = 0; sirenLamp.k = 0; if (fw() || daily) return; const u = SIREN.t, ph = SIREN.ph, slim = cam.aspect < 1, len = 11;
+    const burn = (g, k, size2, o) => { mouth.set(k[0], k[1], k[2] || 0).applyEuler(g.rotation).add(g.position); flare.position.copy(mouth); flare.scale.setScalar(size2); flare.material.opacity = o; flare.material.color.setHex(0xff3010); };
+    if (SIREN.x != null) {
+      rockX = SIREN.x; isle ??= mkIsle(); isle.visible = Math.abs(rockX - bx) < 700; isle.position.set(rockX, 0, ROCKZ); const top = 5.6, sx = rockX - .4, sz = ROCKZ + 1.4, toCam = Math.atan2(cam.position.z - sz, -(cam.position.x - sx));
+      const away2 = !ph && SIREN.here;
+      if (away2 || ph === 'song' || ph === 'show' || ph === 'leave') {
+        const sing = away2 || ph === 'song', turnK = sing ? 0 : clamp(u / .5, 0, 1), dive = ph === 'show' ? clamp((u - 2.3) / 1, 0, 1) : ph === 'leave' ? clamp((u - .5) / 1.1, 0, 1) : 0, mean = ph === 'show' && u > .35, who = sirenOf(mean ? 'The Siren' : 'The Siren singing');
+        sirenLamp.k = 1.1; sirenLamp.c = mean ? 0xff6a4a : 0xffe2a0; sirenLamp.at.set(sx - 4, top + 6, sz + 8); sYaw = sing ? toCam + .75 + Math.sin(t * .7) * .12 : toCam + .75 * (1 - turnK) + (mean ? Math.sin(t * 9) * .02 : 0);
+        if (dive < 1) { pose3(who, sx + dive * 4, top + Math.sin(dive * Math.PI) * 3.2 - dive * 12, sz + dive * 9, sYaw, len, -dive * 1.9, .34, t * (sing ? .8 : 1.6)); eyesTo(who, 1); if (mean) burn(who, [-len * .06, len * .37], 6, .5); else if (sing) { burn(who, [0, len * .2], 22, .3); flare.material.color.setHex(0xffd070); } } // a golden glow, to be seen from far off
+        const under2 = dive > .72; if (under2 && !wet2 && dt) burst(sx + 3.4, sz + 7, 110, 7); wet2 = under2;
+        if (sing && dt && Math.random() < dt * 5) fling(sx - 1, top + 4.6, sz + 1, -2 - Math.random() * 3, 3 + Math.random() * 3, 2 + Math.random() * 3, 1.3); // her song drifts over the water
+      }
+    }
+    if (!ph && pearl() && save.siren.owe && state === 'idle' && !reveal.length && !dressing) { // head and hair out of the water, watching, nearer after every catch
+      const n = Math.min(4, save.siren.owe), x = bx + (slim ? 5 : 13) - n, z = boatZ - 4 - [0, 34, 24, 15, 9][n], g = sirenOf('The Siren'); pose3(g, x, heave(x, z) - len * .2 + Math.sin(t * .9) * .25, z, Math.atan2(cam.position.z - z, -(cam.position.x - x)), len, 0, .3, t); eyesTo(g, 1); burn(g, [-.4, len * .37], 5, .45 + .15 * Math.sin(t * 3));
+    }
+    if (ph === 'raid') { // over the deck in one leap, and the hold goes with her
+      const k = clamp((u - .7) / 1.7, 0, 1), x = bx + (k * 2 - 1) * 17, z = boatZ + 2.4; if (k > 0 && k < 1) { const g = sirenOf('The Golden Siren'); pose3(g, x, heave(x, boatZ - 3) - 5 + Math.sin(k * Math.PI) * 13.5, z, Math.PI - .22, 15, (1 - 2 * k) * -.8, .42, t * 2.2); eyesTo(g, 1); burn(g, [-6, 1.8], 7, .6); }
+      const st = u < .7 ? 0 : k < .8 ? 1 : 2; if (st !== leapt && dt && st) burst(bx + (st === 1 ? -13 : 13), z, 120, 8); leapt = st; if (dt && k > .35 && k < .7) fling(bx + (Math.random() - .5) * 5, 3, z - 1, 5 + Math.random() * 5, 5 + Math.random() * 5, (Math.random() - .5) * 5, 1);
+    } else leapt = 0;
+  };
+  // For her scenes above the water the view comes in close.
+  const sirenCam = dt => { const p = dressing ? '' : SIREN.ph, on = !!p && !trophy(), slim = cam.aspect < 1; camK = clamp(camK + (on ? 1 : -1) * dt * 1.4, 0, 1); if (!camK) return;
+    if (on) { if (p === 'raid') { sCam.set(boat.position.x + 1, 7.5, boatZ + (slim ? 42 : 27)); sEye.set(boat.position.x + 1, 5, boatZ); } else { const near = p === 'show' ? clamp(SIREN.t / 1.2, 0, 1) * (1 - clamp((SIREN.t - 2) / .8, 0, 1)) : 0, D = (slim ? 30 : 23) - near * (slim ? 15 : 11.5); sCam.set(rockX - (slim ? 1 : 5) * (1 - near) - 1, 9.4 + near * .4, ROCKZ + 1.4 + D); sEye.set(rockX - (slim ? 1 : 2.4) * (1 - near) - .4, (slim ? 5 : 6.2) + near * 3, ROCKZ + 1.4); } }
+    const k = camK * camK * (3 - 2 * camK); camT.copy(cam.position); const q = mQ.copy(cam.quaternion); cam.position.lerpVectors(camT, sCam, k); cam.lookAt(sEye); q.slerp(cam.quaternion, k); cam.quaternion.copy(q); };
   const frame = () => {
     pace();
     const t = clock, dt = Math.min(.1, Math.max(0, t - lastT)), first = !tick++, e = first ? 1 : 1 - Math.exp(-dt * 3.5);
@@ -3701,6 +3846,7 @@ function make3d() {
     if (dressing) { const m = ud.man.position; camT.set(m.x + 2.9 + Math.sin(t * .4) * .4, m.y + 2.35, 3.5 - Math.sin(t * .4) * .4).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 4)); camT.set(m.x + .25, m.y + 1.72, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
     // Up on the boat, in front of the angler and far enough back for the fish to fit. On a wide picture they stand to the right of the words.
     const up = trophy(); if (up) { const m = ud.man.position, long = longOf(reveal[0]), wide2 = cam.aspect > 1, D = Math.max(wide2 ? 5.6 : 7.4, long * 1.3 / (.828 * Math.min(cam.aspect, .95))), side = camSide * (wide2 ? D * .24 : 0); camT.set(m.x + camSide * .7 - side, m.y + 1.75, D * camSide).applyMatrix4(boat.matrixWorld); cam.position.copy(camQ[2]).lerp(camT, first ? 1 : 1 - Math.exp(-dt * 7)); camT.set(m.x - side, m.y + (wide2 ? 2.05 : 1.54) + long * .1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); }
+    sirenCam(dt);
     // The break. The view stands off the bow and watches the angler go over.
     const deck = !!broke;
     if (deck) { const m = ud.man.position, s2 = camSide2(), wide3 = cam.aspect > 1; camT.set(m.x + (wide3 ? 2 : 1), m.y + 2.6, (wide3 ? 11 : 15) * s2).applyMatrix4(boat.matrixWorld); if (was3.deck) cam.position.lerp(camT, 1); else cam.position.copy(camT); camT.set(m.x + (wide3 ? 2.4 : 1), m.y + 1, 0).applyMatrix4(boat.matrixWorld); cam.lookAt(camT); } was3.deck = deck;
@@ -3730,7 +3876,7 @@ function make3d() {
     for (const f of bolted) if (f.pose?.at) { const w = f.seed % 2 ? 1 : -1, q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); show(f, q.at.x + w * (g * 6 + g * g * 9), q.at.y - g * 3, q.at.z - g * 5, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
       const h = cast && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && cast) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
-    act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catchView(t);
+    sirenStep(t, dt, bx); act(t, dt, bx); lostStep(t, bx); if (broke) knock(t); inkStep(t, dt, hooked[0]); catchView(t);
     marketStep(t, dt, state !== 'idle');
     towStep(t, dt);
     made = made.filter(f => f.g.userData.on === tick || theft?.f === f && theft.out || (scrap(f), false)); if (theft?.f?.g && theft.t >= 2.6) theft.f.g.visible = false;
@@ -3785,7 +3931,7 @@ function make3d() {
     const sp = snow.geometry.attributes.position, cx = cam.position.x, cy = cam.position.y, mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < SN; i++) { const y = cy + mod(sn0[i * 3 + 1] - t * .6 - cy + 45, 90) - 45; sp.setXYZ(i, cx + mod(sn0[i * 3] - cx + 80, 160) - 80, y > -1 ? -9999 : y, boatZ + sn0[i * 3 + 2]); }
     sp.needsUpdate = true;
-    const under = ambience(cam, cast); if (!under) sprayStep(dt, cx, boatZ);
+    const under = ambience(cam, cast); if (!cast && sirenLamp.k) { lamp.intensity = sirenLamp.k; lamp.color.setHex(sirenLamp.c); lamp.position.copy(sirenLamp.at); lamp.distance = 60; } /* the tackle's lamp is not in use between casts */ if (!under) sprayStep(dt, cx, boatZ);
     ren.render(scene, cam);
     // While the view is under water, a small picture of the boat stays in the corner, so the fight is seen from both ends of the line. Left out on machines that struggle.
     const inset = !!save.pip && under && cast && !top && sharp > .55, box = $('fg-pip'); if (box.hidden === inset) box.hidden = !inset;
@@ -3943,9 +4089,10 @@ const waters = on => {
   el('button', 'no', 'Close', d).addEventListener('click', () => waters(false)); (d.querySelector('.go:not(:disabled)') || d.lastChild).focus({ preventScroll: true });
 };
 let newsOff = 0;
+const banner = (big, small) => { const n = $('fg-new'); n.textContent = ''; el('b', '', big, n); el('small', '', small, n); n.hidden = false; clearTimeout(newsOff); newsOff = setTimeout(() => { n.hidden = true; }, 3800); };
 const openWater = k => {
   if (k !== nextWater() || save.coins < TOLL[k] || daily || state !== 'idle') return; save.coins -= TOLL[k]; save.open = [...save.open, k]; waters(false); menu(false); seaPick(k); shop(); hud(); fx('sell', [20, 40, 20, 40, 60]);
-  const n = $('fg-new'); n.textContent = ''; el('b', '', SEA[k].name + ' open', n); el('small', '', WTIP[k], n); n.hidden = false; clearTimeout(newsOff); newsOff = setTimeout(() => { n.hidden = true; }, 3800);
+  banner(SEA[k].name + ' open', WTIP[k]);
 };
 $('fg-m-sea').addEventListener('click', () => waters(true));
 $('fg-waters').addEventListener('keydown', e => { if (e.key === 'Escape') waters(false); });
@@ -3991,6 +4138,7 @@ function loop(t) {
 const action = () => {
   if (dcDue) { reveal = []; return hud(); } // the result comes before the next cast
   if (dressing) return dress(false);
+  if (state === 'idle' && (sirenBusy() || sirenComes())) return;
   if (state === 'idle') { reveal = []; depth = 0; vy = 0; tr = hx; state = 'down'; auto = false; cue = 0; reeled = false; pressed = false; look = 90; sunk = false; lost = []; away = null; snub = false; still = 0; bolted = []; broke = theft = null; for (const f of fish) f.nose = f.flee = f.told = 0, f.strike = f.seen = false; // every cast starts with calm fish
     ten = 0;
     if (lureMode) { const p = aimSpot() || inRange({ x: boatX + Math.cos(turn) * 110, z: boatZ - Math.sin(turn) * 22 }); hx = aim = tr = p.x; hz = aimZ = p.z; thr = .6; }
@@ -4302,8 +4450,9 @@ const meter = (v, p) => { const m = el('span', 'mtr', null, p); el('i', '', '', 
 function goalHud() {
   const h = $('fg-goal'), up = state === 'idle' && !reveal.length && !daily && !dcDue && !dressing && $('fg-menu').hidden && $('fg-waters').hidden, l = up && tripNow(), o = up && orderNow(), ask = up && !o && docked() && !!ORDERS[seaNow()] && !sale;
   if (up && prizes.length && !sale && $('fg-won').hidden && $('fg-orders').hidden) showPrize();
-  const key = up ? JSON.stringify([seaNow(), l && l[0], l && l.slice(3).map(gotOf), o && [o.t, inHold(o)], ask]) : ''; if (key === goalKey) return; goalKey = key; h.hidden = !up || !(l || o || ask); if (h.hidden) return; h.textContent = '';
+  const key = up ? JSON.stringify([seaNow(), l && l[0], l && l.slice(3).map(gotOf), o && [o.t, inHold(o)], ask, up && pearl() && save.siren.owe]) : ''; if (key === goalKey) return; goalKey = key; h.hidden = !up || !(l || o || ask || pearl()); if (h.hidden) return; h.textContent = '';
   const part2 = (art, t, small, fn) => { const b = el('button', '', null, h), d = el('span', 'hd', null, b); b.type = 'button'; badge(art, d); const s = el('span', '', t, d); if (small) el('small', '', small, s); b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', fn); return b; };
+  if (pearl()) { const c = sirenOdds(), d = el('div', 'pearl', 'Siren’s pearl: fish sell for double', h); el('small', '', c ? Math.round(c * 100) + '% chance she comes next cast' : 'She is far off', d); meter(c, d); }
   if (l) { const b = part2(l[1], l[0], '', tripPanel); for (const t of l.slice(3)) targetRow(t, b, ticked === t.t); ticked = ''; }
   if (o) { const n = inHold(o); meter(n / o.n, part2(o.who, o.t, n < o.n ? n + ' of ' + o.n + ' · ' + pounds(o.pay) + ' extra' : 'Ready to sell at the market', orderPanel)); }
   if (ask) part2('coin', 'Orders', 'The buyers want fish', orderPanel);
