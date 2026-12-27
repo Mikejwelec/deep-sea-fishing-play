@@ -276,6 +276,7 @@ button:active{transform:translateY(1px)}
 #fg-siren{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;padding:12px var(--side) max(12px,env(safe-area-inset-bottom,0px));font-family:var(--head);color:#fff8e6;pointer-events:none}#fg-siren[hidden]{display:none}
 #fg-siren>div{pointer-events:auto;width:min(480px,100%);background:rgba(10,18,23,.93);padding:14px 16px;display:flex;flex-direction:column;gap:10px}#fg-siren h2{margin:0;font-weight:700;font-size:26px;line-height:1.1}#fg-siren p{margin:0;font:16px/1.4 "Segoe UI",system-ui,sans-serif;color:#dfe6e4}
 #fg-siren .row{display:flex;gap:8px}#fg-siren button{flex:1;min-height:50px;border:0;border-radius:0;background:#22343d;color:#fff8e6;font:600 18px var(--head);padding:4px 8px}#fg-siren .go{background:#f3cd4e;color:#0b0e14}
+#fg-dread{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 120px 30px rgba(200,20,10,.6)}.stare #fg-dread{opacity:1}
 .siren :is(#fg-tip,.keys,#fg-way,#fg-goal){visibility:hidden}.siren #fg-log{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}.stage:has(#fg-siren:not([hidden])) #fg-log{display:none}
 @media (max-width:820px){.stage:has(#fg-goal:not([hidden])) #fg-way{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}.stage:has(#fg-goal:not([hidden])):has(#fg-way:not([hidden])) #fg-log{margin-bottom:72px}}
 #fg-goal>button{display:block;width:100%;border:0;border-radius:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;line-height:1.25}#fg-goal>button+button{border-top:2px solid #33474f;margin-top:5px;padding-top:7px}
@@ -335,7 +336,7 @@ button:active{transform:translateY(1px)}
 </div>
 <div id="fg-new" aria-live="polite" hidden></div>
 <div id="fg-waters" hidden></div>
-<div id="fg-siren" hidden></div>
+<div id="fg-dread"></div><div id="fg-siren" hidden></div>
 <div id="fg-rack" role="dialog" aria-label="Clothes stall" hidden></div>
 <div id="fg-note" aria-live="polite" hidden></div>
 <div id="fg-goal" role="group" aria-label="Your goals" hidden></div>
@@ -2294,9 +2295,9 @@ function hud() {
   $('fg-fn').textContent = on ? (hunt ? hunt + ' · ' + Math.max(1, Math.round(theft.gap)) + ' m away' : (fight ? surge ? wayNow().now + ' · ' : '' : 'Beaten · ') + on.name + ' · ' + on.kg.toFixed(1) + ' kg') : 'Line tension';
   // The prompt on the picture says the one thing to do now. The stage's classes drive the big button, and the gauge on the right shows the lure between the surface and the sea bed.
   const st = cv.parentNode, idle = state === 'idle';
-  const tip = idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.tell ? fight.tell : surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
+  const tip = stalk?.tip ? stalk.tip : idle ? (reveal.length || dressing || !$('fg-menu').hidden ? '' : wind && windUp() ? (windUp() < 1 ? 'Let go to throw · ' : 'Full throw · ') + Math.round(Math.abs(windAt().x - boatX) / M) + ' m' : going ? 'Sailing to the market' : SIREN.here && !SIREN.ph ? SIREN.x > boatX / M ? 'Singing in the dark ▶' : '◀ Singing in the dark' : 'Tap or hold to cast') : thr > 0 ? '' : broke ? 'The line snapped' : fight ? (fight.tell ? fight.tell : surge ? held ? 'Let go!' : wayNow().let : hunt ? held ? 'Keep reeling!' : hunt + '! Hold to reel' : held ? 'Reeling it in' : 'Hold to reel') : auto && on ? 'Got it!' : cue === 2 ? 'Here it comes…' : cue ? 'It’s looking…' : sinking ? 'Tap to stop the lure' : on ? 'Hold to reel it up' : 'Waiting for a bite';
   if ($('fg-tip').textContent !== tip) $('fg-tip').textContent = tip;
-  $('fg-tip').className = surge ? held ? 'hot' : 'warn' : broke || fight?.tell ? 'warn' : hunt && !held ? 'hot' : auto && on ? 'good' : '';
+  cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = stalk?.tip ? stalk.cls : surge ? held ? 'hot' : 'warn' : broke || fight?.tell ? 'warn' : hunt && !held ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
   { // One button at the top: the way to the market while there is something to sell, and the sale itself once there.
     const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
@@ -2387,7 +2388,7 @@ function step(dt) {
   let chaser = null;
   const close = f => Math.abs(f.x - hx) < 1200 && Math.abs(f.y / M - depth) < 160, nearby = fish.filter(close); // the sea is big: only the fish round the lure or the boat can notice it. The rest still swim to and fro, or a spot that has been fished would never fill up again
   shy = Math.max(0, shy - dt);
-  huntStep(dt); sirenTick(dt);
+  huntStep(dt); sirenTick(dt); stalkTick(dt);
   still = state === 'down' && !held && thr <= 0 && !hooked.length && !shy && (reeled || depth >= reach() - .3) ? still + dt : 0;
   for (const f of bolted) f.gone += dt; bolted = bolted.filter(f => f.gone < 2.7); theftStep(dt);
   // A tap is a fresh press of the reel. The first one stops the lure sinking.
@@ -2409,12 +2410,12 @@ function step(dt) {
     }
   }
   if (cue !== cue0) hud();
-  const scare = bossClose() || !!hooked[0]?.boss;
+  const scare = bossClose() || !!hooked[0]?.boss || !!stalk;
   for (const f of fish) {
     f.seen = f === chaser; if (f.seen || f.shoal) continue;
     if (f.boss) { patrol(f, dt); continue; }
     f.circ = false;
-    if (scare) { const w = f.rows[0].length * f.s, dx = f.x + w / 2 - hx, way = Math.sign(dx) || 1; if (Math.abs(dx) / M < 75) { f.vx = Math.abs(f.vx) * way; f.x = clamp(f.x + way * 16 * M * dt, f.minX, WW - w); continue; } } // the boss is coming: everything else clears out
+    if (scare) { const w = f.rows[0].length * f.s, dx = f.x + w / 2 - hx, way = Math.sign(dx) || 1; if (Math.abs(dx) / M < 75) { f.vx = Math.abs(f.vx) * way; f.x = clamp(f.x + way * 16 * M * dt, f.minX, WW - w); continue; } } // the boss is coming, or the Siren: everything else clears out
     if (lureMode && state !== 'idle' && close(f)) {
       const w = f.rows[0].length * f.s, h = f.rows.length * f.s, dx = (f.x + w / 2 - hx) / M, dy = (f.y + h / 2) / M - depth, dz = fz(f) - hz, d = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1;
       // Curious fish close in to a ring round the lure and drift round it, facing it; which way and how wide comes from the fish itself.
@@ -2466,7 +2467,7 @@ function step(dt) {
       noteAway(f); msg(daily ? 'The line snapped. The ' + f.sp + ' got away.' : 'The line snapped. The ' + f.sp + ' swam off wearing ' + (had ? 'another of your hooks' : 'your hook') + '. Look for the red float.'); }
     }
     else if (g.slack > g.slip) { drop(); g.f.gone = 0; bolted.push(g.f); state = lureMode ? 'down' : 'up'; if (g.f.boss) bossOff(g); else msg('Too slack. The ' + g.f.name + ' slipped the hook.'); if (theft) { theft.out ||= 'missed'; theft.t = 0; } }
-    else if (g.p >= 1) { if (g.f.boss) bossDown(g); msg(theft && !theft.out ? 'Got it clear of the ' + theft.who.toLowerCase() + '! Up it comes.' : g.f.name + ' beaten. Up it comes.', true); if (theft && !theft.out) { theft.out = 'missed'; theft.t = 0; } auto = true; fight = null; state = lureMode ? 'down' : 'up'; }
+    else if (g.p >= 1) { if (g.f.boss) bossDown(g); msg(theft && !theft.out ? 'Got it clear of the ' + theft.who.toLowerCase() + '! Up it comes.' : g.f.name + ' beaten. Up it comes.', true); if (theft && !theft.out) { theft.out = 'missed'; theft.t = 0; } auto = !stalks(g); fight = null; state = lureMode ? 'down' : 'up'; }
     return;
   }
   ten += ((held && thr <= 0 ? hooked.length ? .5 : .22 : hooked.length ? .3 : .08) - ten) * Math.min(1, dt * 5);
@@ -2485,7 +2486,7 @@ function step(dt) {
   // Touching the reel stops the lure sinking for the rest of the cast: line only comes in after that. A press shorter than .15 s is a tap and does not move the lure, so striking does not jerk it.
   heldT = held ? heldT + dt : 0; if ((held || tap) && thr <= 0) reeled = true;
   const reel = auto || held && heldT > .15;
-  const want = thr > 0 ? 0 : lureMode ? (reel ? -reelIn() : reeled ? 0 : sinkBy()) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
+  const want = thr > 0 ? 0 : lureMode ? (reel ? -(stalk && !auto ? stalk.pace : reelIn()) : reeled ? 0 : sinkBy()) : state === 'up' ? -(20 + maxD() * .04) : 14 + maxD() * .06;
   vy += (want - vy) * Math.min(1, dt * (lureMode ? (reeled && !reel ? Math.max(8, vy / 3) /* a heavy lure stops as short as a light one */ : 3.5) : 6)); // stops quickly, starts gently 
   // Reeling only ever shortens the line: the lure travels straight along it to the boat at reel speed, up and in together.
   if (lureMode && vy < 0 && depth > 0) { const L = Math.max(1, Math.hypot((aim - boatX) / M, aimZ - boatZ, depth)), k = Math.min(1, -vy * dt / L); aim += (boatX - aim) * k; aimZ += (boatZ - aimZ) * k; depth -= depth * k; if (depth < .3) depth = 0; }
@@ -2650,6 +2651,27 @@ function sirenAsk() {
 }
 // Called as a line is about to be cast: does she come for her share first?
 const sirenComes = () => { if (!pearl() || fw() || Math.random() >= sirenOdds()) return false; reveal = []; sirenScene('raid'); msg('She has come for her share!'); fx('bad', [80, 40, 120]); hud(); return true; };
+// Part two. Once a bargain is over she sometimes smells a beaten catch down in the deep and follows it up. She only sees what moves, so it is reeled while she looks away.
+// ph: 'away', 'turn' (she is about to look), 'look', then 'take' or 'bored'. alarm: how sure she is, 0 to 1; at 1 she takes the fish. gap: how far behind she keeps, 1 to 0. pace: metres a second on the reel, so it is about ten seconds of reeling from any depth.
+// She keeps to the dark: from: how deep by day, dark: by night, top: where she gives up.
+let stalk = null; const STALK = { odds: .22, from: 90, dark: 40, top: 32, reel: 10, scale: .25 };
+const stalks = g => {
+  const S2 = save.siren, f = g.f; if (daily || fw() || save.sea === 'dino' || !lureMode || f.boss || theft?.out === 'bite' || !S2?.met || S2.owe != null || g.z < .3 || depth < (partOf(spell()) === 'Night' ? STALK.dark : STALK.from) || hooked.length !== 1 || S2.seen && Math.random() >= STALK.odds) return false;
+  const top = Math.min(STALK.top, depth * .45); S2.seen = (S2.seen || 0) + 1; store();
+  stalk = { ph: 'away', t: 0, wait: 2.6, alarm: 0, gap: 1, top, pace: (depth - top) / STALK.reel, f, tip: '', cls: '' }; msg('Something with golden hair has smelled your catch. She only sees what moves.'); fx('raid', [60, 40, 60]); return true; };
+function stalkTick(dt) {
+  const s = stalk; if (!s) return; s.t += dt; s.tip = s.cls = ''; const to = ph => { s.ph = ph; s.t = 0; };
+  if (state !== 'down' || daily || !hooked.length && s.ph !== 'take') { stalk = null; return; }
+  shy = Math.max(shy, 1); // nothing else comes near while she is there
+  if (s.ph === 'take') { [s.tip, s.cls] = ['She has it!', 'hot']; if (s.t > .5 && hooked.length) { hooked = []; lost.push(s.f); forget(s.f); s.f.hooks = 0; save.siren.robbed = (save.siren.robbed || 0) + 1; store(); } if (s.t > 2.6) stalk = null; return; }
+  if (s.ph === 'bored') { if (s.t > 2.6) stalk = null; return; }
+  if (depth <= s.top) { const won = Math.max(1, Math.round(s.f.value * STALK.scale)); s.f.value += won; save.siren.kept = (save.siren.kept || 0) + 1; to('bored'); auto = true; msg('It is too light for her up here. One of her golden scales is stuck to your fish: £' + won.toLocaleString() + ' more.'); return; }
+  const moving = held && heldT > .3;
+  if (s.ph === 'away' && s.t > s.wait) to('turn'); else if (s.ph === 'turn' && s.t > .85) { to('look'); s.wait = 1.4 + Math.random(); fx('run', [30, 30, 30]); } else if (s.ph === 'look' && s.t > s.wait) { to('away'); s.wait = 1.9 + Math.random() * 1.6; }
+  if (s.ph === 'look' && moving && s.t > .25 && (s.alarm += dt * .8) >= 1) { s.alarm = 1; to('take'); fx('bad', [80, 40, 120]); msg('She saw it move. Your ' + s.f.sp + ' is gone.'); return; }
+  s.gap += (1 - s.alarm - s.gap) * Math.min(1, dt * 2.5);
+  [s.tip, s.cls] = s.ph === 'look' ? moving ? ['She sees it! Let go!', 'hot'] : ['Keep still', 'warn'] : s.ph === 'turn' ? ['She is turning. Let go!', 'warn'] : held ? ['Reeling it in', 'good'] : ['She looks away. Hold to reel', 'good'];
+}
 const sirenPaid = () => { save.siren.owe = null; save.siren.won++; banner('You got away with it', 'Twice the price. The pearl crumbles to salt.'); };
 function draw() { R?.frame(); }
 // The 3D view. The game itself is still played on a flat side-on slice; this only draws it. One unit is one metre.
@@ -4141,8 +4163,23 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const eyesTo = (g, k) => { g.userData.eyes.color.copy(PALE).lerp(RED, clamp(k, 0, 1)); };
   const pose3 = (g, x, y, z, yaw, len, roll = 0, lit = .4, t = clock) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(0, yaw, roll); g.scale.setScalar(len); g.userData.move(t); g.userData.skin.emissive.setScalar(lit); };
   const burst = (x, z, n, w) => { for (let i = 0; i < n; i++) { const q = i * 2.4, r = 1 + Math.random() * w; fling(x + Math.cos(q) * r * .5, heave(x, z) + .2, z + Math.sin(q) * r * .5, Math.cos(q) * r, 4 + Math.random() * 8, Math.sin(q) * r, .7 + Math.random() * .7); } };
+  const stalker = { fresh: true, a: 0, red: 0, yaw: 0, at: new T.Vector3(), to: new T.Vector3() };
+  // Under water: she swims to and fro behind the catch, then turns and stares straight at you, nearer the more she has seen.
+  const stalkStep = (t, dt) => {
+    const o = stalker, u = stalk.t, ph = stalk.ph, slim = cam.aspect < 1, x = hx * S, y = -depth, z = hz, len = slim ? 36 : 44, amp = slim ? 14 : 36, look2 = ph === 'look' || ph === 'take' || ph === 'turn' && u > .35, g = sirenOf('The Golden Siren'), ease2 = v => 1 - Math.exp(-dt * v);
+    if (o.fresh) { o.a = 1.9; o.red = 0; o.yaw = .25; o.at.set(x + amp, y - 24, z - 60); }
+    if (ph === 'away' || ph === 'bored') o.a += dt * .85;
+    if (ph === 'bored') o.to.set(x + amp, y - 14 - u * 36, z - 40 - u * 26); else if (ph === 'take') o.to.set(x + Math.max(0, u - .5) * 22, y + (u > .5 ? -(u - .5) * 20 : 1), z + (u > .5 ? 3 - (u - .5) * 34 : 8)); else {
+      const nx = x - cam.position.x, nz = z - cam.position.z, n = Math.hypot(nx, nz) || 1, back2 = 10 + stalk.gap * 18, side = look2 ? (slim ? -3 : Math.sign(Math.sin(o.a)) * 14) : Math.sin(o.a) * amp * (.45 + .55 * stalk.gap); // behind the catch as the view sees it, so she stays in the picture while the view swings
+      o.to.set(x + (nx * back2 - nz * side) / n, y + (look2 ? slim ? 14 : 8 : 1) + Math.sin(t * .8) * 2, z + (nz * back2 + nx * side) / n); }
+    o.at.lerp(o.to, o.fresh ? .5 : ease2(ph === 'take' ? 8 : 3.2)); o.fresh = false;
+    const face = look2 && !(ph === 'take' && u > .7) ? Math.atan2(cam.position.z - o.at.z, -(cam.position.x - o.at.x)) + .16 * Math.sin(t * 1.1) + (slim ? 0 : .32) : Math.cos(o.a) > 0 ? Math.PI - .25 : .25;
+    o.yaw += Math.atan2(Math.sin(face - o.yaw), Math.cos(face - o.yaw)) * Math.min(1, dt * (look2 ? 7 : 3));
+    pose3(g, o.at.x, o.at.y, o.at.z, o.yaw, len, look2 ? -.08 : Math.sin(t * .9) * .08, look2 ? .62 : .42, t * 1.2); o.red += ((look2 ? 1 : 0) - o.red) * ease2(10); eyesTo(g, o.red);
+    mouth.set(-len * .4, len * .12, 0).applyEuler(g.rotation).add(g.position); flare.position.copy(mouth); flare.scale.setScalar(len * .7); flare.material.color.setHex(0xff2408); flare.material.opacity = o.red * .55; if (ph === 'take' && u < .7 && dt) puff(x, y, z, 4, 7);
+  };
   const sirenStep = (t, dt, bx) => {
-    for (const k in sirens) sirens[k].visible = false; if (isle) isle.visible = false; flare.material.opacity = 0; sirenLamp.k = 0; if (fw() || daily) return; const u = SIREN.t, ph = SIREN.ph, slim = cam.aspect < 1, len = 11;
+    for (const k in sirens) sirens[k].visible = false; if (isle) isle.visible = false; flare.material.opacity = 0; sirenLamp.k = 0; if (!stalk) stalker.fresh = true; if (fw() || daily) return; if (stalk) return stalkStep(t, dt); const u = SIREN.t, ph = SIREN.ph, slim = cam.aspect < 1, len = 11;
     const burn = (g, k, size2, o) => { mouth.set(k[0], k[1], k[2] || 0).applyEuler(g.rotation).add(g.position); flare.position.copy(mouth); flare.scale.setScalar(size2); flare.material.opacity = o; flare.material.color.setHex(0xff3010); };
     if (SIREN.x != null) {
       rockX = SIREN.x; isle ??= mkIsle(); isle.visible = Math.abs(rockX - bx) < 700; isle.position.set(rockX, 0, ROCKZ); const top = 5.6, sx = rockX - .4, sz = ROCKZ + 1.4, toCam = Math.atan2(cam.position.z - sz, -(cam.position.x - sx));
