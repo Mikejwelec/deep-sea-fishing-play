@@ -6589,7 +6589,7 @@ const fishOff = () => {
   reveal = []; dcDue = going = false;
   if (daily) { const { duel, cup } = daily; daily = null; begin(); stock(); msg(cup ? 'Left the contest. Your best and the casts you have left are kept.' : duel ? 'Left the challenge. Open the link again to take your cast.' : 'Fish-off abandoned. Nothing was scored.'); }
   else {
-    daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp, hauls: [], rar: [], t0: Date.now() }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = 0;
+    daily = { date: today(), casts: CASTS, score: 0, kg: 0, sp: offOf(today()).sp, hauls: [], rar: [], t0: Date.now() }; boatX = 200; hx = aim = tr = 230; boatZ = hz = aimZ = turn = 0;
     rnd = seeded([...daily.date].reduce((h, ch) => h * 31 + ch.charCodeAt(0) | 0, 7)); stock(); rnd = Math.random;
     msg('Today\'s sea, the same for everyone in the world: ' + CASTS + ' casts with set gear. ' + daily.sp + ' pays double. The fish you take do not come back. Your best score of the day counts.');
   }
