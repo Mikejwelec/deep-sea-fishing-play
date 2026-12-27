@@ -550,9 +550,10 @@ const zones = () => FZONES[seaNow()] || ZONES, zoneAt = d => zones().find(z => d
 const RAR = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RCOL = ['#b8c4d6', '#6fd08c', '#6fb1ff', '#c79bff', '#ffc94d'];
 // How big a fish is drawn (and how big it is to hook): it grows smoothly with weight, so two of a kind are never quite the same.
-// The big sharks: how many times longer than another fish of their weight. They are Rare and up (the giants among them [2] and up), and live out where it is at least [1] m deep.
+// The big sharks and tuna: how many times longer than another fish of their weight. They are Rare and up (the giants among them [2] and up), and live out where it is at least [1] m deep.
 const GIANTS = { Porbeagle: [1.4, 40], 'Salmon shark': [1.4, 40], 'Sleeper shark': [1.8, 80], 'Nurse shark': [1.3, 30], Hammerhead: [1.7, 60], 'Greenland Shark': [2.3, 0], Megalodon: [2.3, 0],
-  'Blue shark': [1.4, 40], Thresher: [1.6, 50], Mako: [1.4, 40], 'Basking shark': [2.2, 60, 3], 'Goblin shark': [1.4, 120], 'Sixgill shark': [1.8, 120], 'Tiger shark': [1.7, 50], 'Bull shark': [1.4, 30], 'Whale shark': [2.4, 60, 3] };
+  'Blue shark': [1.4, 40], Thresher: [1.6, 50], Mako: [1.4, 40], 'Basking shark': [2.2, 60, 3], 'Goblin shark': [1.4, 120], 'Sixgill shark': [1.8, 120], 'Tiger shark': [1.7, 50], 'Bull shark': [1.4, 30], 'Whale shark': [2.4, 60, 3],
+  'Yellowfin tuna': [1.6, 20], 'Bluefin tuna': [2, 30] };
 const bigOf = sp => GIANTS[sp]?.[0] || 1;
 const sizeOf = (kg, sp) => { const big = bigOf(sp); return Math.round((big > 1 ? 1.6 + 1.36 * kg ** .23 : .8 + 1.2 * kg ** .3) * big * 100) / 100; }; // the big sharks start big, so theirs grows more slowly
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
@@ -597,7 +598,7 @@ const SPECIES = {
     ['Crayfish', 2, 'Worm', 'still', 1],
   ],
   north: [
-    ['Minnow', 0, 'Worm', 'still', .8], ['Perch', 0, 'Worm', 'reel', 1.15], ['Bream', 0, 'Worm', 'still', 1.35], ['Cod', 0, 'Jig', 'still', 1], ['Mackerel', 0, 'Spinner', 'reel', .75],
+    ['Minnow', 0, 'Worm', 'still', .8], ['Perch', 0, 'Worm', 'reel', 1.15], ['Bream', 0, 'Worm', 'still', 1.35], ['Cod', 0, 'Jig', 'still', 1], ['Mackerel', 0, 'Spinner', 'reel', .75], ['Bluefin tuna', 0, 'Spinner', 'reel', 1.1],
     ['Eel', 1, 'Worm', 'still', .8], ['Ribbonfish', 1, 'Glow squid', 'reel', 1], ['Pike', 1, 'Spinner', 'reel', 1.5], ['Puffer', 2, 'Worm', 'still', 1], ['Sunfish', 2, 'Glow squid', 'still', 1.15], ['Dab', 2, 'Jig', 'still', .75],
     ['Angler', 3, 'Glow squid', 'still', 1.1], ['Viperfish', 3, 'Glow squid', 'reel', .75], ['Gulper', 3, 'Jig', 'still', .9],
     ['Dogfish', 4, 'Worm', 'still'], ['Smooth hound', 4, 'Jig', 'reel'], ['Porbeagle', 4, 'Spinner', 'reel'],
@@ -617,7 +618,7 @@ const SPECIES = {
     ['King crab', 2, 'Worm', 'still', 1],
   ],
   tropic: [
-    ['Snapper', 0, 'Spinner', 'reel', 1.15], ['Grouper', 0, 'Jig', 'still', 1.3], ['Parrotfish', 0, 'Worm', 'still', 1.2], ['Tang', 0, 'Worm', 'still', 1.4],
+    ['Snapper', 0, 'Spinner', 'reel', 1.15], ['Grouper', 0, 'Jig', 'still', 1.3], ['Parrotfish', 0, 'Worm', 'still', 1.2], ['Tang', 0, 'Worm', 'still', 1.4], ['Skipjack', 0, 'Spinner', 'reel', .9], ['Yellowfin tuna', 0, 'Spinner', 'reel', .95],
     ['Moray', 1, 'Jig', 'still', 1.4], ['Barracuda', 1, 'Spinner', 'reel', 1.5], ['Needlefish', 1, 'Spinner', 'reel', .7], ['Boxfish', 2, 'Worm', 'still', .9], ['Triggerfish', 2, 'Worm', 'reel', 1], ['Lionfish', 2, 'Jig', 'still', 1.1],
     ['Dragonfish', 3, 'Glow squid', 'reel', .7], ['Hatchetfish', 3, 'Glow squid', 'still', 1.2], ['Fangtooth', 3, 'Jig', 'reel', 1],
     ['Reef shark', 4, 'Spinner', 'reel'], ['Nurse shark', 4, 'Worm', 'still'], ['Hammerhead', 4, 'Jig', 'reel'],
@@ -636,6 +637,9 @@ const MYTHS = {
   tropic: [['Coelacanth', 0, 'Jig', 'still', 1.2], ['Blood Dragonfish', 3, 'Glow squid', 'reel', .8], ['Megalodon', 4, 'Spinner', 'reel'], ['Emperor Sailfish', 6, 'Spinner', 'reel']],
 };
 const CRAWL = new Set(['Crayfish', 'Brown crab', 'King crab', 'Spiny lobster']); // met only on the bed (see layBed), never in open water or as the day's fish
+// Fish added later join the fish-off on a set day, so that a day's sea never changes while people are playing it.
+const JOINS = { Skipjack: '2026-12-29', 'Yellowfin tuna': '2026-12-29', 'Bluefin tuna': '2026-12-29' };
+const stocked = (sea, date) => SPECIES[sea].filter(x => !CRAWL.has(x[0]) && (!date || !(date < JOINS[x[0]])));
 const TASTE = {}; for (const list of [...Object.values(SPECIES), ...Object.values(MYTHS)]) for (const [n, kind, bait, move, tall] of list) TASTE[n] = { kind, bait, move, tall: tall || 1 };
 const tallOf = f => TASTE[f.sp]?.tall || 1;
 // Which body shapes come in which rarity: the deep-sea kind is only Epic and up, sharks and billfish are never tiny, seahorses never huge.
@@ -659,14 +663,14 @@ const LURES = ['Spoon', 'Spinner', 'Feathers', 'Jig', 'Plug', 'Glow squid', 'Rub
 const LIKES = {}, LIVE = new Set();
 for (const row of `Minnow:Worm,Feathers|Stickleback:Spoon,Worm|Perch:Spinner,Worm|Bream:Sweetcorn,Worm|Tench:Worm,Sweetcorn|Crayfish:Worm,Sweetcorn|Carp:Sweetcorn,Jig|Goldfish:Sweetcorn,Worm|*Eel:Worm,Sandeel|Old Whiskers:Live crab,Spinner
 Trout:Mayfly,Spinner|Salmon:Plug,Spinner|Grayling:Mayfly,Worm|*Barbel:Worm,Live crab|Pike:Plug,Rubber eel|*Lamprey:Worm,Live crab|Sturgeon:Jig,Live crab|The Mill Pike:Rubber eel,Plug
-Cod:Jig,Rubber eel|Mackerel:Feathers,Spoon|Ribbonfish:Glow squid,Feathers|Puffer:Live crab,Worm|Sunfish:Glow squid,Jig|Dab:Spoon,Worm|Brown crab:Sandeel,Worm|Angler:Glow squid,Rubber eel|Viperfish:Glow squid,Feathers|Gulper:Jig,Glow squid
+Cod:Jig,Rubber eel|Mackerel:Feathers,Spoon|Bluefin tuna:Live mackerel,Trolling skirt|Ribbonfish:Glow squid,Feathers|Puffer:Live crab,Worm|Sunfish:Glow squid,Jig|Dab:Spoon,Worm|Brown crab:Sandeel,Worm|Angler:Glow squid,Rubber eel|Viperfish:Glow squid,Feathers|Gulper:Jig,Glow squid
 Dogfish:Sandeel,Rubber eel|*Smooth hound:Live crab,Live mackerel|Porbeagle:Live mackerel,Popper|Blue shark:Live mackerel,Trolling skirt|Thresher:Popper,Trolling skirt|Mako:Trolling skirt,Popper|Basking shark:Glow squid,Whole squid
 Skate:Jig,Live crab|*Thornback ray:Live crab,Sandeel|*Garfish:Sandeel,Live mackerel|Swordfish:Trolling skirt,Whole squid|Squid:Jig,Glow squid|Cuttlefish:Jig,Live crab|Moon jelly:Glow squid,Feathers|Lion's mane:Glow squid,Jig|*Seahorse:Worm,Sandeel
 Ghost Oarfish:Glow squid,Rubber eel|Trench Angler:Glow squid,Whole squid|Kraken:Whole squid,Rubber eel|Spectral Ray:Glow squid,Trolling skirt
 Char:Spoon,Krill|Capelin:Feathers,Krill|Halibut:Rubber eel,Frozen herring|Polar cod:Jig,Krill|Herring:Feathers,Krill|*Wolf eel:Live crab,Krill|*Eelpout:Worm,Krill|*Lumpsucker:Krill,Worm|Sculpin:Jig,Spoon|Flounder:Spoon,Worm|King crab:Krill,Frozen herring|Icefish:Glow squid,Feathers|Snailfish:Glow squid,Krill|Sleeper:Glow squid,Jig
 Spiny dogfish:Spinner,Frozen herring|Salmon shark:Popper,Salmon belly|Sleeper shark:Frozen herring,Rubber eel|Frilled shark:Jig,Frozen herring|Goblin shark:Glow squid,Salmon belly|Sixgill shark:Frozen herring,Salmon belly|Lantern shark:Glow squid,Jig|Arctic skate:Jig,Live crab|*Starry ray:Live crab,Krill
 Ice marlin:Trolling skirt,Salmon belly|Bobtail squid:Jig,Glow squid|Dumbo octopus:Live crab,Jig|Ice jelly:Glow squid,Feathers|Comb jelly:Glow squid,Krill|Crown jelly:Glow squid,Spoon|Greenland Shark:Frozen herring,Salmon belly|Glass Icefish:Glow squid,Rubber eel|Colossal Squid:Salmon belly,Rubber eel|Frost Marlin:Trolling skirt,Popper
-Snapper:Plug,Reef shrimp|Grouper:Rubber eel,Flying fish|Parrotfish:Reef shrimp,Worm|Tang:Feathers,Reef shrimp|Spiny lobster:Reef shrimp,Worm|*Moray:Live crab,Flying fish|Barracuda:Plug,Popper|Needlefish:Spoon,Spinner|*Boxfish:Reef shrimp,Worm|*Triggerfish:Live crab,Reef shrimp|Lionfish:Jig,Reef shrimp|Dragonfish:Glow squid,Feathers|Hatchetfish:Glow squid,Spoon|Fangtooth:Jig,Glow squid
+Skipjack:Feathers,Spoon|Yellowfin tuna:Flying fish,Popper|Snapper:Plug,Reef shrimp|Grouper:Rubber eel,Flying fish|Parrotfish:Reef shrimp,Worm|Tang:Feathers,Reef shrimp|Spiny lobster:Reef shrimp,Worm|*Moray:Live crab,Flying fish|Barracuda:Plug,Popper|Needlefish:Spoon,Spinner|*Boxfish:Reef shrimp,Worm|*Triggerfish:Live crab,Reef shrimp|Lionfish:Jig,Reef shrimp|Dragonfish:Glow squid,Feathers|Hatchetfish:Glow squid,Spoon|Fangtooth:Jig,Glow squid
 Reef shark:Popper,Plug|Nurse shark:Live crab,Rubber eel|Hammerhead:Flying fish,Bonito|Tiger shark:Bonito,Flying fish|Bull shark:Popper,Bonito|Whale shark:Glow squid,Bonito|Sawshark:Flying fish,Jig|Manta ray:Glow squid,Feathers|*Eagle ray:Live crab,Reef shrimp|Marlin:Trolling skirt,Bonito|Sailfish:Trolling skirt,Popper|Reef squid:Jig,Glow squid|*Octopus:Live crab,Reef shrimp|Box jelly:Glow squid,Jig|Man o' war:Glow squid,Feathers|*Thorny seahorse:Reef shrimp,Worm|Sea dragon:Feathers,Reef shrimp
 Coelacanth:Rubber eel,Jig|Blood Dragonfish:Glow squid,Rubber eel|Megalodon:Bonito,Trolling skirt|Emperor Sailfish:Trolling skirt,Popper
 Bothriolepis:Ammonite meat,Worm|Cephalaspis:Worm,Ammonite meat|Xiphactinus:Plug,Live coelacanth|Tiktaalik:Spoon,Live crab|*Trilobite:Worm,Live crab|*Sea scorpion:Live crab,Live coelacanth|Dunkleosteus:Live coelacanth,Rubber eel|Helicoprion:Popper,Ichthyosaur tail|Archelon:Glow squid,Live crab|Ichthyosaur:Trolling skirt,Popper|Ammonite:Feathers,Ammonite meat|Orthocone:Jig,Glow squid
@@ -834,7 +838,7 @@ const SEA = {
   dino: { name: 'Prehistoric sea', hue: [0, 290] },
 };
 // The day's sea and the fish to hunt: any species that turns up at every depth.
-const offOf = date => { const n = [...date].reduce((h, ch) => h + ch.charCodeAt(0), 0), sea = ['north', 'arctic', 'tropic'][n % 3], list = SPECIES[sea].filter(x => ![ANGLER, SHARK, BILL].includes(x[1]) && !CRAWL.has(x[0])); return { sea, sp: list[Math.floor(n / 3) % list.length][0] }; };
+const offOf = date => { const n = [...date].reduce((h, ch) => h + ch.charCodeAt(0), 0), sea = ['north', 'arctic', 'tropic'][n % 3], list = stocked(sea, date).filter(x => ![ANGLER, SHARK, BILL].includes(x[1])); return { sea, sp: list[Math.floor(n / 3) % list.length][0] }; };
 // The fish market: a few rafts moored out at sea, beyond the lane the boat sails in; the pond and the river have their own spot for it, set in stock(). x and z are metres; near is how close the boat has to be to sell.
 // What is landed waits in save.hold until it is sold there. going: the boat is sailing there by itself. sale: the fish being handed over, for the picture and the purse.
 const SEAMARKET = { x: 260, z: -49, near: 36 }, MARKET = { ...SEAMARKET }, SALE = { gap: .16, fly: .75, show: 10 };
@@ -919,6 +923,72 @@ const sheet = (w, h) => { const el = document.createElement('canvas'); el.width 
 const U = 10, INK = '#0b0e14', FONT = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif', HEAD = 'Oswald, "Arial Narrow", "Segoe UI", sans-serif';
 const BURNS = ['#ff3a1c', '#ffa21e', '#f2e23a', '#ff5e22'];
 // ---- Blocky fish ----
+// A swordfish stacked from small blocks. o: sword, draws the bill; skin, its own colours; tip, the ends of its fins; torn, holes in them; marks and rear, what is added in front of and behind the bend.
+const swordfish = o => q => {
+  const [S, D, B, F] = o.skin || ['s', 'd', 'l', 'f'], torn = (a, b) => o.torn && h2(a * 3.1 + 2, b * 1.7 + 5) < .16;
+  const L = 2.5, at = (l, x) => { for (let i = 1; i < l.length; i++) if (x <= l[i][0]) { const [a, p] = l[i - 1], [b, r] = l[i]; return p + (r - p) * (x - a) / (b - a); } return l[l.length - 1][1]; };
+  const tall = x => at([[-24, 3.4], [-19, 6.2], [-12, 9.2], [-4, 11], [5, 10.4], [14, 7.8], [23, 4.8], [31, 2.7], [37, 2.1]], x), wide = x => tall(x) * at([[-24, 1], [-12, .8], [10, .74], [30, .95], [37, 1.1]], x);
+  const hide = (x, y) => wide(x) * Math.max(.1, 1 - Math.abs(y / tall(x)) ** 2.3) ** .5; // how far out the side is at x, y
+  const ring = (X, x) => { const H = tall(X), n = Math.max(2, Math.round(H * 2 / 2.7)), k = H * 2 / n; for (let i = 0; i < n; i++) { const y = -H + (i + .5) * k, u = y / H, r = h2(X, i + 5), c = u > .56 + (r - .5) * .3 ? D : u < -.52 - (r - .5) * .3 ? B : o.skin && r < .55 ? S : 's'; if (X < -16.5 && y < -1.6 && y > -4.6) q.b(0x3a0b0d, L + .1, k + .1, hide(X, y) * 1.7, x, y); else q.b(c, L + .1, k + .1, hide(X, y) * 2 + r * .6, x, y + (X < -16.5 && y < -4.6 ? -.8 : 0)); } };
+  for (let x = -22.7; x < 13; x += L) ring(x, x);
+  // The mouth, the big eye, and gill plates in steps.
+  for (let i = 0; i < 4; i++) { const x = -23.4 + i * 2, w = hide(x, -1.6); q.m(0xf1ead6, 1.1, 1.9 + i % 2 * .7, 1, x, -2.3, w - .3); if (i) q.m(0xf1ead6, .9, 1.5, .9, x + .8, -4.8, w - .9); } for (const [w, h, d, x] of [[4, 2, 7, -24.4], [3, 1.6, 4.6, -27.2], [2, 1.2, 2.4, -29.4]]) q.b(B, w, h, d, x, -5);
+  const ez = hide(-15, 2.6); q.m(0x0d0f12, 8.4, 8.4, 1.8, -15, 2.6, ez); q.m('e', 6.2, 6.2, 1.8, -15, 2.4, ez + .6); q.m('#000000', 2, 5, 1.8, -15.4, 2.4, ez + 1.1); q.m('#ffffff', 1.3, 1.3, 1.8, -16.6, 4.2, ez + 1.3); q.m(D, 5.2, 2, 3.4, -17, 6.6, ez, .34); q.m(D, 5, 2, 3.6, -12.8, 7.9, ez, .16);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 5 - i; j++) { const x = -8.4 + i * 2.3 - Math.abs(j - 2) * .5, y = 4 - i * .4 - j * 2.5; q.m(i ? D : 0x2a0d12, 1.1, 2.4, 1.1, x, y, hide(x, y) + .4); }
+  for (let i = 0; i < 9; i++) { const x = -3 + i * 1.9; q.m(i % 2 ? B : D, 1.3, .9, .9, x, 1.6 + Math.sin(i * .7) * .7, hide(x, 1.6) + .4); } // the line along its side
+  // Fins in rows of blocks, each row shorter and further back.
+  const sail = (x, y, rows, long, lean, curl, dir = 1, c = F) => { for (let j = 0; j < rows; j++) { const u = j / rows, n = Math.max(1, Math.round(long * (1 - u) ** .75 / 2.2)); for (let i = 0; i < n; i++) if (j < 2 || !torn(i + x, j)) q.b(j === rows - 1 && o.tip ? o.tip : i || j % 3 ? c : D, 2.4, 2.6, 2.4 - u, x + j * lean + u * u * curl + i * 2.2, y + dir * j * 2.25, 0, dir * -.12 * u); } };
+  sail(-8.5, 11.4, 9, 11, .55, 7);
+  q.parts(-8, -6.4, 7, 'z', .14, 3, 0, () => { for (let j = 0; j < 8; j++) for (let i = 0; i < (j < 3 ? 3 : j < 6 ? 2 : 1); i++) q.b(j === 7 && o.tip ? o.tip : i ? F : D, 2.2, 2.4, 1.5 - j * .08, j * 1 + i * 2, -1 - j * 1.9, .8 + j * .75, .3, 0, -.34); });
+  o.marks?.(q, hide);
+  q.part(13, 0, 0, 'y', .16, 5, .4, () => {
+    for (let i = 0; i < 5; i++) ring(14 + i * L, 1.2 + i * L); sail(3, -7, 4, 6, .9, 2, -1); o.rear?.(q, 0);
+    q.part(13, 0, 0, 'y', .26, 5, 1, () => {
+      for (let i = 0; i < 4; i++) ring(27 + i * L, 1.2 + i * L); sail(0, 4.2, 2, 4, .8, 1); for (let i = 0; i < 5; i++) q.m(D, 2.2, 1.2, 1.4 + (i > 0 && i < 4) * 1.2, 2 + i * 2, 0, 3.4 - i * .1); o.rear?.(q, 1);
+      for (const s of [1, -1]) for (let j = 0; j < 9; j++) for (let i = 0; i < (j < 2 ? 4 : j < 5 ? 3 : 2); i++) if (j < 2 || !torn(i + 9, j * s)) q.b(j === 8 && o.tip ? o.tip : i ? F : D, 2.6 - (j > 6) * .6, 2.7, 2.7 - j * .14, 8.4 + j * 1 + j * j * .075 + i * 2.1, s * (1.2 + j * 2.2), 0, s * .12); // a crescent of a tail
+    });
+  });
+  o.sword(q);
+};
+const SWORDS = {
+  // True to life: a long flat bill, bevelled from edge to edge.
+  real: swordfish({ sword: q => { for (let i = 0; i < 11; i++) { const x = -25 - i * 2.4, w = 6.6 - i * .5; q.b(i % 2 ? 0x7f8d99 : 0x8d9aa5, 2.5, 2.1 - i * .09, w * .62, x, .9); q.m(0xc9d3da, 2.5, 1 - i * .03, w * .24, x, .9, w * .4); if (i < 8) q.b(0x66737f, 1.7, .8, 1.1, x, 2.1 - i * .05); } q.b(0xeaf1f4, 1.6, .8, 1, -50.6, .9); } }),
+  // A duellist: a hilt with a gold guard, a polished blade with a groove, riveted plates on its cheeks and a crest.
+  knight: swordfish({ tip: 0xe8b23a, sword: q => { const G = 0xe8b23a, D = 0x9a6a1c, B = 0xdfe8ee; q.b(D, 2.6, 7.4, 8.4, -24.6, .9); for (const s of [1, -1]) { for (let i = 0; i < 4; i++) q.b(i % 2 ? D : G, 2.6, 2.4, 3, -25.6 - i * .5, .9 + s * (2.6 + i * 2.1), 0); q.b(G, 3.4, 3.2, 3.8, -28, .9 + s * 11, 0, .785); for (let i = 0; i < 3; i++) q.b(i % 2 ? D : G, 2.4, 2.4, 2.4, -25.4 - i * .4, .9, s * (4.6 + i * 2.1)); }
+    q.b('#ff4a5e', 3, 3, 10.4, -24.6, .9); for (let i = 0; i < 9; i++) { const x = -28.6 - i * 2.3, h = 5.6 - i * .24; q.b(i % 2 ? 0xc3ced6 : B, 2.4, h * .5, 2.5 - i * .08, x, .9); for (const s of [1, -1]) q.b(0xffffff, 2.4, h * .27, 1.3, x, .9 + s * h * .36); q.m(0x7f8d99, 2.4, .9, .5, x, .9, 1.25 - i * .04); } for (const [x, h] of [[-49.2, 2.6], [-50.6, 1.3]]) q.b(0xffffff, 1.7, h, 1.3, x, .9); },
+    marks: (q, hide) => { const P = 0xaebbc6, K = 0x7f8d99; for (const [x, y, w, h] of [[-20.6, 5, 3.6, 3], [-20.4, 1.6, 3, 3.4], [-9.6, 6.8, 5, 3], [-9.8, -4.4, 5.4, 3.4], [-13.6, -4.4, 3, 3.4]]) { q.m(P, w, h, 1.6, x, y, hide(x, y) + .3); q.m(K, .9, .9, .9, x - w * .3, y + h * .2, hide(x, y) + 1.2); q.m(K, .9, .9, .9, x + w * .3, y - h * .2, hide(x, y) + 1.2); } for (let i = 0; i < 6; i++) q.b(i % 2 ? 0xb3222e : 0xd8343c, 2.6, 5.4 - Math.abs(i - 2) * .6, 2.2, -19 + i * 2.1, 9 + i * .7, 0, -.3); }, // a red plume
+    rear: (q, n) => { if (!n) for (let i = 0; i < 4; i++) q.b(0xaebbc6, 2.4, 1.6, 5 - i * .6, 1.2 + i * 2.6, 8.2 - i * .95); } }),
+  // From the deep: a notched black saw of a sword with light along it, lamps down its sides, torn fins and old scars.
+  deep: swordfish({ tip: '#46f0ff', torn: true, skin: [0x26303d, 0x141a22, 0x4a5563, 0x1b222c], sword: q => { const K = 0x141a22; for (let i = 0; i < 11; i++) { const x = -25 - i * 2.4, w = 6.4 - i * .42; q.b(i % 3 ? K : 0x26303d, 2.5, 2.6 - i * .11, w * .8, x, .9 + Math.sin(i * 1.3) * .2); if (i < 10) q.m(0xe4dcc4, 1.3, 1, 2.3 - i * .1, x + .4, .9, w * .4 + 1, 0, -.5); if (i !== 6) q.b(i % 2 ? '#46f0ff' : '#2b8cff', 1.7, .8, 1, x, 2.3 - i * .05); } q.b('#eaffff', 1.8, 1, 1.1, -51, .9); },
+    marks: (q, hide) => { for (let i = 0; i < 11; i++) { const x = -20 + i * 3, y = -3.4 - Math.sin(i * .5) * 1.6; q.m(i % 2 ? '#46f0ff' : '#2b8cff', 1.5, 1.5, .9, x, y, hide(x, y) + .5); } for (const [x, y, n, d] of [[-4, 6, 6, -1], [0, 6.6, 6, -1], [4, 6.4, 5, -1]]) for (let i = 0; i < n; i++) q.m(0xc99a8c, 1.4, 1.4, .9, x + i * 1.1, y + d * i * 1.3, hide(x + i * 1.1, y + d * i * 1.3) + .4); for (let i = 0; i < 6; i++) q.b('#46f0ff', 1, 1.4, 2.6, -9 + i * 4, i ? 11.5 : 9.8, 0); q.b(0x6b4a2e, 1.4, 13, 1.4, 6, 15, 2.4, -.5); q.b(0x8f989c, 2, 4, 2, 3.2, 10.4, 2.4, -.5); }, // and somebody's harpoon
+    rear: (q, n) => { for (let i = 0; i < 4 - n; i++) q.m(i % 2 ? '#46f0ff' : '#2b8cff', 1.4, 1.4, .9, 1.4 + i * 3, n ? 0 : -1.4 + i * .4, (n ? 3 : 6.6 - i * .7)); } }),
+};
+// Tuna: a torpedo stacked from small blocks, with finlets in a row and a tail like a new moon. o: tall, the half height at its thickest; the fins; the marks.
+const tuna = o => q => {
+  const L = 2.5, at = (l, x) => { for (let i = 1; i < l.length; i++) if (x <= l[i][0]) { const [a, p] = l[i - 1], [b, r] = l[i]; return p + (r - p) * (x - a) / (b - a); } return l[l.length - 1][1]; };
+  const tall = x => o.tall * at([[-47, .2], [-43, .42], [-36, .68], [-27, .89], [-16, 1], [-4, .97], [8, .78], [19, .5], [28, .25], [36, .13]], x), wide = x => tall(x) * at([[-47, .95], [-30, .8], [0, .74], [24, .8], [36, 1.2]], x);
+  const hide = (x, y) => wide(x) * Math.max(.1, 1 - Math.abs(y / tall(x)) ** 2.4) ** .5, gape = x => -1.2 - (x + 46) * .12;
+  const ring = (X, x) => { const H = tall(X), n = Math.max(2, Math.round(H * 2 / 2.6)), k = H * 2 / n; for (let i = 0; i < n; i++) { const y = -H + (i + .5) * k, u = y / H, r = h2(X, i + 5), open = X < -32 && y < gape(X) && y > gape(X) - 3.2; q.b(open ? 0x3a0b0d : u > .52 + (r - .5) * .22 ? 'd' : u < -.44 - (r - .5) * .22 ? 'l' : 's', L + .1, k + .1, hide(X, y) * (open ? 1.7 : 2) + r * .5, x, y); } };
+  for (let x = -45.7; x < 5; x += L) ring(x, x);
+  for (let i = 0; i < 6; i++) { const x = -45 + i * 2.2, w = hide(x, gape(x)); q.m(0xf1ead6, 1, 1.7 + i % 2 * .6, 1, x, gape(x) - .6, w - .1); if (i) q.m(0xf1ead6, .9, 1.4, .9, x + .6, gape(x) - 3, w - .5); }
+  const ez = hide(-35.5, 3.2); q.m(0x0d0f12, 6.4, 6.4, 1.6, -35.5, 3, ez); q.m('e', 4.6, 4.6, 1.6, -35.5, 2.8, ez + .5); q.m('#000000', 1.6, 3.8, 1.6, -35.8, 2.8, ez + 1); q.m('#ffffff', 1.1, 1.1, 1.6, -36.7, 4.2, ez + 1.1); q.m('d', 4.4, 1.7, 2.8, -37.2, 6, ez - .3, .36); q.m('d', 4.4, 1.7, 3, -33.4, 7.2, ez - .4, .2);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 7; j++) { const x = -26.6 + i * 2.2 - Math.abs(j - 3) ** 2 * .22, y = 6.6 - j * 2.3; q.m(i ? 'd' : 0x2a0d12, 1, 2.3, 1.1, x, y, hide(x, y) + .3); } // gill plates
+  for (let i = 0; i < 15; i++) { const x = -21 + i * 1.75, y = 3.4 + Math.sin(i * .42) * 1.1; q.m(i % 2 ? 'l' : 'd', 1.1, .8, .8, x, y, hide(x, y) + .35); } // the line along its side
+  // A fin in rows of blocks, the rows shorter and further back each time. dir -1 hangs down.
+  const sail = (x, y, rows, long, lean, curl, dir, c, z = 1) => { for (let j = 0; j < rows; j++) { const u = j / rows, n = Math.max(1, Math.round(long * (1 - u) ** .8 / 2)); for (let i = 0; i < n; i++) q.b(i || j % 3 ? c : o.edge || 'd', 2.2, 2.3, (2.1 - u) * z, x + j * lean + u * u * curl + i * 2, y + dir * j * 2, 0, dir * -.1 * u); } };
+  for (let i = 0; i < 8; i++) { const h = 7.4 - i * .85, x = -20 + i * 2.6; q.b('d', 1.1, h, 1.3, x + h * .16, tall(x) + h * .42, 0, 0, -.35); q.b('f', 2.2, h * .72, .8, x + 1.5 + h * .14, tall(x) + h * .3, 0, 0, -.35); } // spines with a web between
+  q.parts(-21, -1.4, wide(-20) - .6, 'z', .1, 3, 0, () => { for (let j = 0; j < o.wing; j++) for (let i = 0; i < (j < o.wing * .35 ? 3 : j < o.wing * .75 ? 2 : 1); i++) q.b(i ? 'f' : 'd', 2.3, 1.9, 1.3 - j * .04, j * 1.8 + i * .7, -.5 - j * .75 - i * 1.6, .8 + j * .42, -.3, -.2, 0); });
+  q.m('f', 2.2, 4.6, 1.2, -17, -tall(-17) * .93, 2.4, -.5); q.m('d', 1.6, 3, 1, -15.4, -tall(-17) * .93 - 2.8, 2.8, -.7);
+  o.marks?.(q, hide, tall);
+  const lets = (from, to, X) => { for (let x = from; x < to; x += 2.9) for (const s of [1, -1]) { q.b(o.let, 1.7, 2.3, 1.2, x - X, s * (tall(x) + .7), 0, s * -.5); q.b('d', 1, 1.1, 1.3, x - X - .8, s * (tall(x) + .1), 0); } };
+  q.part(5.5, 0, 0, 'y', .13, 6, .4, () => {
+    for (let i = 0; i < 6; i++) ring(5.6 + i * L, .1 + i * L); sail(-3, tall(4) - .4, o.sickle, 7, .8, 4, 1, o.fin); sail(1, -tall(7) + .4, o.sickle, 7, .8, 4, -1, o.fin); lets(12.5, 20, 5.5); o.rear?.(q, 0, hide);
+    q.part(15, 0, 0, 'y', .22, 6, 1, () => {
+      for (let i = 0; i < 6; i++) ring(20.6 + i * L, .1 + i * L); lets(21.4, 33, 20.5); for (let i = 0; i < 5; i++) q.m('d', 2.1, 1.1, 1.3 + (i > 0 && i < 4) * 1.1, 7 + i * 1.9, 0, 2.4); o.rear?.(q, 1, hide);
+      q.part(14, 0, 0, 'y', .3, 6, 1.5, () => { for (const s of [1, -1]) for (let j = 0; j < 9; j++) for (let i = 0; i < (j < 2 ? 3 : j < 8 ? 2 : 1); i++) q.b(i ? 'f' : 'd', 2.6, 2.4, 2.4 - j * .13, 1 + j * .75 + j * j * .075 + i * 2.1, s * (1 + j * 2), 0, s * .12); });
+    });
+  });
+};
 // Every fish is drawn in the fisherman's style: soft-edged boxes, one design per species, listed in BLOCKS. A design is measured in hundredths of
 // the fish's length: nose at x -50, tail at x 50, y up, z towards the viewer. q.b(colour, w, h, d, x, y, z, rz, ry, rx) is a box and q.m the same box on
 // both sides. Colours: 's' the skin with its finish, 'd' dark skin, 'l' pale belly, 'f' fins, a number is plain paint, '#rrggbb' glows in the dark, 'e' is the fish's own eye colour.
@@ -1386,16 +1456,16 @@ const BLOCKS = {
     q.part(17, 0, 0, 'y', .2, 4, .5, () => { q.b('s', 17, 16, 12.6, 5, 0); for (let i = 0; i < 4; i++) q.m(i % 2 ? 'd' : 'l', 4.4, 4.4, 1.4 + i % 2, 2 + i * 3.4, i % 2 ? 3.4 : -2.4, 6.2, .785); q.b('f', 8, 13, 2.4, 6, 12, 0, -.45); q.b('f', 7, 9, 2, 11, 9, 0, -.6); q.b('f', 8, 12, 2.4, 7, -11, 0, .45);
       q.part(13, 0, 0, 'y', .28, 4, 1.2, () => { q.b('s', 10, 11, 8, 3, 0); for (const i of [-2, -1, 0, 1, 2]) q.b('f', 14 - Math.abs(i), 5.4, 2.2 + i * .2, 12 - Math.abs(i), i * 4.2, 0, i * .22); q.m('d', 3, 3, 1.4, 11, 3, 1.2, .785); q.m('d', 3, 3, 1.4, 12.5, -3, 1.2, .785); }); });
   },
-  Swordfish: q => { // a broad flat sword, one tall sickle fin and a dinner plate of an eye
-    q.b('s', 34, 21, 17, -2, 0); q.b('s', 15, 17, 15, -18, -.4); q.b('d', 38, 5, 12, -5, 9.6); q.b('l', 36, 5, 14, -5, -9);
-    q.b(0x8d9aa5, 32, 2.2, 8.4, -34, 1.4); q.b(0xc9d3da, 31, 1, 9.8, -33, 1.4); q.b(0xc9d3da, 5, 3, 5.6, -46.8, 1.4); q.b('d', 10, 5, 11, -21.6, 4, 0, .3); // the blade
-    q.b(0x3a0b0d, 11, 4.4, 12, -23, -2.6); q.b('s', 13, 3.6, 12.4, -21.6, -6.2, 0, -.2); q.teeth(4, -27, -19, -.6, 6.2, 3.4); q.teeth(3, -26, -20, -4.8, 6.2, 3, 1);
-    q.eye(3.9, -16, 2.4, 7.6); q.m('d', 1.8, 14, 1.4, -8, -1, 8.4, .2); q.m('d', 1.6, 10, 1.4, -5.2, -1, 8.4, .2);
-    q.b('f', 9, 10, 3, -5, 14.6, 0, -.2); q.b('f', 7, 14, 2.6, -1.6, 21, 0, -.45); q.b('f', 5, 9, 2.2, 4, 27.4, 0, -.9); q.b('f', 6, 5, 2, 3.4, 13, 0, -.5);
-    q.parts(-8, -7, 7, 'z', .14, 3, 0, () => { q.b('f', 6, 14, 2, 2.4, -5, 1.6, .5, 0, -.3); q.b('f', 4, 7, 1.6, 7, -12, 3.8, .8, 0, -.3); });
-    q.part(13, 0, 0, 'y', .16, 5, .4, () => { q.b('s', 17, 16, 13, 5, 0); q.b('d', 15, 4, 9, 5, 7); q.b('l', 14, 4, 9, 5, -6.8); q.b('f', 6, 8, 2.2, 8, -10, 0, .6); 
-      q.part(13, 0, 0, 'y', .26, 5, 1, () => { q.b('s', 13, 9, 7.6, 4, 0); q.b('f', 4, 4, 1.8, 2, 5.6, 0, -.5); q.m('d', 9, 2.4, 4, 6.6, 0, 4); for (const s of [1, -1]) { q.b('f', 13, 7, 3, 12, s * 7, 0, s * 1.05); q.b('f', 13, 5, 2.4, 18.4, s * 16, 0, s * .85); } q.b('f', 6, 8, 2.6, 9, 0); }); });
-  },
+  Swordfish: SWORDS.real,
+  // Small and quick: four dark stripes along a pale belly.
+  Skipjack: tuna({ tall: 11.4, wing: 5, sickle: 3, fin: 'f', let: 'f', rear: (q, n, hide) => { for (let k = 0; k < 3; k++) for (let i = 0; i < (n ? 3 : 7); i++) { const X = (n ? 21 : 6) + i * 2.1, y = -1.4 - k * 2.1 * (1 - (X - 5) * .028); q.m(0x1c2a3c, 2.2, .9, .9, X - (n ? 20.5 : 5.5), y, hide(X, y) + .3); } },
+    marks: (q, hide) => { for (let k = 0; k < 4; k++) for (let i = 0; i < 13 - k; i++) { const x = -21.4 + k * 1.6 + i * 2.1, y = -2 - k * 2.2 + Math.sin(i * .25 + .4) * .7; q.m(0x1c2a3c, 2.2, 1, .9, x, y, hide(x, y) + .35); } } }),
+  // Long yellow sickles above and below, a gold band down its side, and rows of pale spots.
+  'Yellowfin tuna': tuna({ tall: 12.6, wing: 10, sickle: 10, fin: 0xf6c62a, edge: 0xd99a14, let: 0xf6c62a, rear: (q, n, hide) => { for (let i = 0; i < 6; i++) { const X = (n ? 21 : 6) + i * 2.4, y = 2.8 - (X - 5) * .08; q.m(i % 2 ? 0xf6c62a : 0xffdc62, 2.5, 1.5 - n * .5, .8, X - (n ? 20.5 : 5.5), y, hide(X, y) + .3); } },
+    marks: (q, hide) => { for (let i = 0; i < 16; i++) { const x = -33 + i * 2.4, y = 5.4 - i * .15; if (x > -31) q.m(i % 2 ? 0xf6c62a : 0xffdc62, 2.5, 1.6, .8, x, y, hide(x, y) + .3); } for (let k = 0; k < 7; k++) for (let j = 0; j < 4; j++) { const x = -18 + k * 3.3 + j * .5, y = -3.4 - j * 1.9; q.m(0xffffff, 1, 1, .8, x, y, hide(x, y) + .3); } } }),
+  // The giant: deep in the chest, short fins, yellow finlets, silver scales flashing along the flank.
+  'Bluefin tuna': tuna({ tall: 15.4, wing: 6, sickle: 5, fin: 0x7a3a34, let: 0xf6c62a, rear: (q, n, hide) => { if (!n) for (let i = 0; i < 12; i++) { const X = 6 + h2(i, 4) * 13, y = -5 + h2(i, 8) * 6; q.m(i % 2 ? 0xe9f1f5 : 0xaebdc8, 1.7, 1.2, .8, X - 5.5, y * (1 - (X - 5) * .03), hide(X, y * (1 - (X - 5) * .03)) + .3); } },
+    marks: (q, hide, tall) => { for (let k = 0; k < 9; k++) for (let j = 0; j < 5; j++) { if (h2(k, j + 3) < .3) continue; const x = -21 + k * 2.8 + j % 2 * 1.2, y = 1 - j * 2.4; q.m(j % 2 ? 0xe9f1f5 : 0xaebdc8, 2, 1.4, .8, x, y, hide(x, y) + .3); } for (let i = 0; i < 9; i++) { const x = -22 + i * 1.8, y = 6.8 + i % 2 * 1.5; q.m('d', 1.6, 1.4, .8, x, y, hide(x, y) + .35); } } }),
   'Ice marlin': q => { // an icicle for a bill and a back like a broken floe
     const I = 0xc4ecff, W = 0xf2fbff; q.b('s', 34, 22, 16, -2, 0); q.b('s', 14, 17, 14.4, -18, 0); q.b('l', 34, 5, 13, -4, -9.6);
     q.b(I, 14, 6, 6.6, -26, 2, 0, .06); q.b(W, 14, 4.4, 4.8, -35, 1.4, 0, .05); q.b(I, 12, 3, 3.4, -43, .8, 0, .04); q.b(W, 4, 1.6, 2, -48, .5); q.b(I, 2, 5, 2, -30, -2); q.b(W, 1.8, 4, 1.8, -36, -1.6); q.b(I, 1.4, 3, 1.4, -41, -1); // icicle bill, dripping
@@ -2322,7 +2392,9 @@ const GREATS = {
 };
 const octo = f => /octopus|Kraken/i.test(f.sp || ''); // which of the squid family are octopuses, for the other styles
 const SHARK_LOOK = { north: 'old', arctic: 'glow', tropic: 'real', dino: 'old' }; // which of them swims in each sea
-const designOf = f => f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
+// One swordfish in ten is a knight and one in ten has come up from the deep; the pattern number decides, so a catch keeps its look.
+const swordOf = f => f.sp === 'Swordfish' ? { 3: 'knight', 7: 'deep' }[f.seed % 10] || '' : '';
+const designOf = f => swordOf(f) ? SWORDS[swordOf(f)] : f.great ? GREATS[f.great] : BLOCKS[f.sp] || BLOCKS[Object.values(SPECIES).flat().find(x => x[1] === f.kind)[0]]; // catches saved before species had names get the first of their kind
 // The picture of a fish for the collection: the same model as in the sea, photographed from the side. The pictures are taken a few at a time, so the page opens at once.
 const darkroom = [];
 const develop = () => { const t = performance.now(); while (darkroom.length && performance.now() - t < 12) { const f = darkroom.shift(); if (f.img.isConnected) R?.portrait(f, f.img); } if (darkroom.length) requestAnimationFrame(develop); };
@@ -2337,7 +2409,7 @@ function makeFish(d, as) {
   while (rar < 4 && r >= w[rar]) r -= w[rar++];
   const deep = rnd() < (d < 500 ? .35 : .6);
   // The day's fish is a little more common than the rest in the fish-off, so five casts give a fair chance at it.
-  const key = seaNow(), some = SPECIES[key].filter(x => !CRAWL.has(x[0]) && fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily?.sp && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
+  const key = seaNow(), some = stocked(key, daily?.date).filter(x => fitsRar(x[1], rar) && (rar < 3 || !!FRESH[key] || (x[1] === ANGLER) === deep) && (d < 500 || DEEP.includes(x[1])) && (!GIANTS[x[0]] || rar >= (GIANTS[x[0]][2] || 2) && d >= GIANTS[x[0]][1])), [spName, kind] = as ? as.sp : daily?.sp && rnd() < .12 ? SPECIES[key].find(x => x[0] === daily.sp) : some[Math.floor(rnd() * some.length)];
   // Every fish grew its own way: grow is about 0.6 for a runt to 1.7 for a whopper, most are near 1. Its length follows from its weight (see sizeOf).
   const k = rnd(), grow = 1.7 ** (rnd() + rnd() - 1), kg = Math.round((KG[rar][0] + (KG[rar][1] - KG[rar][0]) * k * k) * grow * (1 + Math.max(0, d - 500) / 2500) * 10) / 10;
   let q = rnd() * FIN.reduce((a, b) => a + b.w, 0), fi = 0;
@@ -4200,7 +4272,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   // A fish has a spine: its sideways hinged tail (up and down on an orca) becomes a row of bones, and a wave runs down them from head to tail. Long blocks are cut across where the spine bends, so they curve.
   // Rays, squid, jellyfish and seahorses (LIMBED) keep a bone for each hinge instead, and the skin between two bones follows both, so wings, arms and tails flow. Everything is worked out from the design, so a new one needs nothing extra.
   const BLOCKED = {}, GLOWS = pierce(new T.MeshBasicMaterial({ vertexColors: true, skinning: true })), BEACON = new T.MeshBasicMaterial({ vertexColors: true, fog: false, skinning: true }), /* the lights of a great shark, seen before the shark is */ CELL = 4, COLS = 32, LIMBED = [RAY, SQUID, JELLY, SEAHORSE];
-  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || ''); if (BLOCKED[key]) return BLOCKED[key];
+  const blockOf = f => { const burn = f.myth || f.boss ? 0 : f.seed % 4, key = f.sp + burn + (f.great || swordOf(f)); if (BLOCKED[key]) return BLOCKED[key];
     const root = { at: [0, 0, 0], list: [] }, all = [root], paints = []; let into = root;
     const box = (c, w, h, d, x, y, z = 0, rz = 0, ry = 0, rx = 0) => { into.list.push([c, w, h, d, x, y, z, rz, ry, rx]); if (typeof c === 'number' && !paints.includes(c)) paints.push(c); };
     const q = { b: box, m: (c, w, h, d, x, y, z, rz = 0, ry = 0, rx = 0) => { box(c, w, h, d, x, y, z, rz, ry, rx); box(c, w, h, d, x, y, -z, rz, -ry, -rx); },
