@@ -3435,6 +3435,8 @@ function catchWords() {
 }
 // Brings the picked fish into view on the shelf.
 const onShelf = () => { const b = $('fg-rev').querySelector('.slot[aria-pressed=true]'); if (b) b.parentNode.scrollLeft = b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2; };
+// A catch this heavy, in kilos, is hung up at the harbour for its picture (hangFrame). HANG: the name of that pose in the photo.
+const HUNG = 100, HANG = 'Hung up', hungUp = f => f.kg >= HUNG;
 // How tall the angler is, in the metres of longOf.
 const TALL = 2.3;
 const record = p => { const l = el('div', '', null, p); if (!prize) { el('h2', '', 'Nothing yet', l); el('p', '', 'Your heaviest of each fish in the ' + SEA[tankSea].name + ' will swim here.', l); return; } el('h2', '', prize.sp.replace('The ', ''), l); facts(prize, l); const d = el('div', 'side', null, p); sums(prize, d); el('p', '', (longOf(prize) / TALL).toFixed(1) + ' × your height', d); };
@@ -3462,7 +3464,7 @@ function hud() {
   $('fg-day').hidden = !daily; 
   if (daily) $('fg-day').textContent = daily.cup ? (kg => kg ? daily.casts + (daily.casts === 1 ? ' cast · best ' : ' casts · best ') + kgs(kg) : 'Contest · ' + daily.casts + ' casts left')(cupRec(daily.cup.wk).kg) : daily.duel ? 'Beat ' + kgs(daily.duel.kg) : 'Fish-off · cast ' + Math.min(CASTS, CASTS + 1 - daily.casts) + ' of ' + CASTS + ' · £' + daily.score.toLocaleString();
   const sinking = state === 'down' && !reeled && !hooked.length && thr <= 0;
-  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : part === 'new' ? 'Hold it up' : dcDue ? 'See result' : byPond() ? 'Back to fishing' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink && helped(true) ? fight.good ? 'Hold it' : fight.dir * GAZE.flip() > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
+  $('fg-go').textContent = state === 'idle' ? KRA.ph ? KRA.ph === 'eye' ? 'Throw' : 'Chop' : GHO.ph === 'rob' ? 'Throw' : !reveal.length ? 'Cast' : part === 'tank' ? 'Back' : part === 'new' ? hungUp(reveal[0]) ? 'Hang it up' : 'Hold it up' : dcDue ? 'See result' : byPond() ? 'Back to fishing' : 'Back to boat' : state === 'broke' ? 'New hook' : state === 'fight' ? fight?.surge > 0 && !fight.ink && helped(true) ? fight.good ? 'Hold it' : fight.dir * GAZE.flip() > 0 ? '\u25C0 Drag' : 'Drag \u25B6' : 'Reel' : side ? bonus() ? 'Net' : 'Got it' : bite ? bite.lunge ? 'Wait' : step1() ? 'Twitch' : 'Tap' : auto ? hooked.length ? 'Got it' : 'Coming up' : grounded ? 'Drag' : sinking ? digging() || !step1() ? 'Sinking' : 'Stop' : 'Reel in';
   const on = hooked[0], surge = fight?.surge > 0 && !fight.ink, /* ink hides the bar and the run */ help = helped(!!surge), hunt = fight && theft && !theft.out ? theft.who : '';
   $('fg-fight').className = (fight?.f.boss ? 'boss ' : '') + (fight?.ink ? 'ink ' : '') + (hunt ? 'hunt ' : '') + (fight?.fray > .12 && ten > .6 ? 'fray' : '');
   $('fg-fight').hidden = !fight; // the tension bar is only up while a fish is fighting
@@ -6895,7 +6897,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   };
   const tcMul = (c, k) => new T.Color(c).multiplyScalar(k).getHex();
   const frame = () => {
-    pace(); PON.menu = !!(MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden); if (PON.menu) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
+    pace(); PON.menu = !!(MX.on && !HUT.open && !$('fg-menu').hidden && document.querySelector('#fg-menu .sheet').hidden); if (PON.menu) try { return mxFrame(); } catch (e) { MX.fail(e); } if (HUT.open === 'in') return roomFrame(); if (hangs()) return hangFrame(); hangOff(); if (camAim.on) { cam.position.copy(camAim.p); cam.quaternion.copy(camAim.q); }
     const t = clock, dt = Math.min(.15, Math.max(0, t - lastT)), first = !tick++ || shown.x !== null && (Math.abs(boatX * S - shown.x) > 120 || shown.sea !== seaNow()), /* taken to another place */ news = reveal.length > 0 && part === 'new', cutTo = first || reveal.length > 0 && news !== was3.news, e = cutTo ? 1 : 1 - Math.exp(-dt * 3.5);
     lastT = t; was3.news = news;
     if (shipKey() !== built) buildBoat();
@@ -7314,6 +7316,64 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
   const inkMat = new T.MeshBasicMaterial({ color: 0x07131b, fog: false }), edgeMat = new T.MeshBasicMaterial({ color: 0xc8ecff, side: T.DoubleSide, depthTest: false, depthWrite: false, fog: false }); edgeMat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 mn = projectionMatrix * vec4(normalize(normalMatrix * normal), 0.); gl_Position.xy += normalize(mn.xy + 1e-5) * gl_Position.w * .009;'); };
   const inkOut = o => { const l = []; o.traverse(q => { if (q.isMesh) l.push(q); }); for (const q of l) { q.material = inkMat; q.renderOrder = 2; const r = new T.Mesh(q.geometry, edgeMat); r.renderOrder = 1; q.add(r); } };
   const mxBoat = (S, p, ry, k, t) => { boat.position.set(p[0], p[1] + swell(p[0], p[2]) + .1, p[2]); boat.rotation.set(Math.sin(t * .9) * .03, ry, Math.sin(t * .7) * .035); boat.scale.setScalar(k); S.add(boat); };
+  // ---- A giant catch, hung up at the harbour ----
+  // Anything over HUNG kilos is not held up on the boat: it hangs by the tail from a gallows on the quay after dark, with the angler beside it. A scene of its own, built the first time it is needed; the gallows, the fish and the angler are made afresh for each catch.
+  const hangs = () => trophy() && hungUp(reveal[0]) && !ICE.on && (!snap || snap.pose === HANG);
+  let hgS = null, hgCam = null, hg = null, hgLit = null, hgMist = [];
+  const TIMBER = [0x3a2c20, 0x33261b, 0x423226, 0x2c2118];
+  // A beam from one end to the other in short lengths, each its own shade, so it looks hewn.
+  const beam = (b, x0, y0, x1, y1, w, z = 0) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / .8)), a = Math.atan2(y1 - y0, x1 - x0); for (let i = 0; i < n; i++) { const u = (i + .5) / n, j = h2(i + x0 * 3, y1) * .05; b(TIMBER[h2(i, L * 7) * 4 | 0], L / n + .02, w - j, w - j, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z, 0, a); } };
+  const hgInit = () => {
+    hgS = new T.Scene(); hgCam = new T.PerspectiveCamera(34, 1, .3, 300); hgS.fog = new T.Fog(0x141d26, 26, 120);
+    { const [c, x] = sheet(4, 128), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#04070c'); g.addColorStop(.45, '#0c141d'); g.addColorStop(.72, '#1e2a33'); g.addColorStop(1, '#141d26'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); hgS.background = new T.CanvasTexture(c); }
+    const moon = new T.DirectionalLight(0x8fb0d0, .55), key = new T.SpotLight(0xffc27a, 1.5, 0, .7, .7, 0), lamp = new T.PointLight(0xffa850, 1.5, 16, 1.4), low = new T.PointLight(0xffa850, .9, 9, 1.5); moon.position.set(12, 16, -18); key.castShadow = true; key.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches ? 1024 : 2048); key.shadow.bias = -.0012; key.shadow.normalBias = .05; key.shadow.camera.near = 2; key.shadow.camera.far = 70;
+    hgLit = { key, lamp, low }; hgS.add(new T.HemisphereLight(0x7f95ad, 0x1a1410, .34), moon, key, key.target, lamp, low);
+    // The quay: wet planks, a rail of old posts at its edge, and what is always left lying about.
+    grain(hgS, b => { for (let i = 0; i < 100; i++) for (let j = 0; j < 9; j++) { const x = (i - 50) * .62 + .31, o = h2(i, 5) * 3; b(TIMBER[h2(i, j) * 4 | 0], .58, .3, 5.4, x, -.15 + h2(j, i) * .025, -1.4 + j * 5.45 + o); } b(0x17110c, 64, 1.1, .5, 0, -.75, -4.1); for (let i = 0; i < 17; i++) { const x = -32 + i * 4; b(0x2a2018, .5, 5, .5, x, -1.2 + h2(i, 2) * .3, -4.3); b(0x1a1410, .56, .16, .56, x, 1.32 + h2(i, 2) * .3, -4.3); } }, false);
+    // Across the water: a low shore, firs, and a few lit windows.
+    grain(hgS, b => { for (let i = 0; i < 90; i++) { const x = -110 + i * 2.5, y = 2 + 3.4 * h2(i >> 2, 3) + h2(i, 8); b(0x0b1117, 2.6, y, 7, x, y / 2 - 1.5, -74); if (h2(i, 4) > .25) { const s = 1 + h2(i, 6) * 1.5; for (let j = 0; j < 5; j++) b(0x090f13, (2.6 - j * .5) * s, 1.1 * s, 2, x + h2(i, 7), y - 1 + j * 1.05 * s, -73 + h2(i, 9) * 4); } } for (const x of [-34, -21, 9, 26]) { b(0x1b1d1f, 6, 3.6, 4, x, 3.4, -68); for (let j = 0; j < 3; j++) b(0x121518, 7 - j * 2, .8, 4.6, x, 5.5 + j * .75, -68); } }, false);
+    hgS.add(boxKit((b, g) => { for (const [x, y] of [[-35, 3.2], [-32.6, 3.2], [-20.4, 3.4], [10, 3.2], [26.8, 3.4]]) { g(0xd08a3c, .9, 1.1, .1, x, y, -65.9); g(0x4a3018, .5, .05, 7, x, -1.05, -58); } }));
+    const water = seaOf(-90, 90, -72, -4.4, 1.5, -1.3, .16); water.material.color.set(0x16242e); water.receiveShadow = false; hgS.add(water);
+    hgMist = [...Array(7)].map((_, i) => { const m = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0x4b6070, transparent: true, opacity: .16, depthWrite: false, fog: false })); m.scale.set(46, 9, 1); m.position.set(0, .8 + h2(i, 2) * 2, -16 - i * 7); hgS.add(m); return m; });
+  };
+  const hangOff = () => { if (!hg) return; hg.fishG.userData.own?.dispose(); wreckIt(hg.g); hg.man3.traverse(o => { if (o.isMesh) o.material.dispose(); }); for (const o of hg.once) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } hg = null; };
+  const hangUp = f => {
+    hangOff(); const g = new T.Group(), swing = new T.Group(), turn = new T.Group(), fishG = mk({ ...f, g: null, fit: null, ph: 0 }), look3 = new T.Raycaster(), meshes = [], ray3 = f.kind === RAY; if (ray3) fishG.children[0].rotation.x = 0; // it is left straight and limp, as it was made; a ray is no longer tipped towards you
+    fishG.updateMatrixWorld(true); box3.setFromObject(fishG); const s = box3.getSize(new T.Vector3()), L = longOf(f), k = L / Math.max(s.x, s.y, s.z), up = s.y > s.x * 1.1, long = (up ? s.y : s.x) * k, H = long + 1.75, m = fishG.userData.skin; // up: taller than it is long, so it is hung as it swims. A ray is turned to show its back
+    if (m.map) { m.emissiveMap = m.map; m.needsUpdate = true; } m.emissive.setScalar(m.map ? .1 : .03); m.color.setScalar(1);
+    fishG.scale.setScalar(k); fishG.rotation.set(0, 0, up ? 0 : Math.PI / 2); turn.add(fishG); if (ray3) turn.rotation.y = Math.PI / 2; turn.updateMatrixWorld(true); fishG.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; meshes.push(o); } });
+    // How thick it is across at a height, looked for from both sides: [left, right], or nothing.
+    const across = (y, ax) => { const d = ax ? [0, 0, 1] : [1, 0, 0], o = [], at = box3.getCenter(new T.Vector3()); for (const w of [-1, 1]) { look3.set(ta.set(at.x, y, at.z).addScaledVector(tb.set(...d), w * 60), tp.set(...d).multiplyScalar(-w)); const hit = look3.intersectObjects(meshes, false)[0]; if (!hit) return null; o.push(ax ? hit.point.z : hit.point.x); } return o; };
+    box3.setFromObject(turn); const top = box3.max.y, neck = up ? .05 : .13; let tie = null; for (const u of [neck, neck + .04, neck - .04, .22, .28, .34, .4]) { const q = across(top - long * u); if (!q) continue; q.y = top - long * u; tie ||= q; if (Math.abs(q[0] + q[1] - box3.min.x - box3.max.x) < long * .2) { tie = q; break; } } /* not by one arm of many: lower down, where they come together */ tie ||= Object.assign([-.15, .15], { y: top - .2 });
+    const mid = (tie[0] + tie[1]) / 2, zz = across(tie.y, 1) || [-.12, .12], zm = (zz[0] + zz[1]) / 2; fishG.position.y -= tie.y; if (ray3) { fishG.position.z += mid; fishG.position.x += zm; } else { fishG.position.x -= mid; fishG.position.z -= zm; }
+    const tw = Math.min(tie[1] - tie[0], long * .16) + .1, td = Math.min(zz[1] - zz[0], long * .16) + .1, over = top - tie.y, HOOK = H - .72; // the noose goes round it here; the rope runs up from it past the tail
+    swing.add(turn, boxKit(b => { for (let i = 0; i < 4; i++) for (const w of [1, -1]) { const y = (i - 1.5) * .085; b(0xb09a6c, tw, .08, .07, 0, y, w * td / 2); b(0x9c875c, .07, .08, td, w * tw / 2, y, 0); } b(0xb09a6c, .16, .2, .1, 0, .1, td / 2 + .05); for (let i = 0, n = Math.ceil((over + .5) / .16); i < n; i++) b(i % 2 ? 0xb09a6c : 0x927d54, .085, .17, .085, 0, .2 + i * .16, up ? 0 : td / 2 + .02, i * .5); })); // rope
+    const drop = over + .55; swing.children[0].position.y = swing.children[1].position.y = -drop; swing.position.set(0, HOOK, 0); swing.updateMatrixWorld(true); box3.setFromObject(turn); const half = Math.max(-box3.min.x, box3.max.x), mx = Math.max(1.5, box3.max.x + .75), base = HOOK - drop - (tie.y - (top - long));
+    // The gallows, tall enough for this one: a post, an arm over the fish, a brace, a hook on a chain, and the rope down to a cleat.
+    g.add(boxKit((b, gl) => { beam(b, mx, 0, mx, H + .55, .46); beam(b, mx + .5, H, -1.1, H, .4); beam(b, mx, H - Math.min(1.7, mx * .9), mx - Math.min(1.7, mx * .9), H, .28); beam(b, mx, 1.2, mx + 1.3, 0, .28); b(0x15181b, .54, .16, .54, mx, .1, 0); for (const y of [.5, H * .5, H - .35]) b(0x1b1f22, .52, .12, .52, mx, y, 0); b(0x1b1f22, .16, .5, .5, 0, H, 0);
+      for (let i = 0; i < 3; i++) b(0x2b3136, i % 2 ? .06 : .15, .16, i % 2 ? .15 : .06, 0, H - .28 - i * .12, 0); b(0x3a4146, .09, .2, .09, 0, H - .62, 0); b(0x3a4146, .24, .08, .09, .06, H - .74, 0); b(0x3a4146, .08, .16, .09, .16, H - .68, 0);
+      const X = mx - .62; b(0x15181b, .06, .62, .06, X, H - .5, .3); b(0x1b1f22, .36, .07, .36, X, H - .82, .3); gl(0xffc56e, .24, .3, .24, X, H - 1.01, .3); b(0x1b1f22, .34, .07, .34, X, H - 1.2, .3); // the lantern on the arm
+      b(0x2f251b, 1.1, .85, .9, mx + 1.5, .43, -1.3, .2); b(0x3a2e22, 1.16, .1, .96, mx + 1.5, .5, -1.3, .2); for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) b(j % 4 ? TIMBER[(i + j) % 4] : 0x1b1f22, [.82, .92, .96, .92, .82][j], .21, .4, mx + 1.35, .11 + j * .2, .75, i * .785); b(0x241a12, .7, .03, .7, mx + 1.35, 1.01, .75, .4); }));
+    // Its weight, chalked on a slate nailed to the post.
+    let slate; { const [c, x] = sheet(256, 176); x.fillStyle = '#14181a'; x.fillRect(0, 0, 256, 176); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(200,210,205,${h2(i, 3) * .05})`; x.fillRect(h2(i, 1) * 256, h2(i, 2) * 176, 30, 3); } print(x, f.sp.replace('The ', ''), 128, 56, 40, '#c9cfc8', 500, 226, 'center'); print(x, kgs(f.kg), 128, 134, 76, '#eef0e6', 700, 232, 'center'); const t = new T.CanvasTexture(c); t.anisotropy = 4; g.add(boxKit(b => b(0x241a12, 1.5, 1.06, .1, mx, 1.95, .28))); slate = put(new T.PlaneGeometry(1, 1), new T.MeshPhongMaterial({ map: t, emissiveMap: t, emissive: 0x555555, shininess: 0 }), 1.36, .93, 1, mx, 1.95, .34, g); }
+    // The angler, a hand on the fish, as near as it lets them stand.
+    const R = boat.userData.man.userData.rig, P = R.poses['Side by side'], was = P?.name; if (P) P.name = 'beside'; const man3 = cloneMan(); if (P) P.name = was; const arm = man3.getObjectByName('beside'); if (arm) { arm.visible = true; man3.getObjectByName('arms').visible = false; } let edge = -.4; for (const y of [.9, 1.2, 1.5, 1.8]) { const q = across(y); if (q) edge = Math.min(edge, q[0]); } if (f.kind === JELLY) edge = Math.min(edge, box3.min.x + .3); /* its arms have gaps between them */ man3.position.set(edge - .92, 0, .3); man3.rotation.y = -Math.PI / 2; g.add(man3);
+    const wet3 = new T.Mesh(new T.CylinderGeometry(1, 1, .012, 9), new T.MeshPhongMaterial({ color: 0x07090b, shininess: 120, specular: 0x8a7a5a, transparent: true, opacity: .8 })); wet3.position.set(.1, .035, .3); wet3.scale.set(Math.min(1.6, .5 + half * .4), 1, .7); wet3.receiveShadow = true; g.add(wet3, swing); hgS.add(g);
+    const l = Math.min(edge - 1.6, box3.min.x - .3), r = mx + 1.1; g.userData.fishes = [fishG]; hg = { f, rig: R, g, swing, fishG, man3, once: [slate, wet3], head: man3.getObjectByName('head'), H, long, base, box: [l, r, H + .7], t0: null, shot: !!snap, X: mx - .62 };
+    const { key, lamp, low } = hgLit; key.position.set(-5 - H * .5, 3 + H * .8, 7 + H * .9); key.target.position.set(0, H * .45, 0); lamp.position.set(hg.X, H - 1.05, .75); lamp.distance = 9 + H; low.position.set(edge - 2, 1.2, 2.2);
+  };
+  const hangFrame = () => {
+    const f = reveal[0], t = clock; if (!hgS) hgInit(); if (hg?.f !== f || hg.rig !== boat.userData.man.userData.rig) hangUp(f); hg.t0 ??= t; if (snap) hg.t0 = -99;
+    const u = calm?.matches ? 99 : t - hg.t0, s = snap && SHOTS[snap.frame], w = s ? s.pic[2] : cv.clientWidth || W, h = s ? s.pic[3] : cv.clientHeight || H, tall = w < h, shade = ren.shadowMap.enabled; mxU.value = t; $('fg-pip').hidden = true; catchWords();
+    // It comes in close by the head, then backs away until all of it is in the picture, and the photo is taken.
+    const IN = 2.3, q = clamp(u / IN, 0, 1), e = q * q * (3 - 2 * q), tan = Math.tan(hgCam.fov * Math.PI / 360), [l, r, top] = hg.box, across = s ? .94 : tall ? .96 : .54, high = s ? .96 - s.room - (s.low || 0) : tall ? .6 : .85, D = Math.max(top / high, (r - l) / across / (w / h)) / 2 / tan * 1.03 + 1.2, cx = (l + r) / 2;
+    const ox = s || tall ? 0 : -.21, oy = s ? (s.room - (s.low || 0)) / 2 : tall ? -.15 : -.05, eyeY = Math.min(1.5 + top * .16, top * .5), y0 = hg.base + Math.min(hg.long * .2, 1.4), D0 = Math.min(D, 3.4 + hg.long * .25); if (!hg.shot && u >= IN) { hg.shot = true; if (u < 9) { hg.flash = t; tell('shutter'); } }
+    hgCam.aspect = w / h; hgCam.position.set(cx * e - .9 * (1 - e) + Math.sin(t * .23) * .25, eyeY * e + 1.1 * (1 - e), D0 + (D - D0) * e); hgCam.lookAt(cx * e, y0 + (top * .5 - y0) * e, 0); hgCam.setViewOffset(w, h, ox * w, -oy * h, w, h); hgCam.updateProjectionMatrix();
+    const still = calm?.matches ? 0 : 1, fade = Math.exp(-Math.max(0, u) * .35); hg.swing.rotation.set(Math.sin(t * .9) * .012 * still, Math.sin(t * .37) * .16 * still, Math.sin(t * 1.15) * (.012 + .05 * fade) * still);
+    hg.head.rotation.set(0, (Math.sin(t * .5) > .55 ? -.7 : 0) * .5 + Math.sin(t * .4) * .06, Math.sin(t * .4) > .3 ? .1 : 0); hg.man3.position.y = 0;
+    const flash = hg.flash == null ? 0 : Math.exp(-(t - hg.flash) * 5), fl = 1 + Math.sin(t * 9) * .05 + Math.sin(t * 14.7) * .04; hgLit.key.intensity = .95 + flash * 1.6; hgLit.lamp.intensity = 1.5 * fl; hgLit.low.intensity = .8 * fl; hgMist.forEach((m, i) => { m.position.x = ((h2(i, 4) * 120 + t * (.5 + h2(i, 6) * .6)) % 120) - 60; });
+    ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; U.uUnder.value = 0; ren.render(hgS, hgCam); ren.shadowMap.enabled = shade; if (snap?.c) mount(snap.c);
+  };
   const mxFrame = () => {
     if (MX.page && MX.items.length) return altFrame(); if (altGo) { altGo = false; mxCut = true; }
     const t = performance.now() / 1000, dt = Math.min(.06, Math.max(0, t - mxT)); if (t - mxT > 1) mxCut = true; mxT = t; if (!MX.still) mxU.value += dt; const T2 = mxU.value, w = cv.clientWidth || W, h = cv.clientHeight || H, tall = w < h, shade = ren.shadowMap.enabled; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
@@ -7522,7 +7582,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     frame, climate, dressUp, restyle, lurePic, tint: c => lineC[0].setHex(c),
     portrait, iceOff, iceSite, cookOff, cookPut, cookCut,
     // The photo's picture: small while it is being set up, full size for the one that is kept.
-    still: () => { const [, , w, h] = SHOTS[snap.frame].pic; ren.setPixelRatio(1); ren.setSize(w, h, false); ren.render(scene, cam); },
+    still: () => { const [, , w, h] = SHOTS[snap.frame].pic; ren.setPixelRatio(1); ren.setSize(w, h, false); if (hangs()) hangFrame(); else ren.render(scene, cam); },
     fit: () => { if (snap) { const [, , w, h] = SHOTS[snap.frame].pic; ren.setPixelRatio(1); ren.setSize(w / 2, h / 2, false); cam.aspect = w / h; return cam.updateProjectionMatrix(); } const w = cv.clientWidth || W, h = cv.clientHeight || H; ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharp); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     // where on the play slice a point across the view (0 to 1) falls, in the game's own units
     // where a click on the picture meets the sea's surface: x in the game's units, z in metres; nothing for a click on the sky
@@ -8023,12 +8083,12 @@ let snap = null;
 // Puts the photo together on a canvas of any size, from what the 3D view has just drawn.
 const mount = c => { const x = c.getContext('2d'), s = SHOTS[snap.frame], [a, b, w, h] = s.pic; x.setTransform(c.width / PW, 0, 0, c.height / PH, 0, 0); if (s.back) { x.fillStyle = s.back; x.fillRect(0, 0, PW, PH); } s.under?.(x); x.drawImage(cv, a, b, w, h); if (s.tint) { x.globalCompositeOperation = 'color'; x.fillStyle = s.tint; x.fillRect(a, b, w, h); x.globalCompositeOperation = 'source-over'; } s.over(x, snap.f); };
 const canSend = () => { try { return !!navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } };
-const openSnap = f => { snap = { f, pose: save.snap?.[0] || POSES[1], frame: SHOTS[save.snap?.[1]] ? save.snap[1] : 'Snapshot' }; if (!POSES.includes(snap.pose)) snap.pose = POSES[1]; $('fg-snap').hidden = false; snapPanel(); fit(); draw(); };
+const openSnap = f => { snap = { f, pose: save.snap?.[0] || POSES[1], frame: SHOTS[save.snap?.[1]] ? save.snap[1] : 'Snapshot' }; if (!POSES.includes(snap.pose)) snap.pose = POSES[1]; if (hungUp(f)) snap.pose = HANG; $('fg-snap').hidden = false; snapPanel(); fit(); draw(); };
 const shutSnap = () => { snap = null; $('fg-snap').hidden = true; $('fg-snap').textContent = ''; fit(); draw(); cv.focus({ preventScroll: true }); };
 const snapPanel = () => {
   const p = $('fg-snap'); p.textContent = ''; const c = el('canvas', '', null, p); c.width = 540; c.height = 675; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your photo with the ' + snap.f.sp); snap.c = c; const side = el('div', '', null, p);
   const row = (name, list, key) => { const g = el('div', 'pick', null, side); g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); for (const o of list) goalBtn('', o, g, e => { snap[key] = o; save.snap = [snap.pose, snap.frame]; store(); for (const b of g.children) b.setAttribute('aria-pressed', b === e.currentTarget); fit(); draw(); }).setAttribute('aria-pressed', snap[key] === o); };
-  row('Pose', POSES, 'pose'); row('Frame', Object.keys(SHOTS), 'frame'); const send = canSend(), end = el('div', 'pick', null, side), note = el('p', '', '', side); note.setAttribute('role', 'status'); goalBtn('no', 'Back', end, shutSnap);
+  row('Pose', hungUp(snap.f) ? [HANG, ...POSES] : POSES, 'pose'); row('Frame', Object.keys(SHOTS), 'frame'); const send = canSend(), end = el('div', 'pick', null, side), note = el('p', '', '', side); note.setAttribute('role', 'status'); goalBtn('no', 'Back', end, shutSnap);
   goalBtn('go', send ? 'Share photo' : 'Save photo', end, () => {
     const f = snap.f, big = document.createElement('canvas'); big.width = PW; big.height = PH; R?.still(); mount(big); fit(); draw();
     big.toBlob(async blob => {
@@ -9300,6 +9360,7 @@ const SND = (() => {
       if (record) { bell(1568, .09, .3, end + .12); bell(2093, .1, .9, end + .26); end += .45; }
       if (over) play.fanfare(end + .25);
     },
+    shutter() { const t = now(); hiss('highpass', 3200, 5200, .8, .2, .001, .03, t); tone(900, 300, .08, .001, .03, 'square', t); hiss('highpass', 2600, 4200, .8, .16, .001, .04, t + .09); hiss('bandpass', 1200, 5200, 2, .05, .3, .5, t + .16); }, // the photo at the harbour, and the flash charging again
     // Two trumpets for a species never caught before: a run up, and the top note held.
     trumpets(t = now()) {
       for (const [f, at, len] of [[392, 0, .1], [523, .14, .1], [659, .28, .1], [784, .42, .2], [659, .68, .1], [784, .82, .75]]) for (const [m, v] of [[1, .075], [f === 784 ? 5 / 6 : f === 659 ? 4 / 5 : 3 / 4, .045]]) {
