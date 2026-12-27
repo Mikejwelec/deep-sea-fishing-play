@@ -4391,9 +4391,9 @@ const AFTER = { KIN: "Annis's daughter", N: 15, HOURS: 9, calm: 0, near: 0, next
   move(f, dt) { if (f.free > 0 && (f.free -= dt) > 0) return false; f.free = 0; this.place(f, 1 - Math.exp(-dt * .7)); f.circ = state !== 'idle' && thr <= 0; f.vx = Math.abs(f.vx) * (f.circ ? Math.sign(hx / M - midX(f)) || 1 : f.res % 2 ? 1 : -1); return true; },
   step(dt) {
     const k = this.k(); if (!k || seaAt) return;
-    if (state === 'idle') { this.calm = this.near = 0; if (k < 1 || reveal.length || !$('fg-menu').hidden || WK.ashore()) return; if (!save.turned.told) { save.turned.told = 1; stock(); store(); tell('deep-creak', { near: .3 }); msg('The water has turned black. Whatever she kept down has come up.' + (save.turned.back ? ' Your ' + save.turned.back.toLowerCase() + ' floated up with it.' : '')); } return; }
+    if (state === 'idle') { this.calm = this.near = 0; if (k < 1 || reveal.length || !$('fg-menu').hidden || WK.ashore()) return; if (!save.turned.told) { save.turned.told = 1; stock(); store(); msg('The water has turned black. Whatever she kept down has come up.' + (save.turned.back ? ' Your ' + save.turned.back.toLowerCase() + ' floated up with it.' : '')); } return; }
     const down = state === 'down' && thr <= 0 && !hooked.length; this.calm = !down ? 0 : held ? Math.max(0, this.calm - dt * 2) : this.calm + dt; if (k < .6) return;
-    const shut = (this.calm > 2.5 || fight && this.near) && (this.near || FEAR.may('young', .15)); if (shut && !this.near) { FEAR.took('young'); tell('deep-breath', { near: .5 }); } this.near = clamp(this.near + (shut ? dt / 7 : -dt / 3), 0, 1);
+    const shut = (this.calm > 2.5 || fight && this.near) && (this.near || FEAR.may('young', .15)); if (shut && !this.near) FEAR.took('young'); this.near = clamp(this.near + (shut ? dt / 7 : -dt / 3), 0, 1);
     if (!down || this.calm < 4 || bite || (this.next -= dt) > 0) return;
     const off = f => Math.hypot(midX(f) - hx / M, midD(f) - depth, fz(f) - hz), f = fish.filter(f => f.res).sort((a, b) => off(a) - off(b)).find(f => { f.free = 1; const ok = takes(f); f.free = 0; return ok; }); this.next = 24 - 10 * FEAR.k(); if (f) f.free = 12;
   } };
