@@ -494,7 +494,7 @@ button:active{transform:translateY(1px)}
 <button class="card" id="fg-torch"><span class="top"><span>Torch</span><span id="fg-torch-c"></span></span><span class="pips" id="fg-torch-p"></span><span class="next" id="fg-torch-t"></span></button>
 <div class="card" id="fg-arm"><span class="top"><span>Strength</span><span id="fg-arm-c" style="white-space:nowrap"></span></span><span class="pips" id="fg-arm-p"></span><span class="next" id="fg-arm-t"></span></div>
 </div>
-<h3>What fish sell for</h3>
+<h3 id="fg-rates">What fish sell for</h3>
 <ul class="scale" aria-label="Rarity scale, lowest to highest, with what each sells for">
 <li style="--c:#b8c4d6">Common<small>£12 a kg</small></li>
 <li style="--c:#6fd08c">Uncommon<small>£15 a kg</small></li>
@@ -559,10 +559,10 @@ const LINE = [25, 50, 90, 140, 200, 300, 480, 800, 1300, 2000, 3000];
 // The sinkers: how many times faster the lure drops with each.
 const WEIGHT = [1, 1.4, 1.8, 2.3, 2.9, 3.6];
 const UP = {
-  line: { cost: [40, 100, 250, 600, 1500, 4000, 9000, 18000, 35000, 70000], name: 'Line', label: l => LINE[l].toLocaleString() + ' m' },
-  lure: { cost: [60, 180, 500, 1400, 4000], name: 'Scent', label: l => 'level ' + (l + 1) },
-  sinker: { cost: [50, 200, 800, 3000, 12000], name: 'Sinker', label: l => ['none', 'split shot', '2 oz lead', '8 oz lead', '2 lb lead', 'cannonball'][l] + (l ? ' · sinks ×' + WEIGHT[l] : '') },
-  torch: { cost: [150, 500, 1500, 5000, 15000], name: 'Torch', label: l => ['none', 'penlight', 'dive torch', 'floodlight', 'searchlight', 'deep sun'][l] },
+  line: { cost: [40, 100, 250, 600, 1200, 5000, 12000, 25000, 60000, 130000], name: 'Line', label: l => LINE[l].toLocaleString() + ' m' },
+  lure: { cost: [60, 180, 500, 1800, 8000], name: 'Scent', label: l => 'level ' + (l + 1) },
+  sinker: { cost: [50, 200, 800, 4000, 18000], name: 'Sinker', label: l => ['none', 'split shot', '2 oz lead', '8 oz lead', '2 lb lead', 'cannonball'][l] + (l ? ' · sinks ×' + WEIGHT[l] : '') },
+  torch: { cost: [150, 500, 2000, 8000, 25000], name: 'Torch', label: l => ['none', 'penlight', 'dive torch', 'floodlight', 'searchlight', 'deep sun'][l] },
 };
 const ZONES = [
   { to: 30, name: 'Shallows', col: '#3f6b6c', w: [80, 18, 2, 0, 0] },
@@ -607,6 +607,10 @@ const gaitOf = f => GAITS[f.sp] || (/Siren/.test(f.sp) ? GAIT.still : { [EEL]: G
 const bigOf = sp => GIANTS[sp]?.[0] || 1;
 const sizeOf = (kg, sp) => { const big = bigOf(sp); return Math.round((big > 1 ? 1.6 + 1.36 * kg ** .23 : .8 + 1.2 * kg ** .3) * big * 100) / 100; }; // the big sharks start big, so theirs grows more slowly
 const KG = [[.2, 1.2], [.8, 3.5], [2, 9], [6, 28], [20, 95]], MULT = [12, 15, 20, 30, 50];
+// What a fish fetches. The further the water, the better its fish pay, and every kilo over ten adds a little less, so one giant does not pay for the next sea by itself.
+// The daily fish-off keeps the plain sum, kilos times rarity, so its scores can be compared from day to day.
+const RICH = { pond: 1, river: 1.2, north: 1.5, arctic: 1.6, tropic: 2, dino: 2.6 };
+const priceOf = (kg, rar, m = 1) => Math.round((daily ? kg : (kg <= 10 ? kg : 10 * (kg / 10) ** .5) * RICH[seaNow()]) * MULT[rar] * m);
 const HUES = ['Red', 'Orange', 'Golden', 'Lime', 'Green', 'Jade', 'Teal', 'Blue', 'Indigo', 'Violet', 'Pink', 'Rose'];
 // The body shapes. Only the size of the grid matters to the game: columns by rows, how long and how tall. The species are listed under SPECIES.
 const SHAPES = [[14, 7], [18, 3], [10, 8], [13, 9], [19, 8], [14, 7], [20, 8], [17, 6], [8, 12], [7, 13]].map(([w, h]) => ({ rows: Array(h).fill('.'.repeat(w)) }));
@@ -621,17 +625,17 @@ const BAITS = {
   Sweetcorn: { sea: 'pond', cost: 25, min: 0, max: 9, good: 'carp, tench, bream and goldfish', kinds: [ROUNDFISH, DISC] },
   Mayfly: { sea: 'river', cost: 70, min: 0, max: 16, good: 'trout, salmon, grayling and barbel', kinds: [ROUNDFISH] },
   Sandeel: { sea: 'north', cost: 120, min: 0, max: 10, good: 'cod, mackerel, eels and pike', kinds: [ROUNDFISH, EEL] },
-  'Live mackerel': { sea: 'north', cost: 1200, min: 5, max: 95, good: 'big sharks, eels and anglers', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
-  'Whole squid': { sea: 'north', cost: 3000, min: 15, max: 999, good: 'giants, swordfish and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
-  Krill: { sea: 'arctic', cost: 120, min: 0, max: 10, good: 'char, herring, jellies and lumpsuckers', kinds: [ROUNDFISH, DISC, JELLY] },
-  'Frozen herring': { sea: 'arctic', cost: 1200, min: 5, max: 95, good: 'halibut, wolf eels and sharks', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
-  'Salmon belly': { sea: 'arctic', cost: 3000, min: 15, max: 999, good: 'giants, ice marlin and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
-  'Reef shrimp': { sea: 'tropic', cost: 120, min: 0, max: 10, good: 'reef fish, boxfish and seahorses', kinds: [ROUNDFISH, DISC, SEAHORSE] },
-  'Flying fish': { sea: 'tropic', cost: 1200, min: 5, max: 95, good: 'big groupers, barracuda and sharks', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
-  'Ammonite meat': { sea: 'dino', cost: 200, min: 0, max: 10, good: 'armoured fish, trilobites and shellfish', kinds: [ROUNDFISH, DISC, SQUID] },
-  'Live coelacanth': { sea: 'dino', cost: 2000, min: 5, max: 95, good: 'saw sharks, Dunkleosteus and sea scorpions', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
-  'Ichthyosaur tail': { sea: 'dino', cost: 5000, min: 15, max: 999, good: 'giants, sea reptiles and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
-  Bonito: { sea: 'tropic', cost: 3000, min: 15, max: 999, good: 'giants, marlin and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
+  'Live mackerel': { sea: 'north', cost: 1000, min: 5, max: 95, good: 'big sharks, eels and anglers', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
+  'Whole squid': { sea: 'north', cost: 2000, min: 15, max: 999, good: 'giants, swordfish and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
+  Krill: { sea: 'arctic', cost: 200, min: 0, max: 10, good: 'char, herring, jellies and lumpsuckers', kinds: [ROUNDFISH, DISC, JELLY] },
+  'Frozen herring': { sea: 'arctic', cost: 1800, min: 5, max: 95, good: 'halibut, wolf eels and sharks', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
+  'Salmon belly': { sea: 'arctic', cost: 5000, min: 15, max: 999, good: 'giants, ice marlin and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
+  'Reef shrimp': { sea: 'tropic', cost: 500, min: 0, max: 10, good: 'reef fish, boxfish and seahorses', kinds: [ROUNDFISH, DISC, SEAHORSE] },
+  'Flying fish': { sea: 'tropic', cost: 4000, min: 5, max: 95, good: 'big groupers, barracuda and sharks', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
+  'Ammonite meat': { sea: 'dino', cost: 1000, min: 0, max: 10, good: 'armoured fish, trilobites and shellfish', kinds: [ROUNDFISH, DISC, SQUID] },
+  'Live coelacanth': { sea: 'dino', cost: 8000, min: 5, max: 95, good: 'saw sharks, Dunkleosteus and sea scorpions', kinds: [EEL, ANGLER, SHARK, ROUNDFISH] },
+  'Ichthyosaur tail': { sea: 'dino', cost: 20000, min: 15, max: 999, good: 'giants, sea reptiles and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
+  Bonito: { sea: 'tropic', cost: 9000, min: 15, max: 999, good: 'giants, marlin and legends', kinds: [ANGLER, SHARK, RAY, BILL, SQUID] },
 };
 // name, body shape, favourite lure, how it likes the lure, how deep-bodied it is (1 is normal; only for the first four shapes)
 const SPECIES = {
@@ -705,7 +709,7 @@ const keen = f => { const t = TASTE[f.sp]; return !takes(f) ? 0 : f.boss || f.go
 // Lures on top of the first four, sold in every water, and live crab. live: still wriggling. Some fish take nothing else.
 Object.assign(BAITS, {
   Spoon: { cost: 40, min: 0, max: 10, kinds: [] }, Feathers: { cost: 90, min: 0, max: 12, kinds: [] }, 'Live crab': { cost: 220, min: 0, max: 45, kinds: [] },
-  Plug: { cost: 300, min: 0, max: 35, kinds: [] }, 'Rubber eel': { cost: 900, min: 3, max: 70, kinds: [] }, Popper: { cost: 1500, min: 5, max: 95, kinds: [] }, 'Trolling skirt': { cost: 3500, min: 15, max: 999, kinds: [] },
+  Plug: { cost: 300, min: 0, max: 35, kinds: [] }, 'Rubber eel': { cost: 900, min: 3, max: 70, kinds: [] }, Popper: { cost: 1500, min: 5, max: 95, kinds: [] }, 'Trolling skirt': { cost: 7000, min: 15, max: 999, kinds: [] },
 });
 for (const n of ['Worm', 'Mayfly', 'Sandeel', 'Live mackerel', 'Krill', 'Reef shrimp', 'Flying fish', 'Live crab', 'Live coelacanth']) BAITS[n].live = true;
 const LURES = ['Spoon', 'Spinner', 'Feathers', 'Jig', 'Plug', 'Glow squid', 'Rubber eel', 'Popper', 'Trolling skirt'], isLure = n => LURES.includes(n);
@@ -730,8 +734,8 @@ const fussy = f => !daily?.bait && LIVE.has(f.sp) && f.kg <= 45 && !BAITS[bait()
 const likesOf = sp => LIKES[sp] ??= [TASTE[sp].bait, ...Object.keys(BAITS).filter(n => n !== TASTE[sp].bait && BAITS[n].kinds?.includes(TASTE[sp].kind))];
 const fancy = sp => { const b = bait(), i = likesOf(sp).indexOf(b); return i === 0 ? 1.7 : i > 0 ? 1.35 : BAITS[b].kinds?.includes(TASTE[sp].kind) ? 1 : .5; };
 // Rods: which weights they suit (kg) and how much sooner such a fish tires. Lines: how much more strain they hold, and how much further off (m) fish notice the bait.
-const RODS = { 'Willow rod': { cost: 0, from: 0, to: 0, beat: 0, col: 0x8a6a3a, wrap: 0x4f3a20, w: 1 }, 'Light rod': { cost: 250, from: 0, to: 8, beat: .4, col: 0x35b0a0, wrap: 0xfff8e6, w: .85 }, 'Boat rod': { cost: 1400, from: 5, to: 40, beat: .4, col: 0x2f62b8, wrap: 0xffd35c, w: 1.35 }, 'Big game rod': { cost: 6000, from: 25, to: 9999, beat: .45, col: 0x23262b, wrap: 0xd8352b, w: 1.9 } };
-const TWINE = { Nylon: { cost: 0, hold: 0, see: 0, col: 0xdfe3e8 }, 'Clear line': { cost: 400, hold: 0, see: 4, col: 0xa8dcea }, Braid: { cost: 1600, hold: .4, see: 0, col: 0x6fd06a }, 'Steel wire': { cost: 5000, hold: 1, see: -3, col: 0xf0b040 } };
+const RODS = { 'Willow rod': { cost: 0, from: 0, to: 0, beat: 0, col: 0x8a6a3a, wrap: 0x4f3a20, w: 1 }, 'Light rod': { cost: 250, from: 0, to: 8, beat: .4, col: 0x35b0a0, wrap: 0xfff8e6, w: .85 }, 'Boat rod': { cost: 1400, from: 5, to: 40, beat: .4, col: 0x2f62b8, wrap: 0xffd35c, w: 1.35 }, 'Big game rod': { cost: 12000, from: 25, to: 9999, beat: .45, col: 0x23262b, wrap: 0xd8352b, w: 1.9 } };
+const TWINE = { Nylon: { cost: 0, hold: 0, see: 0, col: 0xdfe3e8 }, 'Clear line': { cost: 400, hold: 0, see: 4, col: 0xa8dcea }, Braid: { cost: 1600, hold: .4, see: 0, col: 0x6fd06a }, 'Steel wire': { cost: 12000, hold: 1, see: -3, col: 0xf0b040 } };
 // save.rods and save.twines: what is owned besides the first of each. save.rod and save.twine: what is in use.
 const GEARS = [[RODS, 'rods', 'rod', 'Willow rod'], [TWINE, 'twines', 'twine', 'Nylon']], gearOf = n => GEARS.find(g => g[0][n]), usedGear = ([all, list, one, first]) => !daily && all[save[one]] && save[list]?.includes(save[one]) ? save[one] : first;
 const rodSuits = (n, kg) => RODS[n].beat && kg >= RODS[n].from && kg <= RODS[n].to;
@@ -923,7 +927,9 @@ const RIVER = { len: 520, deep: 34, start: 40, legend: [16, 17, 28], calm: .13, 
 const FRESH = { pond: POND, river: RIVER,
 };
 // The waters in the order they are opened, and what each costs. save.open lists the ones a player has; saves from before the pond have them all.
-const WATERS = ['pond', 'river', 'north', 'arctic', 'tropic', 'dino'], TOLL = { river: 150, north: 750, arctic: 4000, tropic: 15000, dino: 40000 };
+const WATERS = ['pond', 'river', 'north', 'arctic', 'tropic', 'dino'], TOLL = { river: 150, north: 750, arctic: 3500, tropic: 30000, dino: 100000 };
+// Anyone who was already saving up when the prices changed (save.promise) still gets that one water at the price they knew.
+const KNEW = { ...TOLL, tropic: 15000, dino: 40000 }, tollOf = k => (k === save.promise ? KNEW : TOLL)[k];
 const isOpen = k => !!save.open?.includes(k), nextWater = () => WATERS.find(k => !isOpen(k));
 const fw = () => FRESH[seaNow()], wide = () => { const w = fw(); return w ? w.len * M : WW; };
 const FZONES = { pond: [{ to: 7, name: 'Lily shade', col: '#5f8a4a', w: [86, 13, 1, 0, 0] }, { to: 14, name: 'Weed beds', col: '#3f6a3c', w: [70, 26, 4, 0, 0] }, { to: 999, name: 'The deep hole', col: '#26452e', w: [45, 40, 15, 0, 0] }], river: [{ to: 8, name: 'Fast water', col: '#4f8f9a', w: [70, 26, 4, 0, 0] }, { to: 18, name: 'The run', col: '#2f6a78', w: [50, 36, 13, 1, 0] }, { to: 999, name: 'The big pool', col: '#1b4552', w: [32, 38, 25, 5, 0] }] };
@@ -2503,18 +2509,18 @@ function makeFish(d, as) {
   const sea = SEA[seaNow()], fin = as ? as.fin : FIN[fi], hue = as ? as.hue : Math.floor(sea.hue[0] + rnd() * sea.hue[1]) % 360, span = fw() && spanAt(d), minX = span ? span[0] * M : minXAt(d), maxX = span ? span[1] * M : WW, seed = as ? as.seed : Math.floor(rnd() * 1000);
   // Everything about the cut comes from the pattern number alone, so the same number always gives the same cut.
   const f = {
-    rar, kg, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: Math.round(kg * MULT[rar] * fin.m),
+    rar, kg, grow, fin, hue, seed, finHue: 20 + rnd() * 140, rows: SHAPES[kind].rows, kind, s: sizeOf(kg, spName), value: priceOf(kg, rar, fin.m),
     ...cut(seed),
     name: [RAR[rar], fin.fixed ? '' : spName === 'Giant squid' ? { ghost: 'Ghost', wrecker: 'Old wrecker' }[lookOf({ sp: spName, seed })] : HUES[Math.floor(hue / 30)], fin.name === 'Solid' ? '' : fin.name, spName].filter(Boolean),
     minX, maxX, x: minX + rnd() * (maxX - 80 - minX), y: d * M, vx: (15 + rnd() * 38) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6,
   };
   f.sp = spName; f.name = f.name.join(' '); f.sea = key;
   // A legend: one of the sea's four, only below 240 m, always Legendary and worth double.
-  if (!as && FRESH[key]) { const [from, a, b] = FRESH[key].legend, m = MYTHS[key][0]; if (d > from && rnd() < .012) { Object.assign(f, { myth: true, grow: 1, rar: 4, kg: Math.round((a + rnd() * (b - a)) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] }); f.s = sizeOf(f.kg) * 1.2; f.value = Math.round(f.kg * MULT[4]); } }
+  if (!as && FRESH[key]) { const [from, a, b] = FRESH[key].legend, m = MYTHS[key][0]; if (d > from && rnd() < .012) { Object.assign(f, { myth: true, grow: 1, rar: 4, kg: Math.round((a + rnd() * (b - a)) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] }); f.s = sizeOf(f.kg) * 1.2; f.value = priceOf(f.kg, 4); } }
   else if (!as && d > 240 && rnd() < .04 + Math.max(0, d - 500) / 50000) {
     const m = MYTHS[key][Math.floor(rnd() * MYTHS[key].length)];
     Object.assign(f, { myth: true, grow: 1, rar: 4, kg: Math.round((60 + rnd() * 80) * 10) / 10, kind: m[1], rows: SHAPES[m[1]].rows, sp: m[0], name: 'Legendary ' + m[0] });
-    f.s = sizeOf(f.kg, f.sp); f.value = Math.round(f.kg * MULT[4] * fin.m * 2);
+    f.s = sizeOf(f.kg, f.sp); f.value = priceOf(f.kg, 4, fin.m * 2);
   }
   return f;
 }
@@ -2681,9 +2687,9 @@ function hud() {
   cv.parentNode.classList.toggle('stare', !!stalk && ['look', 'take'].includes(stalk.ph)); $('fg-tip').className = stalk?.tip ? stalk.cls : BOT.tip ? BOT.cls : surge ? fight.good ? 'good' : 'hot' : cue === 2 ? 'hot' : ready ? 'good' : broke || fight?.tell ? 'warn' : hunt && !fight.pulling ? 'hot' : auto && on ? 'good' : '';
   st.classList.toggle('fishing', !idle); st.classList.toggle('surge', !!surge);
   { // One button at the top: the way to the market while there is something to sell, and the sale itself once there.
-    const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= TOLL[next], on = idle && n > 0 && !daily?.bait && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, ship().boat, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
+    const w = $('fg-way'), n = save.hold.length, free = idle && !dressing && !reveal.length && !daily && $('fg-menu').hidden && $('fg-waters').hidden, next = nextWater(), can = free && !sale && !n && !!next && save.coins >= tollOf(next), on = idle && n > 0 && !daily?.bait && !dressing && $('fg-menu').hidden || can, here = docked(), gap = MARKET.x - boatX / M, txt = can ? 'open' + next : on ? [here, ship().boat, gap < 0, n, worth(save.hold), Math.round(Math.abs(gap) / 10) * 10].join() : '';
     if (w.hidden === on) w.hidden = !on;
-    if (can) { if (w.dataset.k !== txt) { w.dataset.k = txt; w.className = 'open'; const [l, m, r] = w.children; l.hidden = r.hidden = true; m.children[0].textContent = 'Open the ' + SEA[next].name; m.children[1].textContent = 'You have enough: £' + TOLL[next].toLocaleString(); } }
+    if (can) { if (w.dataset.k !== txt) { w.dataset.k = txt; w.className = 'open'; const [l, m, r] = w.children; l.hidden = r.hidden = true; m.children[0].textContent = 'Open the ' + SEA[next].name; m.children[1].textContent = 'You have enough: £' + tollOf(next).toLocaleString(); } }
     else if (on && w.dataset.k !== txt) { w.dataset.k = txt; w.className = here ? 'sell' : ''; const [l, m, r] = w.children, cash = '£' + pays(save.hold).toLocaleString(); l.textContent = !here && gap < 0 ? '\u25C0' : ''; r.textContent = !here && gap > 0 ? '\u25B6' : ''; l.hidden = !l.textContent; r.hidden = !r.textContent; m.children[0].textContent = here ? 'Sell ' + fishes(n) : 'Fish market · ' + Math.round(Math.abs(gap) / 10) * 10 + ' m'; m.children[1].textContent = here ? cash : (n - tied().length + ' of ' + myBoat().ice + ' on ice' + (tied().length ? ', ' + tied().length + ' in tow' : '') + ' · ') + cash; }
   }
   if (!idle) {
@@ -2695,13 +2701,15 @@ function hud() {
   }
 }
 function shop() {
+  { const h = $('fg-rates'); h.textContent = 'What fish from the ' + SEA[seaNow()].name.replace(/^[PR]/, c => fw() ? c.toLowerCase() : c) + ' sell for'; // the further the water, the better they pay
+    [...h.nextElementSibling.children].forEach((li, i) => { li.lastElementChild.textContent = '£' + Math.round(MULT[i] * RICH[seaNow()]) + ' a kg' + (i > 1 ? ', less past 10 kg' : ''); }); }
   { const n = arm(), full = n >= STRONG.length; // strength is earned, not bought, so its card is not a button
     $('fg-arm-c').textContent = n + '/' + STRONG.length; $('fg-arm-p').innerHTML = STRONG.map((_, i) => `<i style="width:8px;height:8px;border-radius:2px;background:${i < n ? '#4fb56f' : 'rgba(255,255,255,.12)'}"></i>`).join('');
     $('fg-arm-t').textContent = 'Throws ' + Math.round(rx() / M) + ' m · ' + (full ? 'full strength' : 'next after ' + Math.ceil(STRONG[n] - save.landed).toLocaleString() + ' kg more fish'); }
   for (const k in UP) {
     const l = save[k], u = UP[k], cost = u.cost[l];
-    $('fg-' + k + '-t').textContent = cost === undefined ? 'Maxed · ' + u.label(l) : 'Next · ' + u.label(l + 1);
-    $('fg-' + k + '-c').textContent = cost === undefined ? '' : '£' + cost.toLocaleString();
+    $('fg-' + k + '-t').textContent = cost === undefined ? 'Maxed · ' + u.label(l) : idleHere(k) || 'Next · ' + u.label(l + 1);
+    $('fg-' + k + '-c').textContent = cost === undefined || idleHere(k) ? '' : '£' + cost.toLocaleString();
     $('fg-' + k + '-c').style.color = save.coins >= cost ? '#d2b46a' : '#93a3aa';
     $('fg-' + k + '-p').innerHTML = u.cost.map((_, i) => `<i style="width:8px;height:8px;border-radius:2px;background:${i < l ? '#b3261e' : 'rgba(255,255,255,.12)'}"></i>`).join('');
   }
@@ -2967,15 +2975,15 @@ const skyOf = (n, sea = seaNow()) => {
 const partOf = n => { const h = n * SPELL % 24; return h === 6 ? 'Dawn' : h === 18 ? 'Dusk' : h > 6 && h < 18 ? 'Day' : 'Night'; };
 const skyWord = (k, sea = seaNow()) => ({ clear: 'Clear', cloudy: 'Cloudy', gale: 'Gale', rain: sea === 'arctic' ? 'Snow' : 'Rain', storm: sea === 'arctic' ? 'Blizzard' : 'Storm' }[k]);
 const windWord = k => SKIES[k].wind > .8 ? 'strong wind' : SKIES[k].wind > .3 ? 'breeze' : 'calm';
-// out: metres from shore. dep: how deep it hunts. line and lure: the upgrades it takes. sky and part: when it comes. trick: what it does in the fight.
+// pay: what it sells for the first time, a little more after every defeat. out: metres from shore. dep: how deep it hunts. line and lure: the upgrades it takes. sky and part: when it comes. trick: what it does in the fight.
 const BOSS = {
-  north: { name: 'Stormjaw', kind: SHARK, kg: 420, s: 9, fi: 1, hue: 205, finHue: 0, seed: 417, eye: 0xff3020, out: [520, 700], dep: [95, 135], line: 3, lure: 0, bait: 'Whole squid', part: ['Night'], sky: ['storm'], when: 'Night, in a storm', needs: ['Night', 'Heavy rain and strong wind'], trick: 'thrash', way: 'dash',
+  north: { name: 'Stormjaw', kind: SHARK, kg: 420, pay: 5000, s: 9, fi: 1, hue: 205, finHue: 0, seed: 417, eye: 0xff3020, out: [520, 700], dep: [95, 135], line: 3, lure: 0, bait: 'Whole squid', part: ['Night'], sky: ['storm'], when: 'Night, in a storm', needs: ['Night', 'Heavy rain and strong wind'], trick: 'thrash', way: 'dash',
     lore: 'A scarred old shark that only rises when the weather is at its worst.' },
-  arctic: { name: 'The Pale Queen', kind: SQUID, kg: 510, s: 9.5, fi: 5, hue: 190, finHue: 30, seed: 88, eye: 0x7dffe0, at: (u, v) => { const n = noise(u * .14, v * .14); return [185 + n * 40, 28, 70 + n * 24]; }, out: [870, 990], dep: [200, 255], line: 5, lure: 0, bait: 'Salmon belly', part: ['Night'], sky: ['clear'], when: 'Clear, calm night', needs: ['Night', 'Clear sky and calm wind, under the northern lights'], trick: 'ink', way: 'ink',
+  arctic: { name: 'The Pale Queen', kind: SQUID, kg: 510, pay: 15000, s: 9.5, fi: 5, hue: 190, finHue: 30, seed: 88, eye: 0x7dffe0, at: (u, v) => { const n = noise(u * .14, v * .14); return [185 + n * 40, 28, 70 + n * 24]; }, out: [870, 990], dep: [200, 255], line: 5, lure: 0, bait: 'Salmon belly', part: ['Night'], sky: ['clear'], when: 'Clear, calm night', needs: ['Night', 'Clear sky and calm wind, under the northern lights'], trick: 'ink', way: 'ink',
     lore: 'A giant squid that drifts up from the dark to look at the northern lights.' },
-  tropic: { name: 'The Monsoon King', kind: BILL, kg: 460, s: 8.5, fi: 7, hue: 45, finHue: 20, seed: 233, eye: 0xffd040, out: [760, 960], dep: [40, 80], line: 2, lure: 3, bait: 'Bonito', part: ['Dawn', 'Dusk'], sky: ['rain', 'storm'], when: 'Dawn or dusk, in the rain', needs: ['Dawn or dusk', 'Rain'], trick: 'leap', way: 'leap',
+  tropic: { name: 'The Monsoon King', kind: BILL, kg: 460, pay: 30000, s: 8.5, fi: 7, hue: 45, finHue: 20, seed: 233, eye: 0xffd040, out: [760, 960], dep: [40, 80], line: 2, lure: 3, bait: 'Bonito', part: ['Dawn', 'Dusk'], sky: ['rain', 'storm'], when: 'Dawn or dusk, in the rain', needs: ['Dawn or dusk', 'Rain'], trick: 'leap', way: 'leap',
     lore: 'A golden marlin that chases the rain in at dawn and dusk, and leaps higher than your mast.' },
-  dino: { name: 'Kronos', kind: SHARK, kg: 640, s: 10, fi: 1, hue: 150, finHue: 0, seed: 301, eye: 0xffc22a, at: (u, v) => { const n = noise(u * .3, v * .3); return [150 + n * 30, 26, n > .55 ? 40 : 27]; }, out: [960, 1080], dep: [225, 270], line: 6, lure: 4, bait: 'Ichthyosaur tail', part: ['Day'], sky: ['gale', 'storm'], when: 'By day, in a strong wind', needs: ['Daytime', 'Strong wind'], trick: 'roll', way: 'twist',
+  dino: { name: 'Kronos', kind: SHARK, kg: 640, pay: 60000, s: 10, fi: 1, hue: 150, finHue: 0, seed: 301, eye: 0xffc22a, at: (u, v) => { const n = noise(u * .3, v * .3); return [150 + n * 30, 26, n > .55 ? 40 : 27]; }, out: [960, 1080], dep: [225, 270], line: 6, lure: 4, bait: 'Ichthyosaur tail', part: ['Day'], sky: ['gale', 'storm'], when: 'By day, in a strong wind', needs: ['Daytime', 'Strong wind'], trick: 'roll', way: 'twist',
     lore: 'A sea reptile that is nearly half jaws. It hunts by day, when the wind whips the sea up, and rolls to tear the bait away.' },
 };
 const bossRec = k => (save.boss ??= {})[k] ??= { wins: 0, kg: 0, worn: 0, away: 0 }; // worn: how tired earlier fights have left it; away: the spell it comes back in
@@ -2992,7 +3000,7 @@ const spotOf = (k, n) => { const b = BOSS[k], d = Math.floor((n + 1) / 8); retur
 const bossFin = b => b.at ? { ...FIN[b.fi], at: b.at } : FIN[b.fi]; // its own skin, filed under the nearest finish
 function makeBoss(k) {
   const b = BOSS[k], kg = Math.round(b.kg * (1 + rankOf(k) * .12)), at = spotOf(k, spell()), rows = SHAPES[b.kind].rows, w = rows[0].length * b.s;
-  const f = { boss: k, rar: 4, kg, fi: b.fi, fin: bossFin(b), hue: b.hue, seed: b.seed, finHue: b.finHue, rows, kind: b.kind, s: b.s * (1 + rankOf(k) * .03), value: kg * MULT[4], ...cut(b.seed), sp: b.name, name: 'Legendary ' + b.name.replace('The ', ''), sea: k, minX: 0, x: at - w / 2, y: (b.dep[0] + b.dep[1]) / 2 * M, vx: 20, ph: 0, home: at - w / 2, homeY: (b.dep[0] + b.dep[1]) / 2 * M };
+  const f = { boss: k, rar: 4, kg, fi: b.fi, fin: bossFin(b), hue: b.hue, seed: b.seed, finHue: b.finHue, rows, kind: b.kind, s: b.s * (1 + rankOf(k) * .03), value: Math.round((b.pay || kg * 50) * (1 + rankOf(k) * .12)), ...cut(b.seed), sp: b.name, name: 'Legendary ' + b.name.replace('The ', ''), sea: k, minX: 0, x: at - w / 2, y: (b.dep[0] + b.dep[1]) / 2 * M, vx: 20, ph: 0, home: at - w / 2, homeY: (b.dep[0] + b.dep[1]) / 2 * M };
   f.dz = -fz(f); return f;
 }
 // It circles its own patch of sea until something it wants comes down.
@@ -5564,21 +5572,21 @@ const waters = on => {
   box.textContent = ''; const d = el('div', '', null, box), next = nextWater(); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Waters'); el('h2', '', 'Waters', d); if (next) el('p', 'purse', 'You have £' + save.coins.toLocaleString(), d);
   const row = (k, cls, end) => { const b = el('button', cls, null, d), s = el('span', '', SEA[k].name, b); s.append(document.createElement('br')); el('small', '', WTIP[k], s); el('b', '', end, b); b.style.setProperty('--c', WCOL[k]); return b; };
   for (const k of WATERS) if (isOpen(k)) row(k, k === seaNow() ? 'here' : '', k === seaNow() ? 'You are here' : 'Go').addEventListener('click', () => { waters(false); menu(false); if (k !== seaNow()) seaPick(k); });
-    else row(k, k === next ? 'next' : 'shut', '£' + TOLL[k].toLocaleString()).disabled = true;
-  if (next) { const short = TOLL[next] - save.coins, b = el('button', 'go', short > 0 ? '£' + short.toLocaleString() + ' more to open the ' + SEA[next].name : 'Open the ' + SEA[next].name + ' · £' + TOLL[next].toLocaleString(), d); b.disabled = short > 0; b.addEventListener('click', () => openWater(next)); }
+    else row(k, k === next ? 'next' : 'shut', '£' + tollOf(k).toLocaleString()).disabled = true;
+  if (next) { const short = tollOf(next) - save.coins, b = el('button', 'go', short > 0 ? '£' + short.toLocaleString() + ' more to open the ' + SEA[next].name : 'Open the ' + SEA[next].name + ' · £' + tollOf(next).toLocaleString(), d); b.disabled = short > 0; b.addEventListener('click', () => openWater(next)); }
   el('button', 'no', 'Close', d).addEventListener('click', () => waters(false)); (d.querySelector('.go:not(:disabled)') || d.lastChild).focus({ preventScroll: true });
 };
 let newsOff = 0;
 const banner = (big, small) => { const n = $('fg-new'); n.textContent = ''; el('b', '', big, n); el('small', '', small, n); n.hidden = false; clearTimeout(newsOff); newsOff = setTimeout(() => { n.hidden = true; }, 3800); };
 const openWater = k => {
-  if (k !== nextWater() || save.coins < TOLL[k] || daily || state !== 'idle') return; save.coins -= TOLL[k]; save.open = [...save.open, k]; waters(false); menu(false); seaPick(k); shop(); hud(); fx('sell', [20, 40, 20, 40, 60]);
+  if (k !== nextWater() || save.coins < tollOf(k) || daily || state !== 'idle') return; save.coins -= tollOf(k); save.open = [...save.open, k]; waters(false); menu(false); seaPick(k); shop(); hud(); fx('sell', [20, 40, 20, 40, 60]);
   banner(SEA[k].name + ' open', WTIP[k]);
 };
 $('fg-m-sea').addEventListener('click', () => waters(true));
 $('fg-waters').addEventListener('keydown', e => { if (e.key === 'Escape') waters(false); });
 const seaPick = k => {
   if (daily) return msg(busy()); if (!isOpen(k)) return waters(true); const from = FRESH[save.sea], moved = save.sea !== k; save.sea = k; reveal = []; going = false; sale = null;
-  if (moved && (from || FRESH[k])) begin(); store(); stock(); $('fg-m-sea').lastElementChild.textContent = SEA[k].name; msg(SEA[k].name + ' · its own fish.'); draw(); if (running) R?.ready();
+  if (moved && (from || FRESH[k])) begin(); store(); stock(); shop(); $('fg-m-sea').lastElementChild.textContent = SEA[k].name; msg(SEA[k].name + ' · its own fish.'); draw(); if (running) R?.ready();
 };
 const trial = () => { for (const b of $('fg-trial').children || []) b.setAttribute('aria-pressed', b.dataset.view ? b.dataset.view === view : b.dataset.opt === 'fight' ? fightOn : b.dataset.opt === 'lure' ? lureMode : manual); };
 for (const b of $('fg-trial').children || []) b.addEventListener('click', () => {
@@ -5615,13 +5623,16 @@ const action = () => {
   else if (manual && state === 'up') state = 'down';
   hud();
 };
+// Why an upgrade would do nothing in this water, or '' if it would help. Fresh water is never dark enough for a torch, nor deeper than a short line.
+const idleHere = k => !fw() ? '' : k === 'torch' ? 'Never dark enough here for a torch' : k === 'line' && LINE[save.line] >= fw().deep ? 'Yours reaches the bottom here' : '';
 const buy = k => {
   const u = UP[k], cost = u.cost[save[k]];
   if (state !== 'idle') msg('Reel in first.');
   else if (daily) msg(busy());
   else if (cost === undefined) msg('That is already the best one.');
+  else if (idleHere(k)) msg(idleHere(k) + '. Save your money for the sea.');
   else if (save.coins < cost) msg('You need £' + (cost - save.coins).toLocaleString() + ' more for that.');
-  else { save.coins -= cost; save[k]++; msg(u.name + ' upgraded · ' + u.label(save[k]) + '.' + (k === 'line' ? fw() ? LINE[save.line - 1] >= fw().deep ? ' The ' + SEA[seaNow()].name.toLowerCase() + ' is not this deep: it will count out at sea.' : '' : ' Sail ' + Math.ceil(wallAt(Math.min(LINE[save.line], 2985)) / M).toLocaleString() + ' m out to use all of it.' : k === 'torch' ? ' In the dark, fish see your bait from further off.' : '')); store(); stock(); draw(); }
+  else { save.coins -= cost; save[k]++; msg(u.name + ' upgraded · ' + u.label(save[k]) + '.' + (k === 'line' ? fw() ? '' : ' Sail ' + Math.ceil(wallAt(Math.min(LINE[save.line], 2985)) / M).toLocaleString() + ' m out to use all of it.' : k === 'torch' ? ' In the dark, fish see your bait from further off.' : '')); store(); stock(); draw(); }
   hud(); shop();
 };
 // One press, from the picture, the red button or the keyboard. It winds up a cast, thrown when it is let go, or it takes hold of the reel; the press that casts never reels.
@@ -6175,8 +6186,8 @@ $('fg-orders').addEventListener('keydown', e => { if (e.key === 'Escape') goalSh
 // Outfits and accessories are sold and worn apart: one of each at a time. [outfit, its accessory, price of each, perk, how much each half gives].
 // An outfit worn with its own accessory gives both halves. The parrot has no outfit. To add one, give it a line here and its boxes in WEAR.
 const RIGS = {
-  wader: ['Pond waders', 'Straw hat', 40, 'see', 2], monger: ['Fishmonger', 'Boater', 150, 'sale', .1], skipper: ['Skipper', "Captain's hat", 450, 'boat', .25], viking: ['Viking', 'Horned helmet', 1250, 'beat', .15],
-  parrot: ['', 'Parrot', 1800, 'see', 3], parka: ['Ice parka', 'Fur hood', 2250, 'line', .2], diver: ['Deep diver', 'Diving helmet', 3500, 'dark', 5], shark: ['Shark suit', 'Shark hood', 6000, 'thief', .5], pirate: ['Pirate', 'Pirate hat', 10000, 'luck', .15],
+  wader: ['Pond waders', 'Straw hat', 40, 'see', 2], monger: ['Fishmonger', 'Boater', 500, 'sale', .1], skipper: ['Skipper', "Captain's hat", 450, 'boat', .25], viking: ['Viking', 'Horned helmet', 1250, 'beat', .15],
+  parrot: ['', 'Parrot', 2500, 'see', 3], parka: ['Ice parka', 'Fur hood', 3500, 'line', .2], diver: ['Deep diver', 'Diving helmet', 8000, 'dark', 5], shark: ['Shark suit', 'Shark hood', 15000, 'thief', .5], pirate: ['Pirate', 'Pirate hat', 40000, 'luck', .15],
 };
 const pct = v => Math.round(v * 100) + '%';
 const PERKS = { see: v => 'Fish spot bait from ' + v + ' m further off', sale: v => 'The market pays you ' + pct(v) + ' more', boat: v => 'Your boat sails ' + pct(v) + ' faster', beat: v => 'Fish tire ' + pct(v) + ' sooner', line: v => 'Your line takes ' + pct(v) + ' more strain', dark: v => 'In the dark, fish spot bait from ' + v + ' m further off', thief: v => v >= 1 ? 'Sharks and orcas never steal your fish' : 'Sharks and orcas steal your fish ' + pct(v) + ' less often', luck: v => 'Rare fish turn up ' + pct(v) + ' more often' };
@@ -6223,17 +6234,17 @@ const BOATS = [
   { id: 'row', name: 'Rowing boat', price: 0, ice: 10, long: 3.3, fast: 0, cast: 0, tow: 1, L: 8, B: 1.4, pole: 5, line: [1.2, 4.2], say: 'Slow and small, but it floats' },
   { id: 'cabin', name: 'Cabin boat', price: 300, ice: 18, long: 3.3, fast: 1.2, cast: 1, tow: 1, L: 11, B: 1.8, pole: 6.6, line: [1.6, 5.8], say: 'A good little all-rounder' },
   { id: 'speed', name: 'Speedboat', price: 1500, ice: 12, long: 3.3, fast: 5, cast: 2, tow: 1, L: 12, B: 1.65, pole: 5.4, line: [2, 4.6], say: 'The fastest thing on the water, with a small hold' },
-  { id: 'tug', name: 'Tug', price: 4000, ice: 35, long: 4, fast: 2.2, cast: 3, tow: .2, L: 12.5, B: 2.5, pole: 8.2, line: [2.2, 7.8], say: 'So strong that giants in tow hardly slow it down' },
-  { id: 'trawl', name: 'Trawler', price: 12000, ice: 80, long: 6, fast: 2.6, cast: 4, tow: 1, L: 19, B: 2.7, pole: 10, line: [3.3, 8.6], say: 'A huge hold, where even most giants fit' },
-  { id: 'galleon', name: 'Galleon', price: 40000, ice: 150, long: 6, fast: 3.6, cast: 5, tow: 1, L: 22, B: 2.9, pole: 9.4, line: [-2.6, 11.2], say: 'Two masts, cannons, and room for everything' },
+  { id: 'tug', name: 'Tug', price: 6000, ice: 35, long: 4, fast: 2.2, cast: 3, tow: .2, L: 12.5, B: 2.5, pole: 8.2, line: [2.2, 7.8], say: 'So strong that giants in tow hardly slow it down' },
+  { id: 'trawl', name: 'Trawler', price: 30000, ice: 80, long: 6, fast: 2.6, cast: 4, tow: 1, L: 19, B: 2.7, pole: 10, line: [3.3, 8.6], say: 'A huge hold, where even most giants fit' },
+  { id: 'galleon', name: 'Galleon', price: 180000, ice: 150, long: 6, fast: 3.6, cast: 5, tow: 1, L: 22, B: 2.9, pole: 9.4, line: [-2.6, 11.2], say: 'Two masts, cannons, and room for everything' },
 ];
 // Paint: the colours of the hull, the trim, the house and the roof. gloss shines, jaws has teeth along the bow, orca has its white patches.
 const PAINTS = [
   { id: 'red', name: 'Harbour red', price: 0, c: [0xc23b2e, 0xf0e6cf, 0x2f8f94, 0xc23b2e] }, { id: 'navy', name: 'Navy and white', price: 100, c: [0x1f3f78, 0xf6f4ec, 0xf6f4ec, 0x1f3f78] }, { id: 'mint', name: 'Mint and coral', price: 200, c: [0x6fcfb0, 0xfff3e0, 0xf08070, 0xfff3e0] },
   { id: 'sun', name: 'Sunny yellow', price: 300, c: [0xf2bd2c, 0x2a3136, 0xf6f4ec, 0x2a3136] }, { id: 'green', name: 'Racing green', price: 500, c: [0x1e5a3c, 0xe2b84a, 0xf0e6cf, 0x1e5a3c] }, { id: 'pink', name: 'Hot pink', price: 700, c: [0xe8518f, 0xffffff, 0x6fd3e8, 0xe8518f] },
-  { id: 'orca', name: 'Killer whale', price: 1500, c: [0x15191d, 0xf6f8f8, 0x15191d, 0xf6f8f8] }, { id: 'jaws', name: 'Shark bite', price: 4000, c: [0x6d818d, 0xdfe7ea, 0x54656f, 0x3d4a52] }, { id: 'gold', name: 'Solid gold', price: 25000, c: [0xe8b530, 0xffe08a, 0xffd35c, 0xc98f1a] },
+  { id: 'orca', name: 'Killer whale', price: 1500, c: [0x15191d, 0xf6f8f8, 0x15191d, 0xf6f8f8] }, { id: 'jaws', name: 'Shark bite', price: 4000, c: [0x6d818d, 0xdfe7ea, 0x54656f, 0x3d4a52] }, { id: 'gold', name: 'Solid gold', price: 100000, c: [0xe8b530, 0xffe08a, 0xffd35c, 0xc98f1a] },
 ];
-const HEADS = [{ id: '', name: 'No figurehead', price: 0 }, { id: 'cod', name: 'Golden cod', price: 300 }, { id: 'gull', name: 'Seagull', price: 500 }, { id: 'octo', name: 'Octopus', price: 1500 }, { id: 'shark', name: 'Shark', price: 3000 }, { id: 'skull', name: 'Skull', price: 5000 }, { id: 'dragon', name: 'Dragon', price: 12000 }];
+const HEADS = [{ id: '', name: 'No figurehead', price: 0 }, { id: 'cod', name: 'Golden cod', price: 300 }, { id: 'gull', name: 'Seagull', price: 500 }, { id: 'octo', name: 'Octopus', price: 1500 }, { id: 'shark', name: 'Shark', price: 3000 }, { id: 'skull', name: 'Skull', price: 5000 }, { id: 'dragon', name: 'Dragon', price: 20000 }];
 const ENSIGNS = [{ id: '', name: 'No flag', price: 0 }, { id: 'fish', name: 'Fish', price: 50 }, { id: 'stripe', name: 'Stripes', price: 100 }, { id: 'anchor', name: 'Anchor', price: 200 }, { id: 'heart', name: 'Heart', price: 200 }, { id: 'jack', name: 'Union Jack', price: 300 }, { id: 'skull', name: 'Skull and bones', price: 1000 }, { id: 'crown', name: 'Crown', price: 8000 }];
 // Flags are 14 by 9 blocks: the cloth's colour, then its rows. A dot, or nothing, is bare cloth.
 const DYES = { r: 0xc8102e, w: 0xf6f4ec, b: 0x1b3a7a, k: 0x15181c, y: 0xffcf3f, g: 0x2f8f5a, t: 0x2f8f94, p: 0xe8518f };
@@ -6341,7 +6352,7 @@ function tackleDraw() {
   if (!atShop) { btn('main buy', 'Done', row, () => tackleShow('')); }
   else {
     const b = btn('main ' + (own ? 'use' : 'buy'), own ? inUse(n) ? 'In use' : 'Use it' : save.coins < c ? '\u00A3' + (c - save.coins).toLocaleString() + ' more to buy it' : 'Buy it \u00B7 \u00A3' + c.toLocaleString(), row, () => own ? tackleUse(n) : tackleBuy(n)); b.disabled = own ? inUse(n) : save.coins < c;
-    if (kit.tab === 'lines') { const l = save.line, cost = UP.line.cost[l]; if (cost) btn('more', 'Longer: ' + UP.line.label(l) + ' \u2192 ' + UP.line.label(l + 1) + ' \u00B7 \u00A3' + cost.toLocaleString(), row, () => { buy('line'); tackleDraw(); }).disabled = save.coins < cost; }
+    if (kit.tab === 'lines') { const l = save.line, cost = UP.line.cost[l]; if (cost && !idleHere('line')) btn('more', 'Longer: ' + UP.line.label(l) + ' \u2192 ' + UP.line.label(l + 1) + ' \u00B7 \u00A3' + cost.toLocaleString(), row, () => { buy('line'); tackleDraw(); }).disabled = save.coins < cost; }
   }
   list.scrollTop = top; if (was) box.querySelector('[data-n="' + was + '"]')?.focus({ preventScroll: true });
 }
@@ -6363,7 +6374,7 @@ globalThis.addEventListener?.('keydown', e => { if (!kit.open) return; if (e.key
 // ---- The harbour hut ----
 // A home on the shore. Outside it grows in four stages and your heaviest catches hang there by themselves. Inside is the trophy room: boards for the catches you pick, and furniture to buy.
 // save.hut = stage; ex: what stands outside; own: furniture, 1 in the room and -1 put away; hung: the species ('sea|name') on each board. It earns nothing and changes no fishing.
-const STAGES = [['Fishing shack', 0], ['Cabin', 2500, 'A porch, five boards inside, and your heaviest catch over the door'], ['Boathouse', 15000, 'Seven boards inside, a giant on the gable, and five on the rack'], ['Lighthouse', 60000, 'The tallest thing in the harbour']];
+const STAGES = [['Fishing shack', 0], ['Cabin', 2500, 'A porch, five boards inside, and your heaviest catch over the door'], ['Boathouse', 20000, 'Seven boards inside, a giant on the gable, and five on the rack'], ['Lighthouse', 150000, 'The tallest thing in the harbour']];
 const EXTRAS = { lights: ['String lights', 300], garden: ['Flower boxes', 250], seats: ['Deck chairs', 200], pole: ['Badge flagpole', 500] };
 const ROOMS = [[0xb98a58, 0x4f3626], [0xe9e2d0, 0x8a5f3a], [0x4d7f92, 0x8a5f3a], [0x2f4260, 0xc9a878]]; // walls and floor of each stage
 // Furniture: name, price, on the wall or not, x, then z on the floor or y on the wall, how far it is turned, and how high it hangs.
@@ -6489,6 +6500,7 @@ $('fg-cat').addEventListener('keydown', e => { if (e.key === 'Escape') CAT.show(
 const boot = d => {
   const old = Object.keys(stored).length || Object.keys(d).length; Object.assign(save, d, stored); save.hold ??= []; ship();
   save.open ??= old ? WATERS.slice(0, 5) : ['pond']; save.sea ??= old ? 'north' : 'pond'; // anyone who played before the pond keeps the five waters there were then
+  save.promise ??= old && nextWater() || '';
   save.landed ??= Object.values(save.log.sp || {}).reduce((a, s) => a + s.n * s.kg * .4, 0); // from before strength was counted: a fair guess from each kind's number and its record
   begin();
   if (!save.blocky) { delete save.style; save.blocky = 1; } // once, when the blocky look came in: everyone starts on it, and can still change back
