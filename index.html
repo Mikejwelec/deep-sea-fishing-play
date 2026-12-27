@@ -810,7 +810,7 @@ body *{text-transform:none!important;letter-spacing:0!important}
 <div><dt>New waters</dt><dd>Everyone starts in the pond, on the pontoon: hold the left and right arrows to walk along it, up and down to change sides. Your boat waits for the river. Save up to open the river, then the North sea, the Arctic, the Tropics and the Prehistoric sea, from Waters in the menu. An open water stays open and you can go back whenever you like.</dd></div>
 <div><dt>Go deeper</dt><dd>At sea, buy longer line and better scent, get a faster boat, and sail further out for deeper water: past the shelf the sea bed drops in cliffs, all the way to 3,000 m. Down there it is pitch black, so fit a torch to the hook and buy brighter ones. Fish in the dark come to the light. A heavier sinker gets the lure down faster. Bigger fish only take bigger bait, and the Collection shows what each one you have landed likes.</dd></div>
 <div><dt>Strength</dt><dd>Every kilo you land makes you stronger, and each strength point throws 15% further. It does not count in the daily fish-off.</dd></div>
-<div><dt>Vision</dt><dd>Every new kind of fish you land sharpens your eyes, and each vision point shows you 12% further through murky water. In the dark of the deep only a torch helps. It does not count in the daily fish-off.</dd></div>
+<div><dt>Vision</dt><dd>Every new kind of fish you land sharpens your eyes, and each vision point clears more of the murk round your hook. Past that, fish and weed are only dark shapes. The Tropics are clear already. In the dark of the deep only a torch helps. It does not count in the daily fish-off.</dd></div>
 <div><dt>Challenge a mate</dt><dd>Send any catch as a link. Your mate gets one cast in the same water, with the same gear, to land a heavier one. An empty hook does not count as the cast.</dd></div>
 <div><dt>Weekend contest</dt><dd>Every Saturday and Sunday there is one fish to go for, in the same water and with the same gear for everyone. You get ten casts, the heaviest counts, and there are medals for the big ones. An empty hook does not count as a cast.</dd></div>
 <div><dt>Hunt the boss</dt><dd>Each sea has one, and it only comes up in its own weather and at its own time. Boss hunt in the menu shows the forecast, and resting passes the time. Sail to the circling gulls. The daily fish-off has no bosses or weather, and gives everyone the same sea, the same gear and five casts.</dd></div>
@@ -829,11 +829,11 @@ let R = null;
 const fit = () => R?.fit();
 const LINE = [25, 50, 90, 140, 200, 300, 480, 800, 1300, 2000, 3000];
 // The sinkers: how many times faster the lure drops with each.
-const WEIGHT = [1, 1.4, 1.8, 2.3, 2.9, 3.6];
+const WEIGHT = [.6, 1.4, 1.8, 2.3, 2.9, 3.6];
 const UP = {
   line: { cost: [40, 100, 250, 600, 1200, 5000, 12000, 25000, 60000, 130000], name: 'Line', label: l => LINE[l].toLocaleString() + ' m' },
   lure: { cost: [60, 180, 500, 1800, 8000], name: 'Scent', label: l => 'level ' + (l + 1) },
-  sinker: { cost: [50, 200, 800, 4000, 18000], name: 'Sinker', label: l => ['none', 'split shot', '2 oz lead', '8 oz lead', '2 lb lead', 'cannonball'][l] + (l ? ' · sinks ×' + WEIGHT[l] : '') },
+  sinker: { cost: [50, 200, 800, 4000, 18000], name: 'Sinker', label: l => ['none', 'split shot', '2 oz lead', '8 oz lead', '2 lb lead', 'cannonball'][l] + (l ? ' · sinks ×' + (WEIGHT[l] / WEIGHT[0]).toFixed(1) : '') },
   torch: { cost: [150, 500, 2000, 8000, 25000], name: 'Torch', label: l => ['none', 'penlight', 'dive torch', 'floodlight', 'searchlight', 'deep sun'][l] },
 };
 const ZONES = [
@@ -1264,6 +1264,8 @@ const maxD = () => Math.min(daily?.deep || (digging() ? Math.max(200, LINE[gear(
 const STRONG = [3, 12, 40, 100, 250, 600, 1500, 4000], arm = () => STRONG.filter(k => save.landed >= k).length, strong = () => daily ? 1 : 1 + arm() * .15;
 // Vision: every new kind of fish landed trains the eye, and at each of these totals it gains a point. A point shows 12% further through murky water. Nobody has any in the fish-off.
 const SHARP = [3, 8, 15, 25, 40, 60, 90, 130], kinds = () => Object.keys(save.log.sp || {}).length, sharpEye = () => SHARP.filter(k => kinds() >= k).length, vision = () => daily ? 1 : 1 + sharpEye() * .12;
+// Murk: round the hook the water is clear for so many metres, and past that things are only dark shapes. [metres with no vision, how thick it is, 0 to 1]. Each vision point clears 30% more. The fish-off is the same for everyone: as if they had 4 points.
+const MURK = { pond: [8, .97], river: [9, .95], north: [12, .7], arctic: [12, .7], dino: [13, .75] }, clearFor = () => (MURK[seaNow()]?.[0] || 0) * (1 + (daily ? 4 : sharpEye()) * .3);
 const casts = () => daily ? DAY.boat : myBoat().cast, sp = () => (.5 + (daily ? DAY.boat : myBoat().fast) * .3) * (1 + perk('boat')), rx = () => 20 * M * (1 + casts() * .2) * strong() * (COOK.has('far') ? 1.5 : 1), rz = () => rx() / M * .7;
 // How dark it is at a depth, 0 to 1, and how many metres further off fish notice a lure with the torch on it. By daylight the torch makes no difference.
 const darkAt = d => clamp((d - 60) / 140, 0, 1), beamPull = () => ((gear().torch || 0) * 1.5 + perk('dark')) * darkAt(depth);
@@ -3415,7 +3417,7 @@ function shop() {
   // Strength and vision are earned, not bought, so their cards are not buttons.
   const skill = (id, n, all, text) => { $(id + '-c').textContent = n + '/' + all.length; $(id + '-t').textContent = text; $(id + '-p').innerHTML = all.map((_, i) => `<i style="width:8px;height:8px;border-radius:2px;background:${i < n ? '#4fb56f' : 'rgba(255,255,255,.12)'}"></i>`).join(''); };
   { const n = arm(); skill('fg-arm', n, STRONG, 'Throws ' + Math.round(rx() / M) + ' m · ' + (n >= STRONG.length ? 'full strength' : 'next after ' + Math.ceil(STRONG[n] - save.landed).toLocaleString() + ' kg more fish')); }
-  { const n = sharpEye(), left = SHARP[n] - kinds(); skill('fg-sight', n, SHARP, (n ? 'See ' + n * 12 + '% further' : 'See further in murky water') + ' · ' + (n >= SHARP.length ? 'eagle eyes' : 'next after ' + left + ' new kind' + (left > 1 ? 's' : '') + ' of fish')); }
+  { const n = sharpEye(), left = SHARP[n] - kinds(); skill('fg-sight', n, SHARP, (MURK[seaNow()] && !daily ? 'Clear for ' + Math.round(clearFor()) + ' m round the hook' : 'See further in murky water') + ' · ' + (n >= SHARP.length ? 'eagle eyes' : 'next after ' + left + ' new kind' + (left > 1 ? 's' : '') + ' of fish')); }
   for (const k in UP) {
     const l = save[k], u = UP[k], cost = u.cost[l];
     $('fg-' + k + '-t').textContent = cost === undefined ? 'Maxed · ' + u.label(l) : idleHere(k) || 'Next · ' + u.label(l + 1);
@@ -3431,7 +3433,7 @@ function land() {
   state = 'idle'; auto = false; hooked.sort((a, b) => b.value - a.value); const snapped = broke, got = find; broke = find = null; grounded = false; if (daily?.duel) return landDare(); if (daily?.cup) return landCup();
   for (const f of hooked) if (f.hooks) { f.won = Math.round(f.value * .5 * f.hooks); f.value += f.won; forget(f); tell('hookback'); } // the hook is won back
   if (hooked.length && step1() !== 3 && !lesson) learn();
-  const saw = sharpEye(); for (const f of hooked) remember(f); if (sharpEye() > saw) prizes.push(['sight', 'Vision ' + sharpEye(), 'Your eyes are sharper. You see ' + sharpEye() * 12 + '% further through murky water now.']); if (step1() > 4) tackleLesson(hooked); goalsLanded(hooked, lost.length > 0); JR.landed(hooked); if (hooked.length) fx('hit', [20, 50, 40]);
+  const saw = sharpEye(); for (const f of hooked) remember(f); if (sharpEye() > saw) prizes.push(['sight', 'Vision ' + sharpEye(), 'Your eyes are sharper. ' + (MURK[seaNow()] ? 'The water is clear for ' + Math.round(clearFor()) + ' m round your hook now.' : 'You see further through murky water now.')]); if (step1() > 4) tackleLesson(hooked); goalsLanded(hooked, lost.length > 0); JR.landed(hooked); if (hooked.length) fx('hit', [20, 50, 40]);
   const total = hooked.reduce((a, f) => a + f.value, 0);
   // The collection: totals, the 12 most valuable catches, and the best fish of each finish. A record holds just enough to draw the fish again.
   const L = save.log;
@@ -3532,7 +3534,7 @@ const bedStep = (dt, reel, tap) => {
 };
 // The find comes aboard: a few coins for it, and it is counted.
 const keepFind = g => { const n = (save.finds ??= {})[g.k] = (save.finds[g.k] || 0) + 1, name = FINDS[g.k][0]; save.coins += g.v; save.log.earned += g.v; dugUp = { ...g, at: clock }; restAt = clock; const small = (g.v ? 'Worth £' + g.v.toLocaleString() : 'Back it goes') + (n > 1 ? ' · your ' + nthOf(n) : ' · first one'); banner(name, small); msg(name + '. ' + (g.v ? 'Worth £' + g.v.toLocaleString() + '.' : 'Back it goes.'), true); fx('hit', [20, 40, 20]); };
-const sinkBy = () => { if (GHO.ph) return 9; if (digging()) return 15; const v = 4.5 + Math.min(maxD(), 480) * .03 + (maxD() > 480 ? clamp((depth - 150) * .08, 0, 92) : 0); return Math.min(v * WEIGHT[gear().sinker || 0], Math.max(v, maxD() / 2.5)); };
+const sinkBy = () => { if (GHO.ph) return 9; if (digging()) return 15; const v = 4.5 + Math.min(maxD(), 480) * .03 + (maxD() > 480 ? clamp((depth - 150) * .08, 0, 92) : 0); return Math.min(v * (daily ? 1 : WEIGHT[save.sinker || 0]) /* the fish-off keeps its own speed */, Math.max(v, maxD() / 2.5)); };
 const reelIn = () => BOT.ph === 'haul' ? 12 : BOT.ph === 'pull' ? 14 : digging() ? 45 : Math.min(260, (8 + Math.min(maxD(), 480) * .06) * (hooked.length || find ? 2.2 : 1) + (Math.max(0, depth - 300) * .25 + Math.max(0, Math.abs(hx - boatX) / M - 100) * .5) * (hooked.length || find ? 1 : clamp((heldT - 1.5) / 3, 0, 1)));
 // Out past the shelf the cliffs are sheer. A lure or a fish drawn towards the shore slides up the face of one, not through it.
 const offCliff = () => { if (depth > 380) { const x = wallAt(depth - (daily ? 0 : 8)); /* the drawn bed has hollows that go a little deeper than the slope */ if (hx < x) { hx = tr = x; aim = Math.max(aim, x); } } };
@@ -4224,7 +4226,7 @@ function make3d() {
   const ampAt = (x, z) => { const u = clamp((-45 - z) / 230, 0, 1); return U.uSwell.value * (.62 + .6 * clamp(x * M / WW, 0, 1)) * (1 + 1.9 * u * u * (3 - 2 * u)) * calmness; };
   const heave = (x, z) => { let px = x, pz = z, y = 0; for (let n = 0; n < 4; n++) { const A = ampAt(px, pz), c = Math.min(.95, 1.25 / A); let dx = 0, dz = 0; y = 0; for (const s of SWELL) { const p = s.k * (s.x * px + s.z * pz) - s.w * clock + s.f, q = Math.cos(p) * s.a * A * c; dx += s.x * q; dz += s.z * q; y += Math.sin(p) * s.a * A; } px = x - dx; pz = z - dz; } const w9 = U.uWhl.value; if (w9.w > .01) { const qx = x - w9.x, qz = z - w9.y, r = Math.hypot(qx, qz) / w9.z, ss = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; y *= 1 - ss(1.6, .9, r) * Math.min(1, w9.w / 8) * .75; if (r < 1.35) y += -w9.w * Math.pow(clamp(1 - r, 0, 1), 1.5) + Math.sin(Math.atan2(qz, qx) * 3 + Math.log(r + .06) * 6 + U.uSpin.value) * .055 * w9.w * ss(1.35, .85, r) * ss(0, .3, r); } return y; };
   const col3 = (r, g, b) => new T.Vector3(r, g, b);
-  const U = { uPeek: { value: new T.Vector4() }, uT: { value: 0 }, uSwell: { value: 1 }, uHaze: { value: 1 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) }, uAur: { value: 0 }, uShal: { value: new T.Vector4() }, uClear: { value: .5 }, uRkA: { value: col3(.20, .18, .17) }, uRkB: { value: col3(.62, .56, .48) }, uSand: { value: new T.Vector4() },
+  const U = { uHook: { value: new T.Vector4(0, 0, 0, 9) }, uMurk: { value: 0 }, uPeek: { value: new T.Vector4() }, uT: { value: 0 }, uSwell: { value: 1 }, uHaze: { value: 1 }, uN: { value: NOISE }, uSun: { value: col3(.34, .13, -.93).normalize() }, uZen: { value: col3(0, 0, 0) }, uHor: { value: col3(0, 0, 0) }, uSunC: { value: col3(0, 0, 0) }, uCld: { value: col3(0, 0, 0) }, uDeep: { value: col3(0, 0, 0) }, uScat: { value: col3(0, 0, 0) }, uCov: { value: .5 }, uTurf: { value: col3(.2, .24, .12) }, uAur: { value: 0 }, uShal: { value: new T.Vector4() }, uClear: { value: .5 }, uRkA: { value: col3(.20, .18, .17) }, uRkB: { value: col3(.62, .56, .48) }, uSand: { value: new T.Vector4() },
     uBg: { value: new T.Color() }, uUnder: { value: 0 }, uFog: { value: new T.Vector2(25, 175) }, uOp: { value: 1 }, uCtr: { value: new T.Vector2() }, uBoat: { value: new T.Vector4() }, uWake: { value: 0 }, uBlk: { value: 0 }, uAsp: { value: 1.8 }, uRay: { value: 0 }, uCalm: { value: 1 }, uFlow: { value: 0 }, uWhl: { value: new T.Vector4(0, 0, 44, 0) }, uSpin: { value: 0 } };
   const f1 = n => n.toFixed(5);
   // Blocky water: small blocks that ride the swell, each bobbing a little on its own. uBlk is 1 for it and 0 for the smooth water, which is still under Options.
@@ -4330,7 +4332,7 @@ function make3d() {
   const wet = (m, land, peek) => { if (peek) m.defines = { ...m.defines, PEEK: '' }; /* peek: it makes way for the lure on the bed */ m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, { uLand: { value: land || 0 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvec4 wq = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwq = instanceMatrix * wq;\n#endif\nvWp = (modelMatrix * wq).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec4 uPeek; uniform float uLand; uniform vec3 uTurf, uRkA, uRkB; uniform vec4 uSand;\n' + GL).replace('#include <fog_fragment>', `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec4 uPeek, uHook; uniform float uLand, uMurk; uniform vec3 uTurf, uRkA, uRkB; uniform vec4 uSand;\n' + GL).replace('#include <fog_fragment>', `
       vec3 wv = vWp - cameraPosition; float wd = length(wv); wv /= wd;
       #ifdef PEEK
       if (uPeek.w > .01) { vec3 ax = uPeek.xyz - cameraPosition; float al = length(ax); ax /= al; float at1 = dot(vWp - cameraPosition, ax); if (at1 < al - 1.2 && length(vWp - cameraPosition - ax * at1) < at1 * .27 * uPeek.w + 1.) discard; }
@@ -4349,7 +4351,10 @@ function make3d() {
         if (uBlk > .5) { vec2 g = floor((vWp.xz + vWp.y * .35 + .013) / 1.2) * 1.2; float a = flat2D(g * .021 + uT * vec2(.007, .004)).b * .6 + flat2D(g.yx * .067 - uT * vec2(.009, .006)).b * .4 + (hash2(g) - .5) * .08; ca = smoothstep(.53, .62, a) * .85; } // squares of light instead of ripples
         gl_FragColor.rgb += (diffuseColor.rgb * .8 + .06) * ca * ca * 3.4 * sun * clamp(up * 1.2 + .15, 0., 1.);
         gl_FragColor.rgb += murk(.6) * rim * .55 * exp(-dp / 90.);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, murkAt(wv), smoothstep(uFog.x, uFog.y, wd));
+        vec3 mk = murkAt(wv);
+        if (uMurk > .01) { float hd = distance(vWp, uHook.xyz) / uHook.w; // past the clear water round the hook: first a dark shape, then nothing
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, mk * .3, uMurk * .84 * smoothstep(.8, 1.9, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, uMurk * .9 * smoothstep(1.6, 5.5, hd)); }
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mk, smoothstep(uFog.x, uFog.y, wd));
       } else if (vWp.y > (uLand > .2 ? -8. : -.5)) gl_FragColor.rgb = mix(gl_FragColor.rgb, tone(sky(normalize(vec3(wv.x, .02, wv.z)), 0.)), 1. - exp(-pow(wd * uHaze / 560., 1.5)));
       else gl_FragColor.rgb = mix(gl_FragColor.rgb * .8, tone(uDeep + uScat * .12), clamp(-vWp.y / 85. + smoothstep(90., 260., wd), 0., .96));`);
   }; return m; };
@@ -5982,6 +5987,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     scene.fog.color.copy(bg); const far = cast ? clamp(eyeCam.position.distanceTo(eye) - 56, 0, 70) : 0; scene.fog.near = under ? 18 + far : 300; scene.fog.far = under ? far + Math.max(62, murky(water.sight[0] - d * water.sight[1], d)) * (1 + (vision() - 1) * (1 - darkAt(d))) /* in the black of the deep only the torch helps */ + (cast ? (gear().torch || 0) * (16 - 9 * DREAD.dark()) * darkAt(d) : 0) : 1400; // a brighter torch shows more of the dark
     // Out of the lantern's reach the deep is black: a fish is only a pair of eyes until it comes into the light. When the lantern dies there is nothing at all.
     if (under && cast) { const k = DREAD.dark(), o = DREAD.out; scene.fog.near = Math.min(scene.fog.far - 8, scene.fog.near + 12 * k) * (1 - .8 * o); scene.fog.far *= 1 - .7 * o; bg.multiplyScalar(1 - .75 * o); scene.fog.color.copy(bg); }
+    U.uHook.value.set(eye.x, eye.y, eye.z, clearFor() || 1); U.uMurk.value = under && cast ? (MURK[seaNow()]?.[1] || 0) * (1 - darkAt(depth)) : 0;
     U.uBg.value.copy(bg); U.uUnder.value = under ? 1 : 0; U.uFog.value.set((scene.fog.far - far) * .15 + far, scene.fog.far); U.uRay.value = under ? wthr.light * water.light[0] * (.4 + .6 * Math.min(1, d / 28)) : 0; rays.visible = under && d < 130; U.uAsp.value = eyeCam.aspect;
     dome.position.copy(eyeCam.position); WHL.ph ? U.uCtr.value.set(WHL.x0, WHL.z0) : U.uCtr.value.set(cx, boatZ + 6); spray.visible = !under;
     { const [L1, L2] = water.light; amb.intensity = under ? Math.max(.1 - .08 * DREAD.dark(), .5 * Math.min(1.2, L1 + .2) - d / (L2 * 3)) : .12; sun.intensity = under ? Math.max(0, L1 * (.9 - d / L2)) : water.aur ? .8 : 1.15; hemi.intensity = under ? Math.max(0, .4 * L1 - d / (L2 * 2)) : .75; const lit = under ? .45 + .55 * wthr.light : .3 + .7 * wthr.light; amb.intensity = amb.intensity * lit + wthr.flash * .5; sun.intensity *= lit; hemi.intensity = hemi.intensity * lit + (under ? 0 : wthr.flash); }
