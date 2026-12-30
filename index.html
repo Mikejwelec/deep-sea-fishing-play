@@ -1702,7 +1702,7 @@ const TOWS = 3;
 // Light fish are drawn small. heft: 0 for a fish of 100 g or less to 1 from 15 kg up, where nothing changes; great sharks and bosses are always 1.
 const heft = f => { if (f.boss || f.myth || GIANTS[f.sp]) return 1; const u = clamp(Math.log(Math.max(.01, f.kg || 1) / .1) / Math.log(150), 0, 1); return u * u * (3 - 2 * u); };
 // How much of its size f.s a fish is drawn at in the water. Only the picture shrinks: where a fish is, what it notices and how easy it is to tap still go by f.s, so bites and the fish-off are the same. One in a shoal is small already.
-const wee = f => { const low = f.shoal ? .8 : .64; return low + (1 - low) * heft(f); };
+const wee = f => { const low = f.shoal ? .8 : .64; return (low + (1 - low) * heft(f)) * (!f.boss && (f.far || HAUL.RUN.has(f.sp)) ? .5 : 1); }; // what the long fight is for is drawn nearer its true length beside the boat; only the drawing changes
 const longOf = f => (.62 + .9 * (f.boss ? f.kg : tame(f.kg)) ** .3) * bigOf(f.sp) ** .7 * (.38 + .62 * heft(f)); // how long a fish is next to the angler, in metres
 const tooBig = f => longOf(f) > myBoat().long, tied = () => save.hold.filter(tooBig);
 // How fast the boat still goes with what it tows: about two thirds with one great fish, and never less than a third. A tug feels only a fifth of it. The fish-off is sailed without them.
@@ -1779,7 +1779,7 @@ const OUTSEA = { FAR: 12000, SIDE: 4000, CELL: 1100, SEE: 1000, NEAR: 60, CASTS:
   small(d) { const l = this.SMALL[seaNow()]; return this.make(l[Math.floor(Math.random() * l.length)], [40, 40, 20, 0, 0], d); },
   giant(d, names = this.BIG[seaNow()]) { return this.make(names[Math.floor(Math.random() * names.length)], [0, 0, 34, 40, 26], d); },
   // A big one comes in from out of sight and goes for whatever is on the hook.
-  rise(names) { const d = clamp(depth, 5, Math.max(5, reach())), f = this.giant(d, names), a = Math.random() * 6.28; f.guest = f.mad = true; putAt(f, clamp(hx / M + Math.cos(a) * 70, 10, wide() / M - 10), d, hz + Math.sin(a) * 40 - 10); for (const o of fish) { o.shun = clock + 40; o.flee = 6; } /* the small ones get out of its way */ fish.push(f); caller = f; tell('deep-groan', { near: .5 }); fx('thud', [40, 60, 40]); return f; },
+  rise(names) { const d = clamp(depth, 5, Math.max(5, reach())), f = this.giant(d, names), a = Math.random() * 6.28; f.guest = f.mad = f.far = true; putAt(f, clamp(hx / M + Math.cos(a) * 70, 10, wide() / M - 10), d, hz + Math.sin(a) * 40 - 10); for (const o of fish) { o.shun = clock + 40; o.flee = 6; } /* the small ones get out of its way */ fish.push(f); caller = f; tell('deep-groan', { near: .5 }); fx('thud', [40, 60, 40]); return f; },
 };
 // Which fish likes which. Chop up one on the right and the one on the left comes to it from miles off. A fish nobody here cares for is still blood in the water.
 const LOVES = {
@@ -1812,7 +1812,7 @@ const HAUL = { SPOOL: 500,
   },
   to(g, ph, len) { const h = g.haul; h.ph = ph; h.t = 0; h.len = len; h.turn = h.yank = 0; g.leap = ph === 'jump'; g.long = len; g.surge = ph === 'run' || ph === 'jump' ? len : 0; },
   run(g, k = 1) { const h = g.haul; h.n++; g.dir = h.n > 1 && Math.random() < .3 ? g.dir : -g.dir; this.to(g, 'run', (4.2 + 3.4 * h.z + Math.random() * 1.5) * k); fx('run', [30, 25, 60]); },
-  leap(g) { const h = g.haul; g.leaps = (g.leaps || 0) + 1; this.to(g, 'jump', 1.5 + .4 * h.z); tell('leap'); if (!g.shown) { g.shown = true; shout(g.f.sp, true); } fx('hit', [30, 30, 90]); },
+  leap(g) { const h = g.haul; g.leaps = (g.leaps || 0) + 1; this.to(g, 'jump', 1.5 + .4 * h.z); tell('breach'); if (!g.shown) { g.shown = true; shout(g.f.sp, true); } fx('hit', [30, 30, 90]); },
   tow(g) { this.to(g, 'tow', 5.5 + 3 * Math.random() + 2 * g.haul.z); },
   next(g) { const h = g.haul, r = Math.random(); if (h.ph !== 'jump' && this.JUMP.has(g.f.sp) && r < (g.leaps ? .42 : .9)) this.leap(g); else if (h.ph === 'tow') this.run(g); else this.tow(g); },
   step(g, dt) {
@@ -6122,6 +6122,21 @@ function make3d() {
   const FN = 960, froth = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), wet(new T.MeshPhongMaterial({ color: 0xffffff, shininess: 0 })), FN), FROTH = [0xd4e2e4, 0xb9d2d6, 0xe6eeee, 0x9fc4ca].map(c => new T.Color(c)), flecks = [...Array(FN)].map(() => ({ l: 0 })), frothAt = new T.Object3D(); let nextFleck = 0, sailed = 0;
   froth.setColorAt(0, FROTH[0]); froth.frustumCulled = false; froth.count = 0; scene.add(froth);
   const fleck = (x, z, a, c, s, life) => Object.assign(flecks[nextFleck = (nextFleck + 1) % FN], { x, z, a, c, s, l: life, life, r: Math.random() * 3, h: Math.floor(Math.random() * 4) });
+  // The splash of a fish that jumps, in blocks: a crown thrown outwards, a column up the middle when it lands, water running off it in the air, and foam left on the sea. L is the length of the fish.
+  const DN = 620, drops = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshPhongMaterial({ color: 0xffffff, emissive: 0x5c7076, shininess: 30 }), DN), wetBits = [...Array(DN)].map(() => ({ l: 0 })); let nextWet = 0, column = null;
+  drops.setColorAt(0, FROTH[0]); drops.frustumCulled = false; drops.count = 0; scene.add(drops);
+  const drop = (x, y, z, a, b, c, s) => Object.assign(wetBits[nextWet = (nextWet + 1) % DN], { x, y, z, a, b, c, s, l: 3, h: Math.floor(Math.random() * 4) });
+  const splashAt = (x, z, L, big) => {
+    const n = big ? 170 : 90, y = heave(x, z);
+    for (let i = 0; i < n; i++) { const q = i * 2.4 + Math.random() * .5, r = L * (.1 + Math.random() * .12), up = Math.sqrt(32 * L * (big ? .4 : .24) * (.15 + Math.random() * .85)), out = L * (big ? .3 : .18) * (.5 + Math.random()); drop(x + Math.cos(q) * r, y, z + Math.sin(q) * r, Math.cos(q) * out, up, Math.sin(q) * out, L * (.012 + .035 * Math.random() ** 2)); }
+    for (let i = 0; i < (big ? 90 : 40); i++) { const q = i * 2.4, r = L * (.05 + Math.random() * .3), v = L * (big ? .28 : .16) * Math.random(); fleck(x + Math.cos(q) * r, z + Math.sin(q) * r, Math.cos(q) * v, Math.sin(q) * v, L * (.025 + .06 * Math.random()), 1.6 + Math.random() * 2.6); }
+    if (big) column = { x, z, L, t: .16 };
+  };
+  const dropStep = dt => {
+    if (column && dt && (column.t -= dt) <= 0) { const { x, z, L } = column, y = heave(x, z); column = null; for (let i = 0; i < 110; i++) { const q = i * 2.4, r = L * .07 * Math.random(); drop(x + Math.cos(q) * r, y, z + Math.sin(q) * r, Math.cos(q) * L * .07, Math.sqrt(32 * L * .8 * (.1 + Math.random() * .9)), Math.sin(q) * L * .07, L * (.014 + .04 * Math.random() ** 2)); } }
+    let n = 0; for (const o of wetBits) { if (o.l <= 0) continue; o.l -= dt; o.b -= 16 * dt; o.x += o.a * dt; o.y += o.b * dt; o.z += o.c * dt; if (o.b < 0 && o.y < heave(o.x, o.z)) { o.l = 0; if (o.s > .25) fleck(o.x, o.z, 0, 0, o.s, .8); continue; } frothAt.position.set(o.x, o.y, o.z); frothAt.rotation.set(0, 0, 0); frothAt.scale.setScalar(o.s); frothAt.updateMatrix(); drops.setColorAt(n, FROTH[o.h]); drops.setMatrixAt(n++, frothAt.matrix); }
+    drops.count = n; drops.visible = n > 0; drops.instanceMatrix.needsUpdate = true; if (drops.instanceColor) drops.instanceColor.needsUpdate = true;
+  };
   // x0, z0 to x1, z1: how far the boat came this frame. yaw: which way it points. L, B: its length and half its width.
   const wakeStep = (dt, x0, z0, x1, z1, yaw, L, B) => {
     const way = Math.hypot(x1 - x0, z1 - z0), v = dt ? way / dt : 0, cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -9799,7 +9814,11 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
     });
     for (const f of bolted) if (f.pose?.at) { const w = broke?.haunt && broke.f === f && f.lostW || (f.seed % 2 ? 1 : -1), q = f.pose, g = f.gone; q.yaw += ((w > 0 ? Math.PI : 0) + Math.sin(t * 16) * .2 - q.yaw) * (1 - Math.exp(-dt * 9)); q.roll *= Math.exp(-dt * 6); const slow = broke?.haunt && broke.f === f, X = q.at.x + w * (slow ? g * 1.2 + g * g * 1.5 + (f.lostX || 0) * Math.min(1, g * 1.6) : g * 6 + g * g * 9), Z = q.at.z - g * (slow ? f.lostZ || 1 : 5); /* a big one that got away is in no hurry */ show(f, X, fishOff(f, X, (slow ? Math.min(q.at.y, q.at.y + (-2 - f.rows.length * f.s * wee(f) * S * .6 - q.at.y) * Math.min(1, g * 5)) : q.at.y) - g * (slow ? 1.4 : 3), Z, q.yaw, q.roll, dt), Z, q.yaw, 1, q.roll); }
     { // Water thrown up where a leaping fish comes out and goes back in.
-      if (GULP.t < GULP.SHUT) darkStep(dt); gobStep(hxm, hy - 1.9 * HK(), hz, dt); if (GULP.t > GULP.SHUT + .05 && hooked[0]?.g) hooked[0].g.visible = false; coverStep(t, dt); const h = (cast || rodOn) && fight?.leap ? hy - heave(hxm, hz) : -1; if ((h > 0) !== (was3.out || false)) { if (dt && (cast || rodOn)) { for (let i = 0; i < 90; i++) { const q = i * 2.4, r = 1 + Math.random() * 5; fling(hxm + Math.cos(q) * r * .5, heave(hxm, hz) + .2, hz + Math.sin(q) * r * .5, Math.cos(q) * r, 5 + Math.random() * 9, Math.sin(q) * r, .8 + Math.random() * .7); } puff(hxm, -2, hz, 40, 7); } was3.out = h > 0; } }
+      if (GULP.t < GULP.SHUT) darkStep(dt); gobStep(hxm, hy - 1.9 * HK(), hz, dt); if (GULP.t > GULP.SHUT + .05 && hooked[0]?.g) hooked[0].g.visible = false; coverStep(t, dt); const h = (cast || rodOn) && fight?.leap ? hy - heave(hxm, hz) : -1; const F = hooked[0], L = F ? Math.max(3, F.rows[0].length * F.s * wee(F) * S) * 1.45 : 0;
+      if ((h > 0) !== (was3.out || false)) { if (dt && F && (cast || rodOn)) { splashAt(hxm, hz, L, h <= 0); puff(hxm, -2, hz, 40, 7); if (h <= 0 && fight?.haul) { tell('crash'); fx('hit', [50]); } } was3.out = h > 0; }
+      if (dt && h > 0 && F.g) for (let i = 0; i < 3; i++) { const u = (Math.random() - .5) * L * .8, P = F.g.position, c = Math.cos(F.g.rotation.y), k = Math.sin(F.g.rotation.y); drop(P.x + c * u, P.y - L * .05, P.z - k * u, (Math.random() - .5) * 3, Math.random() * 2, (Math.random() - .5) * 3, L * (.01 + .015 * Math.random())); } // it streams off the fish in the air
+      if (dt && F && rodOn && fight?.haul?.ph === 'run' && Math.random() < dt * 22) { const q = Math.random() * 6.28, v = L * .2; drop(hxm, heave(hxm, hz), hz, Math.cos(q) * v, 3 + Math.random() * L * .6, Math.sin(q) * v, L * (.012 + .022 * Math.random())); fleck(hxm, hz, Math.cos(q), Math.sin(q), L * .06, 1.6); } // and flies up where it tears along the top
+      dropStep(dt); }
     sirenStep(t, dt, bx); botStep(t, dt, hxm, hy); ghoStep(t, dt); kraStep(t, dt); whlStep(t, dt); isleStep(); lmpStep(t, dt); underStep(t); giftStep(); RG.step(t, dt); RG.nail(); act(t, dt, bx); lampStep(); lostStep(t, bx); if (broke && !broke.haunt) knock(t); inkStep(t, dt, hooked[0]); catStep(t, dt); catchView(t); NB.step(t, dt); if (!ICE.on) cookStep(t, dt); potStep(t, dt); SK.step(t, dt); LN.step(t, dt); SM.step(t, dt);
     marketStep(t, dt, state !== 'idle'); villG.step();
     towStep(t, dt); yardStep(); washStep(dt);
@@ -9831,7 +9850,7 @@ if (sea !== 'dino') { wreck(1250, -42, .3); bones(1440, -40, -.3); ruin(1625, -4
       if (!fw() && roam[3].g.userData.look !== SHARK_LOOK[seaNow()]) castOff();
       const near = first ? 1 : 1 - Math.exp(-dt * .4), wrap = (a, b) => ((a % b) + b) % b;
       here.x += (hxm - here.x) * near; here.z += (Math.min(hz, boatZ) - here.z) * near; here.d += ((cast ? depth : 0) - here.d) * near;
-      for (const c of roam) { c.g.visible = !WHL.ph && !LMP.ph && !UNDER.ph && !fw() && (c.sea === 'dino') === (seaNow() === 'dino'); // no orcas in the pond, nor among the reptiles
+      for (const c of roam) { c.g.visible = !fight?.haul && !WHL.ph && !LMP.ph && !UNDER.ph && !fw() && (c.sea === 'dino') === (seaNow() === 'dino'); // no orcas in the pond, nor among the reptiles
        
         const a = t * c.w + c.ph, g = c.g, o = g.position, ox = o.x, oy = o.y, oz = o.z, u = g.userData;
         const x = clamp(here.x, c.min, boatEnd() * S - 98) + Math.sin(a) * c.ax, z = here.z - c.back + Math.sin(a * 2) * 6, mine = theft && c === thiefOf();
@@ -12693,6 +12712,8 @@ const SND = (() => {
     run() { hiss('bandpass', 900, 2600, 1.2, .26, .05, .3); },
     sell() { for (let i = 0; i < 6; i++) bell(1700 + Math.random() * 900, .045, .16, now() + i * .055); play.buy(now() + .36); },
     leap() { hiss('highpass', 900, 2600, .6, .2, .03, .35); hiss('lowpass', 2400, 300, .7, .3, .01, .7, now() + .75); tone(190, 60, .28, .004, .25, 'sine', now() + .75); }, // out of the water, and the crash back
+    breach() { hiss('highpass', 700, 2600, .6, .28, .02, .5); hiss('lowpass', 900, 240, .8, .22, .01, .4); }, // out of the water
+    crash() { hiss('lowpass', 2600, 260, .7, .42, .005, 1.1); hiss('highpass', 1800, 900, .6, .16, .08, .9); tone(120, 38, .4, .004, .4); }, // and back into it
     ink() { hiss('lowpass', 1400, 160, 2, .3, .02, .5); tone(260, 60, .16, .01, .35); },
     steal() { tSteal = now(); tone(110, 38, .5, .004, .45); hiss('lowpass', 900, 120, .8, .35, .01, .5); tone(700, 120, .1, .005, .25, 'sawtooth'); }, // something big takes the fish
     hookback() { bell(1175, .09, .25); bell(1568, .1, .7, now() + .11); },
